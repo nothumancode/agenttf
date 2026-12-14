@@ -29,6 +29,12 @@ are relative, including those in `fonts.css`. The page needs no network
 services, JS packages or dynamic server. For a subpath preview, copy the
 staged directory to `build/preview/codex-fonts/` and serve `build/preview/`.
 
+The builder adds a content hash (`?v=…`) to CSS, script, image and webfont
+references, including preloads. Publish the complete stage together. A new
+HTML response then requests matching assets even if the previous site is
+still in the browser cache. The HTML itself can remain cached until Pages’
+normal expiry. Download URLs and file names do not change.
+
 | Public download | Webfonts in the page | Notice |
 | --- | --- | --- |
 | `Astra.zip` from `dist/astra/` | Astra Regular | `Astra-OFL.txt` |

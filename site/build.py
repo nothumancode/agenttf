@@ -2,8 +2,10 @@
 
 import argparse
 import os
+import re
 import shutil
 import sys
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -13,6 +15,15 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / "src"))
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
+
+
+def version_assets(stage: Path, text: str) -> str:
+    def version(match: re.Match) -> str:
+        path = match[1]
+        digest = sha256((stage / path).read_bytes()).hexdigest()[:16]
+        return f'"{path}?v={digest}'
+
+    return re.sub(r'"([\w./-]+\.(?:css|js|svg|woff2))(?=["#])', version, text)
 
 
 def stage_astra(astra: Path, stage: Path) -> None:
@@ -62,10 +73,12 @@ def build(public: Path, astra: Path, output: Path) -> None:
             f'<option value="{style}" data-weight="{weight}" data-slant="{slant}">{style_label(style)}</option>'
             for style, (weight, slant) in STYLES.items()
         )
+        css = version_assets(stage, "\n".join(rules) + "\n")
+        (stage / "fonts.css").write_text(css, encoding="utf-8")
         index = stage / "index.html"
         html = index.read_text(encoding="utf-8").replace("<!-- style options -->", options)
-        index.write_text(html.replace("<!-- codex version -->", FONT_VERSION), encoding="utf-8")
-        (stage / "fonts.css").write_text("\n".join(rules) + "\n", encoding="utf-8")
+        html = html.replace("<!-- codex version -->", FONT_VERSION)
+        index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)
         stage.rename(output)
