@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "codex-inspired-fonts"
-version = "2.2.0"
+version = "2.2.1"
 description = "Readable Codex Sans, Serif, and Mono Nerd Font derivatives"
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.4,<9"]
+dev = ["freetype-py>=2.3,<3", "pytest>=8.4,<9"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/codex_fonts"]

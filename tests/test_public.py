@@ -2,6 +2,7 @@ from io import BytesIO
 from itertools import product
 from zipfile import ZipFile
 
+import freetype
 import pytest
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -59,13 +60,13 @@ def test_public_edition_matches_licensed_source(cut):
         assert names.getDebugName(2) == (("Italic" if "Italic" in style else "Regular") if medium else label)
         assert names.getDebugName(16) == family and names.getDebugName(17) == label
         assert names.getDebugName(6) == f"Codex{kind.title()}-{style}"
-        assert names.getDebugName(3) == "2.200;CDX2;" + names.getDebugName(6)
+        assert names.getDebugName(3) == "2.201;CDX2;" + names.getDebugName(6)
         for name_id in (0, 8, 9):
             assert names.getDebugName(name_id) == original["name"].getDebugName(name_id)
         assert "SIL Open Font License" in names.getDebugName(13)
-        assert names.getDebugName(5) == "Version 2.200"
+        assert names.getDebugName(5) == "Version 2.201"
         assert not any(r.platformID == 1 for r in names.names)
-        assert abs(binary["head"].fontRevision - 2.2) < 0.0001
+        assert abs(binary["head"].fontRevision - 2.201) < 0.0001
         assert binary["OS/2"].usWeightClass == (500 if medium else 700 if "Bold" in style else 400)
         assert binary["head"].macStyle == original["head"].macStyle
         assert binary["post"].italicAngle == original["post"].italicAngle
@@ -92,6 +93,72 @@ def test_public_edition_matches_licensed_source(cut):
         if kind == "mono":
             assert os2.panose.bProportion == 9 and binary["hhea"].advanceWidthMax == 600
             assert {binary["hmtx"][name][0] for name in cmap.values()} == {0, 600}
+
+
+@pytest.mark.parametrize("style", build.STYLES)
+def test_mono_grid_fit_at_terminal_sizes(style):
+    face = freetype.Face(str(PUBLIC / "ttf" / f"CodexMono-{style}.ttf"))
+    for px in range(11, 21):
+        face.set_pixel_sizes(0, px)
+        for letters, height in (("H0O1", 698), ("pqy", 516)):
+            for letter in letters:
+                face.load_char(letter, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_AUTOHINT)
+                assert face.glyph.bitmap_top == round(px * height / 1000), (style, letter, px)
+
+
+def test_screen_fit_and_pair_spacing(cut):
+    kind, style, original, font, web = cut
+    if kind == "mono":
+        assert font["prep"].program.getBytecode() == web["prep"].program.getBytecode()
+        assert font["glyf"]["W"].program.getBytecode() == original["glyf"]["W"].program.getBytecode()
+        for name in ("W", "w"):
+            before = outline(original, name)[0]
+            after = outline(font, name)[0]
+            assert outline(web, name) == outline(font, name)
+            if name == "w" and "Italic" in style:
+                assert [x for x, _ in after] == [x for x, _ in before]
+                continue
+            left, right = (1, 12) if name == "W" else (0, 9)
+            assert 600 + after[left][0] - after[right][0] >= 66
+            assert after[left][0] > before[left][0] and after[right][0] < before[right][0]
+            for suffix in ("acute", "circumflex", "dieresis", "grave"):
+                accented = name + suffix
+                assert name in font["glyf"][accented].getComponentNames(font["glyf"])
+                assert outline(web, accented) == outline(font, accented)
+        return
+
+    assert font.getTableData("GPOS") == web.getTableData("GPOS")
+    path = PUBLIC / "ttf" / f"Codex{kind.title()}-{style}.ttf"
+    hb_font = hb.Font(hb.Face(path.read_bytes()))
+
+    def adjustment(text, **features):
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(hb_font, buf, features)
+        first = font.getGlyphName(buf.glyph_infos[0].codepoint)
+        return buf.glyph_positions[0].x_advance - font["hmtx"][first][0]
+
+    if kind == "sans":
+        left, right = (font["glyf"][name] for name in ("parenleft", "parenright"))
+        advance = font["hmtx"]["parenleft"][0] + adjustment("()")
+        for y in (left.yMin, left.yMax):
+            tip = max(x for x, h in left.coordinates if h == y)
+            other = min(x for x, h in right.coordinates if h == y)
+            assert 80 <= advance + other - tip <= 81
+        assert adjustment("()", kern=False) == adjustment("(1") == 0
+    elif "Italic" in style:
+        assert adjustment("(f", kern=False) == 0
+        assert adjustment("(j") == adjustment("(ĵ") >= 100
+        assert 120 <= adjustment("(f") <= 140
+        assert adjustment("[f") == adjustment("{f") == 100
+        for left in "([{":
+            assert adjustment(left + "j") == adjustment(left + "ĵ") >= 70
+            for right in ("fi", "fl", "ſ", "ß"):
+                text = left + right
+                assert adjustment(text) == adjustment(left + "f") == adjustment(text, liga=False)
+    else:
+        assert adjustment("(f") == adjustment("(fi") == 0
 
 
 def test_screen_details_and_alternates_survive_packaging(cut):

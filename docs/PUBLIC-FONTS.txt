@@ -1,4 +1,4 @@
-CODEX 2.200 — MEDIUM SCREEN CUT
+CODEX 2.201 — SCREEN FIT
 
 Install the TTFs for desktop applications. Choose Codex Mono in your
 terminal, Codex Sans for interface text, and Codex Serif for prose.
@@ -29,3 +29,8 @@ In Mono the flag of r stops sooner and the middle leg of m ends a little
 above its neighbours. The printable grid is still 600 units; existing
 zero-width marks remain nonspacing. Use Medium for a darker terminal
 without changing the number of columns.
+
+This revision corrects Mono's 15 ppem grid fit and opens the space
+between repeated W and upright w strokes. With kerning enabled, Sans
+separates empty parentheses and Serif italics clear hooked descenders
+after opening brackets.

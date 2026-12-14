@@ -9,12 +9,15 @@ and terminals:
 - **Codex Serif Nerd Font Propo** — proportional editorial and reading serif.
 - **Codex Mono Nerd Font Mono** — true fixed-cell terminal and coding font.
 
-The **2.200 Medium screen cut** comes in both the OFL-only Codex Mono, Sans
-and Serif and the private icon editions. Each family has six static faces:
-Regular, Medium and Bold, each with a drawn italic. Mono's new 500 weight
-fits the same terminal columns as 400 and 700. Its shorter middle stroke in
-`m` and clipped `r` flag help separate the one-cell `m` from the two-cell
-`rn`. See the [design decisions, specimens and proof recipe](docs/MEDIUM-CUT.md).
+The **2.201 screen fit** corrects a one-pixel drop in Mono at 15 ppem and
+separates repeated `W` and upright `w` strokes inside the same cells. With
+kerning enabled, Sans opens `()` in interface labels and Serif italics keep
+the descender in `(fig. 4)` clear of the parenthesis.
+See the [matched proofs and test recipe](docs/SCREEN-FIT.md).
+
+Each family has six static faces: Regular, Medium and Bold, each with a
+drawn italic. The [2.200 Medium screen cut](docs/MEDIUM-CUT.md) added 500
+and refined Mono's `m` and `r` to separate `m` from `rn`.
 
 Mono gives the zero a free-standing angled mark, turns the foot of upright
 `l` away from `I`, and fits the hyphen to the rest of the operators. Sans opens
@@ -24,7 +27,7 @@ were introduced in the [2.100 screen cut](docs/SCREEN-CUT.md).
 
 ## Install or embed the public text edition
 
-The [GitHub Release](https://github.com/nothumancode/codex-fonts/releases/latest) is the published edition. To try the 2.200 candidate from this source tree, use its **Public font download** Actions artifact or build it:
+The [GitHub Release](https://github.com/nothumancode/codex-fonts/releases/latest) is the published edition. To try the 2.201 candidate from this source tree, use its **Public font download** Actions artifact or build it:
 
 ```sh
 mise install
@@ -33,7 +36,7 @@ mise run check-public
 mise exec -- python tools/package_public.py
 ```
 
-The last command writes `build/Codex-Fonts-2.200.zip` with 18 TTFs, 18 WOFF2s,
+The last command writes `build/Codex-Fonts-2.201.zip` with 18 TTFs, 18 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
 `sha256sum --check SHA256SUMS`. The workflow attaches that ZIP to its runs;
