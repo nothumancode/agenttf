@@ -6,7 +6,7 @@ from time import gmtime
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
-FONT_VERSION = "2.200"
+FONT_VERSION = "2.201"
 ARCHIVE_NAME = f"Codex-Fonts-{FONT_VERSION}.zip"
 EPOCH = 1787875200
 FAMILY_NAMES = ("Mono", "Sans", "Serif")

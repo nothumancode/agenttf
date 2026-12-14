@@ -190,7 +190,7 @@ wheels = [
 
 [[package]]
 name = "codex-inspired-fonts"
-version = "2.2.0"
+version = "2.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "fontbakery" },
@@ -205,6 +205,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "freetype-py" },
     { name = "pytest" },
 ]
 
@@ -221,7 +222,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8.4,<9" }]
+dev = [
+    { name = "freetype-py", specifier = ">=2.3,<3" },
+    { name = "pytest", specifier = ">=8.4,<9" },
+]
 
 [[package]]
 name = "colorama"

@@ -55,7 +55,7 @@ def test_names_versions_and_license_are_collision_safe():
             assert english_name(font, 1) == (family_name + " Med" if medium else family_name)
             assert english_name(font, 2) == (("Italic" if "Italic" in style else "Regular") if medium else label)
             assert english_name(font, 16) == family_name and english_name(font, 17) == label
-            assert english_name(font, 5).startswith("Version 2.200;")
+            assert english_name(font, 5).startswith("Version 2.201;")
             assert font["OS/2"].usWeightClass == (500 if medium else 700 if "Bold" in style else 400)
             assert bool(font["head"].macStyle & 2) == ("Italic" in style)
             assert (font["post"].underlinePosition, font["post"].underlineThickness) == {
@@ -136,6 +136,15 @@ def test_mono_shaped_advances_stay_on_cell_grid():
         cell_width = font["hmtx"][cmap[ord("M")]][0]
         assert all(info.codepoint != 0 for info in infos)
         assert sum(position.x_advance for position in positions) == len(text) * cell_width
+
+
+def test_patcher_preserves_delimiter_spacing():
+    for kind, text in (("sans", "run() (12)"), ("serif", "(fig. 4) [from] (just) {ß}")):
+        for style in STYLES:
+            master = ROOT / "build/readable/unpatched" / kind / f"Codex{kind.title()}-{style}.ttf"
+            _, expected = shape(master, text)
+            _, actual = shape(font_path(kind, style), text)
+            assert [p.x_advance for p in actual] == [p.x_advance for p in expected]
 
 
 def test_woff2_has_cmap_and_name_parity():

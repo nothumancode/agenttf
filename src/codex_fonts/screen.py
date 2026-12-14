@@ -2,8 +2,72 @@
 
 from functools import cache
 
+from fontTools.otlLib.builder import buildLookup, buildPairPosGlyphs, buildValue
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables.ttProgram import Program
+
+
+def restore_mono_grid_fit(font, style):
+    """Cancel the pinned masters' −1 px DELTAC1 at 15 ppem, retaining the original prep."""
+    os2 = font["OS/2"]
+    height = os2.sxHeight if style == "Bold" else os2.sCapHeight
+    index = font["cvt "].values.index(height)
+    prep = font["prep"].program
+    original = prep.getBytecode()
+    down, up = Program(), Program()
+    down.fromAssembly(f"PUSHW[] 96 {index} 1 DELTAC1[]")
+    up.fromAssembly(f"PUSHB[] 111 {index} 1 DELTAC1[]")
+    if original.count(down.getBytecode()) != 1:
+        raise ValueError(f"Unexpected 15 ppem control-value exception in Mono {style}")
+    prep.fromBytecode(original + up.getBytecode())
+
+
+def ease_mono_diagonals(font):
+    """Taper the upper ends of W and upright w without moving the center or feet."""
+    outer, inner = {400: (12, 4), 500: (18, 6), 700: (26, 9)}[font["OS/2"].usWeightClass]
+    cuts = {"W": ((1, 12, outer), (2, 11, inner), (3, 10, inner // 2))}
+    if not font["post"].italicAngle:
+        cuts["w"] = ((0, 9, outer), (1, 8, inner))
+    for name, pairs in cuts.items():
+        points = font["glyf"][name].coordinates
+        for left, right, amount in pairs:
+            for i, shift in ((left, amount), (right, -amount)):
+                x, y = points[i]
+                points[i] = (x + shift, y)
+    return set(cuts)
+
+
+def fit_delimiters(font, kind, style):
+    """Add pair-only spacing to the existing kern features, after source kerning."""
+    if kind == "sans":
+        spacing = {
+            "Regular": 90, "Italic": 74, "Medium": 96, "MediumItalic": 120,
+            "Bold": 106, "BoldItalic": 184,
+        }
+        adjustments = {("parenleft", "parenright"): spacing[style]}
+    elif "Italic" in style:
+        f_hooks = ("f", "uniFB01", "uniFB02", "longs", "germandbls")
+        j_hooks = ("j", "uni0237", "jcircumflex", "jacute")
+        j_spacing = {"Italic": (24, 20, 0), "MediumItalic": (64, 56, 20), "BoldItalic": (116, 108, 40)}
+        adjustments = {}
+        for left, f_space, j_space in zip(("parenleft", "bracketleft", "braceleft"),
+                                          (120, 100, 100), j_spacing[style], strict=True):
+            adjustments.update({(left, right): f_space for right in f_hooks})
+            if j_space:
+                adjustments.update({(left, right): j_space for right in j_hooks})
+    else:
+        return
+
+    pairs = {pair: (buildValue({"XAdvance": space}), None) for pair, space in adjustments.items()}
+    gpos = font["GPOS"].table
+    lookup = buildLookup(buildPairPosGlyphs(pairs, font.getReverseGlyphMap()), flags=8)
+    index = len(gpos.LookupList.Lookup)
+    gpos.LookupList.Lookup.append(lookup)
+    gpos.LookupList.LookupCount += 1
+    for record in gpos.FeatureList.FeatureRecord:
+        if record.FeatureTag == "kern":
+            record.Feature.LookupListIndex.append(index)
+            record.Feature.LookupCount += 1
 
 
 def cut_mono(font):
@@ -176,15 +240,18 @@ def serif_text_figures(font):
 
 
 def apply_screen_cut(font, kind, style):
+    if kind in ("serif", "sans"):
+        fit_delimiters(font, kind, style)
     if kind == "serif":
         serif_text_figures(font)
         return
     if kind == "sans":
         redrawn, fitted = set(), cut_sans(font, style)
     else:
+        restore_mono_grid_fit(font, style)
         redrawn, fitted = cut_mono(font)
         redrawn |= cut_mono_shoulders(font)
-        fitted |= exchange_mono_punctuation(font) | extend_mono_rails(font)
+        fitted |= ease_mono_diagonals(font) | exchange_mono_punctuation(font) | extend_mono_rails(font)
 
     glyf = font["glyf"]
 

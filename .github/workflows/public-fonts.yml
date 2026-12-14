@@ -28,12 +28,12 @@ jobs:
           mise exec -- python tools/package_public.py
           python3 -m unittest discover -s site
           python3 site/build.py
-          cmp build/Codex-Fonts-2.200.zip build/showcase/Codex-typefaces.zip
-          unzip -q build/Codex-Fonts-2.200.zip -d "$RUNNER_TEMP/verify"
+          cmp build/Codex-Fonts-2.201.zip build/showcase/Codex-typefaces.zip
+          unzip -q build/Codex-Fonts-2.201.zip -d "$RUNNER_TEMP/verify"
           (cd "$RUNNER_TEMP/verify" && sha256sum --check SHA256SUMS)
-          sha256sum build/Codex-Fonts-2.200.zip
+          sha256sum build/Codex-Fonts-2.201.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: build/Codex-Fonts-2.200.zip
+          path: build/Codex-Fonts-2.201.zip
           archive: false
           if-no-files-found: error
