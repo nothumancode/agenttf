@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from hashlib import sha256
@@ -34,6 +35,9 @@ class PublicShowcaseTest(unittest.TestCase):
                 (self.public / "ttf" / f"{stem}.ttf").write_bytes(b"\x00\x01\x00\x00" + stem.encode())
                 (self.public / "web" / f"{stem}.woff2").write_bytes(b"wOF2" + stem.encode())
 
+    def asset_url(self, path):
+        return f"{path}?v={sha256((self.output / path).read_bytes()).hexdigest()[:16]}"
+
     def test_only_requested_public_files_and_notice_are_staged(self):
         (self.public / "ttf/private.ttf").write_bytes(b"private")
         (self.public / "web/private.woff2").write_bytes(b"private")
@@ -57,7 +61,8 @@ class PublicShowcaseTest(unittest.TestCase):
                 self.assertEqual(checksum, sha256(archive.read(name)).hexdigest())
         css = (self.output / "fonts.css").read_text()
         for family in ("Mono", "Sans", "Serif"):
-            self.assertIn(f'Codex{family}-MediumItalic.woff2") format("woff2"); font-style: italic; font-weight: 500;', css)
+            url = self.asset_url(f"fonts/Codex{family}-MediumItalic.woff2")
+            self.assertIn(f'url("{url}") format("woff2"); font-style: italic; font-weight: 500;', css)
         self.assertIn('value="MediumItalic" data-weight="500" data-slant="italic"', (self.output / "index.html").read_text())
 
     def test_astra_specimen_download_and_notice_match(self):
@@ -67,8 +72,33 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertEqual((self.output / "Astra.zip").read_bytes(), (self.astra / "Astra.zip").read_bytes())
         self.assertEqual((self.output / "Astra-OFL.txt").read_bytes(), b"astra notice")
         self.assertEqual((self.output / "fonts/Astra-Regular.woff2").read_bytes(), b"wOF2astra")
-        self.assertIn('font-family: "Astra"; src: url("fonts/Astra-Regular.woff2") format("woff2"); '
+        url = self.asset_url("fonts/Astra-Regular.woff2")
+        self.assertIn(f'font-family: "Astra"; src: url("{url}") format("woff2"); '
                       'font-style: normal; font-weight: 400;', (self.output / "fonts.css").read_text())
+
+    def test_render_assets_use_the_staged_bytes_as_cache_keys(self):
+        build(self.public, self.astra, self.output)
+        html = (self.output / "index.html").read_text()
+        css = (self.output / "fonts.css").read_text()
+        for asset in self.output.iterdir():
+            if asset.suffix in {".js", ".css", ".svg"}:
+                self.assertIn(f'"{self.asset_url(asset.name)}"', html)
+        self.assertIn(f'src="{self.asset_url("mark.svg")}#on-dark"', html)
+        self.assertIn('href="Astra.zip"', html)
+        self.assertIn('href="Codex-typefaces.zip"', html)
+        urls = re.findall(r'url\("([^"]+)"\)', css)
+        self.assertCountEqual(urls, [self.asset_url(f"fonts/{p.name}") for p in (self.output / "fonts").iterdir()])
+        preloads = re.findall(r'rel="preload" href="([^"]+)"', html)
+        self.assertTrue(preloads)
+        self.assertTrue(set(preloads).issubset(urls))
+
+        before = self.asset_url("fonts.css")
+        (self.public / "web/CodexSans-Regular.woff2").write_bytes(b"wOF2updated")
+        build(self.public, self.astra, self.output)
+        updated = (self.output / "index.html").read_text()
+        self.assertNotIn(before, updated)
+        self.assertIn(self.asset_url("fonts.css"), updated)
+        self.assertIn(self.asset_url("fonts/CodexSans-Regular.woff2"), updated)
 
     def test_mixed_astra_builds_do_not_replace_a_good_stage(self):
         build(self.public, self.astra, self.output)
