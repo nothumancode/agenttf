@@ -52,6 +52,7 @@ button, textarea { border: 0; padding: 0; background: none; }
   isolation: isolate;
   container-type: size;
   overflow: hidden;
+  mask-image: linear-gradient(transparent, black 7% 93%, transparent);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -259,4 +260,19 @@ footer .icon { transform: rotate(-90deg); }
   .caption .direct { width: 2.75rem; }
   .proof-head h3 { font-size: 1.3rem; }
   .glyph-choices button, .replay { width: 42px; height: 42px; }
+}
+@media (min-width: 901px) and (min-aspect-ratio: 9/5) {
+  :root { --header: clamp(68px, 10svh, 96px); }
+  .caption { padding-block: 1vw 2vw; }
+  .directory nav { margin-block: 2.6vw; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --header: 56px; }
+  #astra { grid-template-rows: minmax(35vw, 1fr) auto; }
+  .orbit { width: 98cqw; height: 48cqh; transform: translate(-50%, -50%) rotate(-13deg); }
+  .caption { padding-block: 8px 20px; row-gap: 1rem; }
+}
+@media (forced-colors: active) {
+  input[type="range"] { appearance: auto; }
+  .display { mix-blend-mode: normal; }
 }
