@@ -6,15 +6,35 @@ import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / "src"))
-from codex_fonts.release import EPOCH, FAMILY_NAMES, STYLES, style_label, write_archive
+from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
 
 
-def build(public: Path, output: Path) -> None:
+def stage_astra(astra: Path, stage: Path) -> None:
+    files = {
+        "Astra-Regular.woff2": b"wOF2",
+        "Astra-Regular.ttf": b"\x00\x01\x00\x00",
+        "OFL.txt": b"",
+    }
+    with ZipFile(astra / "Astra.zip") as archive:
+        names = archive.namelist()
+        if len(set(names)) != len(names) or set(names) != {*files, "README.md", "SHA256SUMS"}:
+            raise ValueError(f"Unexpected contents in {astra / 'Astra.zip'}")
+        for name, magic in files.items():
+            data = (astra / name).read_bytes()
+            if not data or not data.startswith(magic) or data != archive.read(name):
+                raise ValueError(f"Invalid or mismatched Astra file: {name}")
+    shutil.copyfile(astra / "Astra.zip", stage / "Astra.zip")
+    shutil.copyfile(astra / "OFL.txt", stage / "Astra-OFL.txt")
+    shutil.copyfile(astra / "Astra-Regular.woff2", stage / "fonts/Astra-Regular.woff2")
+
+
+def build(public: Path, astra: Path, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "site"
@@ -23,8 +43,12 @@ def build(public: Path, output: Path) -> None:
         notice = (public / "licenses" / "IBM-Plex-OFL-1.1.txt").read_bytes()
         (stage / "OFL.txt").write_bytes(notice)
         shutil.copyfile(ROOT / "LICENSE-CODE.txt", stage / "LICENSE-CODE.txt")
-        rules = []
+        rules = [
+            '@font-face { font-family: "Astra"; src: url("fonts/Astra-Regular.woff2") format("woff2"); '
+            'font-style: normal; font-weight: 400; font-display: swap; }'
+        ]
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
+        stage_astra(astra, stage)
         for family in FAMILY_NAMES:
             for style, (weight, slant) in STYLES.items():
                 stem = f"Codex{family}-{style}"
@@ -39,7 +63,8 @@ def build(public: Path, output: Path) -> None:
             for style, (weight, slant) in STYLES.items()
         )
         index = stage / "index.html"
-        index.write_text(index.read_text().replace("<!-- style options -->", options))
+        html = index.read_text(encoding="utf-8").replace("<!-- style options -->", options)
+        index.write_text(html.replace("<!-- codex version -->", FONT_VERSION), encoding="utf-8")
         (stage / "fonts.css").write_text("\n".join(rules) + "\n", encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)
@@ -50,9 +75,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", type=Path, default=ROOT / "dist/public",
                         help="dist/public from a canonical public build (default: this checkout)")
+    parser.add_argument("--astra", type=Path, default=ROOT / "dist/astra",
+                        help="dist/astra from the Astra build (default: this checkout)")
     args = parser.parse_args()
     try:
-        build(args.public, ROOT / "build/showcase")
+        build(args.public, args.astra, ROOT / "build/showcase")
     except FileNotFoundError as error:
-        parser.exit(1, f"Missing {error.filename}. Build the public edition with 'mise run public' first.\n")
+        parser.exit(1, f"Missing {error.filename}. Run 'mise run public' and 'uv run --frozen python astra/build.py' first.\n")
     print("Staged build/showcase/ — serve this directory, not the repository or dist/.")

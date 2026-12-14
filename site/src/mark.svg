@@ -1,10 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="on-dark" viewBox="-5 -5 110 110" fill="#fff">
+<svg xmlns="http://www.w3.org/2000/svg" id="on-dark" viewBox="0 0 48 48" fill="white">
   <style>
-    @media (prefers-color-scheme: light) { #on-dark:not(:target) { fill: #101010; } }
+    @media (prefers-color-scheme: light) { #on-dark:not(:target) { fill: #101010 } }
   </style>
-  <path fill-rule="evenodd" d="
-    M96 61C86 86 68 98 44 98C19 98 3 81 3 55C3 25 26 2 58 2
-    C74 2 86 7 96 16L87.5 41H64.5L73 16
-    C51 16 37 35 37 61L18 79C43 65 48 80 62 80C72 80 81 71 87 56Z
-    M17 68L28 58C28 39 38 18 57 10C30 13 12 40 17 68Z"/>
+  <path d="M24 1A23 23 0 0 0 2.1 17H19L9.5 41.85A23 23 0 0 0 17.4 46L28.55 17H46A23 23 0 0 0 24 1ZM1 24A23 23 0 0 0 5.3 37.4L11 23H1Zm32.5-1-9.3 24A23 23 0 0 0 47 23H33.5Z"/>
 </svg>

@@ -1,13 +1,20 @@
-# Codex Readable Nerd Fonts
+# agenTTF — Astra & Codex
 
-[Try the published specimen](https://nothumancode.github.io/codex-fonts/) · [Download the published fonts (ZIP)](https://github.com/nothumancode/codex-fonts/releases/latest/download/Codex-Fonts.zip) · [Build the specimen locally](site/README.md)
+[Published specimen](https://nothumancode.github.io/codex-fonts/) · [Build the two-collection site](site/README.md) · [Latest tagged Codex ZIP](https://github.com/nothumancode/codex-fonts/releases/latest/download/Codex-Fonts.zip)
+
+The agenTTF specimen pairs [**Astra**](astra/README.md), an original display
+face, with **Codex**, a family of tools for screens. The [site build](site/README.md)
+stages both install kits and their separate OFL notices. Building a kit does not
+publish it to Pages or change a tagged release.
+
+## Codex
 
 A practical three-family type system for ordinary interfaces, long-form text,
 and terminals:
 
-- **Codex Sans Nerd Font Propo** — proportional UI and web sans.
-- **Codex Serif Nerd Font Propo** — proportional editorial and reading serif.
-- **Codex Mono Nerd Font Mono** — true fixed-cell terminal and coding font.
+- **Codex Sans** — proportional UI and web sans.
+- **Codex Serif** — proportional editorial and reading serif.
+- **Codex Mono** — true fixed-cell terminal and coding font.
 
 The **2.201 screen fit** corrects a one-pixel drop in Mono at 15 ppem and
 separates repeated `W` and upright `w` strokes inside the same cells. With
@@ -25,9 +32,9 @@ the lower lips of `c` and `e` in interface text. Serif sets dates in text
 figures by default; choose OpenType `lnum` for lining figures. These details
 were introduced in the [2.100 screen cut](docs/SCREEN-CUT.md).
 
-## Install or embed the public text edition
+## Install or embed the public Codex text edition
 
-The [GitHub Release](https://github.com/nothumancode/codex-fonts/releases/latest) is the published edition. To try the 2.201 candidate from this source tree, use its **Public font download** Actions artifact or build it:
+The [GitHub Release](https://github.com/nothumancode/codex-fonts/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/codex-fonts/Codex-typefaces.zip). For 2.201 from this source tree, use its **Public font download** Actions artifact or build it:
 
 ```sh
 mise install
@@ -61,7 +68,9 @@ mise run check
 
 The full icon build uses the digest-pinned Nerd Fonts 3.5.1 Docker patcher
 with `--complete --careful`; Mono uses its single-cell mode. The first
-uncached build needs a reachable Docker daemon. Install the TTFs in
+uncached build needs a reachable Docker daemon. The private families are
+**Codex Mono Nerd Font Mono**, **Codex Sans Nerd Font Propo** and
+**Codex Serif Nerd Font Propo**. Install the TTFs in
 `dist/codex-mono-nf-mono/`, `dist/codex-sans-nf-propo/` or
 `dist/codex-serif-nf-propo/`. The full WOFF2s are alongside them. The
 smaller `dist/web/` subsets and the generated pages in `specimen/` are for
@@ -69,10 +78,10 @@ smaller `dist/web/` subsets and the generated pages in `specimen/` are for
 
 The Nerd Fonts glyph audit lists Font Logos as unlicensed. Keep this complete
 edition local/private unless the relevant rights are separately cleared.
-Only `dist/public/` is the OFL-only release. The two builds replace their own
+Only `dist/public/` is the OFL-only Codex release. The two Codex builds replace their own
 outputs and neither deletes the other edition.
 
-## Sources and checks
+## Codex sources and checks
 
 The generating sources are the versioned **complete IBM Plex TTFs**, not
 editable UFO or Glyphs files in this repository. [sources.lock.json](sources.lock.json)
