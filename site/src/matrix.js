@@ -7,7 +7,7 @@
   const face = '700 240px "Codex Mono"';
   const names = { a: "lowercase a", g: "lowercase g", 0: "zero" };
   const tones = [85, 109, 133, 157, 183, 210, 233, 255];
-  const grays = Array.from({ length: 256 }, (_, n) => "rgb(" + n + "," + n + "," + n + ")");
+  const grays = Array.from({ length: 256 }, (_, n) => `rgb(${255 - n} ${255 - n} ${255 - n})`);
   let glyph = "a";
   let width, height, columns, pitch, line, layouts, density;
   let shown, from, to, printOrder, start, selectedAt, paintedAt, entrance;
@@ -24,7 +24,7 @@
     pen.fillText(letter, bounds.actualBoundingBoxLeft + 2, bounds.actualBoundingBoxAscent + 2);
     const ink = pen.getImageData(0, 0, mask.width, mask.height).data;
 
-    const scale = Math.min(.72 * height / mask.height, .57 * width / mask.width);
+    const scale = Math.min(.8 * height / mask.height, .75 * width / mask.width);
     const depthX = .087 * width;
     const depthY = -.076 * height;
     const centerX = .5 * width - depthX / 2;
@@ -85,7 +85,7 @@
     width = w;
     height = h;
     density = 0;
-    columns = Math.max(1, Math.round(width / (width < 400 ? 4.3 : 5.25)));
+    columns = Math.max(1, Math.min(160, Math.round(width / (width < 400 ? 4.3 : 5.25))));
     pitch = width / columns;
     line = pitch * 1.42;
     const letters = Object.keys(names);
@@ -200,11 +200,18 @@
   async function mount() {
     const loaded = await document.fonts.load(face, "ag0");
     if (!loaded.length) return;
+    await document.fonts.ready;
     if (!typeset()) {
       requestedFace = false;
       return;
     }
-    replay();
+    settle();
+    const entranceObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      entranceObserver.disconnect();
+      replay();
+    }, { threshold: .2 });
+    entranceObserver.observe(chamber);
     watchDensity();
     fallback.hidden = true;
     chamber.setAttribute("aria-label", "An enlarged lowercase a, composed of tiny monospaced characters.");
@@ -212,25 +219,28 @@
     document.querySelector(".replay").hidden = false;
     for (const button of document.querySelectorAll("[data-glyph]")) {
       button.addEventListener("click", () => {
+        entranceObserver.disconnect();
         if (glyph === button.dataset.glyph) return;
         glyph = button.dataset.glyph;
         for (const choice of document.querySelectorAll("[data-glyph]")) {
           choice.setAttribute("aria-pressed", String(choice === button));
         }
         chamber.setAttribute("aria-label", "An enlarged " + names[glyph] + ", composed of tiny monospaced characters.");
-        document.querySelector(".reading-size b").textContent = glyph;
-        chamber.querySelector(".codepoint").textContent = "U+" + glyph.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+        document.querySelector(".codepoint").textContent = "U+" + glyph.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
         if (motion.matches || document.hidden) return settle();
         selectedAt = performance.now();
         schedule();
       });
     }
-    document.querySelector(".replay").addEventListener("click", replay);
+    document.querySelector(".replay").addEventListener("click", () => {
+      entranceObserver.disconnect();
+      replay();
+    });
     motion.addEventListener("change", settle);
     document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); });
   }
 
-  if (!ctx || !document.fonts || !window.ResizeObserver) return;
+  if (!ctx || !document.fonts || !window.ResizeObserver || !window.IntersectionObserver) return;
   let requestedFace = false;
   new ResizeObserver(([entry]) => {
     if (!entry.contentRect.width || !entry.contentRect.height) return;

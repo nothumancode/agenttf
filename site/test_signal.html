@@ -37,8 +37,8 @@
     check(response.ok, "Stage build/showcase/ before running this check");
     const iframe = document.querySelector("iframe");
     const loaded = new Promise(resolve => iframe.onload = resolve);
-    iframe.srcdoc = (await response.text()).replace("<head>", '<head><base href="' + base + '">' +
-      "<script>(" + installClock.toString() + ")()<\/script>");
+    const html = (await response.text()).replace(/ (src|href)="(?!#)/g, ` $1="${base}`);
+    iframe.srcdoc = html.replace("<head>", "<head><script>(" + installClock.toString() + ")()<\/script>");
     await loaded;
     const doc = iframe.contentDocument, clock = iframe.contentWindow.clock;
     const choices = doc.querySelector(".glyph-choices");
