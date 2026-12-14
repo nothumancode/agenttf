@@ -23,6 +23,10 @@ jobs:
           cache: false
       - run: mise run public
       - run: mise exec -- uv run --frozen pytest -q tests/test_public.py
+      - name: Build and verify Astra Regular
+        run: |
+          mise exec -- uv run --frozen python astra/build.py
+          mise exec -- uv run --frozen pytest -q astra/test_astra.py
       - name: Package the public text edition
         run: |
           mise exec -- python tools/package_public.py
