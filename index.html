@@ -3,82 +3,116 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101010">
-  <meta name="description" content="Three Codex typefaces for the screen. Examine a letter, set a proof, and take Mono, Sans and Serif to your own desk.">
-  <title>Codex — The shape of code</title>
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Two type collections from agenTTF. Set a headline in Astra or a screenful of code, controls and prose in Codex. Try and download the fonts.">
+  <title>agenTTF — Astra &amp; Codex</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/CodexMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Astra-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/CodexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="screen.css">
+  <script src="eclipse.js" defer></script>
   <script src="controls.js" defer></script>
   <script src="matrix.js" defer></script>
 </head>
 <body id="top">
-  <a class="skip" href="#main">Skip to specimen</a>
-  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="arrow" viewBox="0 0 20 20"><path d="M3 10h13m-6-6 6 6-6 6"/></symbol>
-    <symbol id="southeast" viewBox="0 0 20 20"><path d="m4 4 11 11M6 15h9V6"/></symbol>
-    <symbol id="download" viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M4 14v3h12v-3"/></symbol>
-    <symbol id="replay" viewBox="0 0 20 20"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 6"/></symbol>
+  <a class="skip" href="#tester">Skip to type tester</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 1v15m-6-6 6 6 6-6M3 18v3h18v-3"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></symbol>
+    <symbol id="crescent" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1a11 11 0 1 0 0 22 5 11 0 0 1 0-22Z"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor"/></symbol>
   </svg>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <a class="brand" href="#top" aria-label="Codex, back to top"><img src="mark.svg#on-dark" width="32" height="32" alt=""><span>Codex</span></a>
-      <span class="masthead-note">Type system</span>
-      <nav aria-label="Main navigation">
-        <a class="nav-text" href="#specimens">Specimens</a>
-        <a class="nav-text" href="#tester">Type tester</a>
-        <a class="nav-get" href="#install">Get the fonts <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-      </nav>
-    </div>
-  </header>
-  <main id="main" tabindex="-1">
-    <section class="wrap hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse-mark" aria-hidden="true"></span> Interactive type specimen</p>
-        <h1 id="hero-title">The shape<br> of <em>code<span class="serif">.</span></em></h1>
-        <p class="dek">Three typefaces for life on screen. A Mono for the terminal, a Sans for the interface, and a Serif for the hours spent reading.</p>
-        <a class="action" href="#tester">Try the type <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-      </div>
-      <figure class="instrument">
-        <figcaption class="instrument-head"><span><b>Fig. 01</b><i>/</i> Glyph signal</span><span>Codex Mono · Bold</span></figcaption>
-        <div class="chamber" role="img" aria-label="An enlarged lowercase a in Codex Mono Bold.">
-          <div class="axis axis-t" aria-hidden="true"></div>
-          <div class="axis axis-l" aria-hidden="true"></div>
-          <span class="cross c1" aria-hidden="true"></span><span class="cross c2" aria-hidden="true"></span>
-          <span class="cross c3" aria-hidden="true"></span><span class="cross c4" aria-hidden="true"></span>
-          <span class="codepoint" aria-hidden="true">U+0061</span>
-          <span class="glyph-fallback" aria-hidden="true">a</span>
-          <canvas aria-hidden="true"></canvas>
-        </div>
-        <div class="instrument-controls">
-          <span class="reading-size"><b>a</b> / 16 px</span>
-          <div class="glyph-choices" role="group" aria-label="Signal glyph" hidden>
-            <button type="button" aria-label="Show lowercase a" aria-pressed="true" data-glyph="a">a</button>
-            <button type="button" aria-label="Show lowercase g" aria-pressed="false" data-glyph="g">g</button>
-            <button type="button" aria-label="Show digit 0" aria-pressed="false" data-glyph="0">0</button>
-          </div>
-          <button class="replay" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#replay"/></svg> Replay signal</button>
-        </div>
-      </figure>
-    </section>
-    <nav class="wrap directory" id="specimens" aria-label="Specimen index">
-      <a href="#mono"><span class="index-no">01 /</span> <span><span class="family-name mono">Mono</span> <span class="directory-note">Terminal</span></span><svg class="icon" aria-hidden="true"><use href="#southeast"/></svg></a>
-      <a href="#tester"><span class="index-no">02 /</span> <span><span class="family-name sans">Sans</span> <span class="directory-note">Interface</span></span><svg class="icon" aria-hidden="true"><use href="#southeast"/></svg></a>
-      <a href="#serif"><span class="index-no">03 /</span> <span><span class="family-name serif">Serif</span> <span class="directory-note">Reading</span></span><svg class="icon" aria-hidden="true"><use href="#southeast"/></svg></a>
+  <header class="wrap masthead">
+    <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg#on-dark" width="40" height="40" alt="">agenTTF</a>
+    <nav aria-label="Collections from Astra" class="collections">
+      <a href="#astra" aria-current="location">Astra</a>
+      <a href="#codex">Codex</a>
     </nav>
-    <section id="mono" class="wrap section split mono-section" aria-labelledby="mono-title">
-      <div class="section-intro">
-        <p class="eyebrow"><span>01 /</span> Codex Mono</p>
-        <h2 id="mono-title">One cell<br> at a time<span>.</span></h2>
-        <p>The test is in the small things. Pick out a zero, follow a column, read the space between an <i>r</i> and an <i>n</i>.</p>
-        <a class="underlink" href="cells.txt" download>Save the terminal sample <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+    <nav aria-label="Tools from Astra" class="tools">
+      <a href="#tester">Type tester</a>
+      <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <h1 class="sr-only">agenTTF — two type collections</h1>
+    <section id="astra" aria-labelledby="astra-title">
+      <div class="sky" aria-hidden="true">
+        <div class="eclipse"><canvas></canvas><canvas class="engraving"></canvas></div>
+        <div class="orbit"><i>*</i><i>*</i></div>
+        <div class="display">ASTRA</div>
       </div>
-      <div class="terminal">
-        <div class="terminal-head"><span><span class="terminal-mark" aria-hidden="true">&gt;_</span> codex / shell</span><span>16 px</span></div>
-        <pre aria-label="Terminal sample in Codex Mono"><span class="path">~/type</span> $ cat cells.txt
+      <div class="wrap caption">
+        <div class="title">
+          <h2 id="astra-title">Astra</h2>
+          <p>Display · Regular</p>
+        </div>
+        <label class="transit" hidden>
+          <span class="scale">
+            <svg aria-hidden="true"><use href="#crescent"/></svg>
+            <input id="position" type="range" min="-100" max="100" value="0" aria-describedby="eclipse-note">
+            <svg aria-hidden="true"><use href="#crescent"/></svg>
+          </span>
+          Drag to reveal Astra’s <span class="astra">O</span>
+        </label>
+        <p class="sr-only" id="eclipse-note">Move the light to reveal Astra’s split capital O behind the word ASTRA.</p>
+        <div class="actions">
+          <a class="try" data-family="astra" href="#tester">Try Astra <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="direct" href="Astra.zip" download aria-label="Download Astra" title="Download Astra"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="codex" class="paper" aria-labelledby="codex-title">
+      <div class="wrap masthead">
+        <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg#on-dark" width="40" height="40" alt="">agenTTF</a>
+        <nav aria-label="Collections from Codex" class="collections">
+          <a href="#astra">Astra</a>
+          <a href="#codex" aria-current="location">Codex</a>
+        </nav>
+        <nav aria-label="Tools from Codex" class="tools">
+          <a href="#tester">Type tester</a>
+          <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </nav>
+      </div>
+      <div class="wrap spread">
+        <div class="directory">
+          <h2 id="codex-title"><img src="codex.svg" width="72" height="72" alt="">Codex</h2>
+          <p>Three families for the screen. Regular, Medium and Bold, each with a drawn italic.</p>
+          <nav aria-label="Codex specimens" id="specimens">
+            <a class="mono" href="#mono">Mono <span>Terminal</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="sans" href="#tester" data-family="sans">Sans <span>Interface</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="serif" href="#serif">Serif <span>Reading</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </nav>
+          <div class="actions">
+            <a class="try" data-family="mono" href="#tester">Try Codex <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="direct" href="Codex-typefaces.zip" download aria-label="Download Codex" title="Download Codex"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          </div>
+        </div>
+        <figure class="signal">
+          <div class="chamber" role="img" aria-label="An enlarged lowercase a in Codex Mono Bold.">
+            <span class="glyph-fallback" aria-hidden="true">a</span>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <figcaption>
+            <span class="codepoint">U+0061</span>
+            <div class="glyph-choices" role="group" aria-label="Codex Mono Bold signal" hidden>
+              <button type="button" aria-pressed="true" data-glyph="a">a</button>
+              <button type="button" aria-pressed="false" data-glyph="g">g</button>
+              <button type="button" aria-pressed="false" data-glyph="0">0</button>
+            </div>
+            <button type="button" class="replay" hidden aria-label="Replay signal" title="Replay signal"><svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="proofs">
+        <section id="mono" aria-labelledby="mono-title">
+          <div class="proof-head">
+            <h3 id="mono-title">Codex Mono</h3>
+            <a href="cells.txt" download>Save cells.txt <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          </div>
+          <pre aria-label="Terminal sample in Codex Mono"><b>~/type</b> $ cat cells.txt
 
-<span class="dim">  01       02       03</span>
+<span>  01       02       03</span>
   0O oO    1Il|     rn m
   5S 2Z    8B 6G    vv w
 
@@ -87,57 +121,57 @@
   │ 0x01 │ a-b  a+b  = │
   └──────┴─────────────┘
 
-<span class="path">~/type</span> $ <span class="cursor" aria-hidden="true"></span></pre>
-      </div>
-    </section>
-    <section id="tester" class="desk" aria-labelledby="desk-title">
-      <div class="wrap section">
-        <div class="section-heading">
-          <div><p class="eyebrow"><span>02 /</span> Codex Sans</p><h2 id="desk-title">The type desk<span>.</span></h2></div>
-          <p>These controls are set in Codex Sans. Put any of the eighteen faces on the proof below and type a line of your own.</p>
-        </div>
-        <div class="workbench">
-          <div class="settings" hidden>
-            <div><label for="family">Family</label><select id="family"><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option></select></div>
-            <div><label for="style">Style</label><select id="style"><option value="Regular" data-weight="400" data-slant="normal">Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
-            <div class="size-control"><label for="size">Size</label><output for="size" id="size-value">32 px</output><input id="size" type="range" min="12" max="72" value="32" aria-valuetext="32 pixels"></div>
+<b>~/type</b> $ <span class="cursor" aria-hidden="true"></span></pre>
+          <p>Look for the angled mark inside the zero. The <i>i</i> and the <i>m</i> get one cell each.</p>
+        </section>
+        <article id="serif" aria-labelledby="serif-title">
+          <div class="proof-head">
+            <h3 id="serif-title">Codex Serif</h3>
+            <a href="#tester" data-family="serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
-          <div class="proof">
-            <label for="sample" class="micro">Editable proof</label>
-            <textarea id="sample" aria-describedby="proof-name" rows="3" spellcheck="false" autocomplete="off">Between the brackets,
-the cursor waits.</textarea>
-            <div class="proof-foot"><span id="proof-name">Codex Mono / Regular</span><button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button></div>
-          </div>
-        </div>
+          <h4>The pause<br> <em>between marks.</em></h4>
+          <p>At 06:40, the cursor stops at the end of a line. For a moment the screen is less a machine than a page: a dark mark, a pale ground, a little room on either side.</p>
+          <p>Here the narrow <i>i</i> and the broad <i>m</i> take the room they need. Set the same sentence both ways and listen to where your eye slows down.</p>
+        </article>
       </div>
     </section>
-    <section id="serif" class="paper" aria-labelledby="serif-title">
-      <div class="wrap section">
-        <p class="eyebrow"><span>03 /</span> Codex Serif</p>
-        <div class="reading">
-          <div class="reading-margin"><span class="folio micro">Field notes / 01</span><span class="ampersand" aria-hidden="true">&amp;</span><span class="micro">Codex Serif<br>Regular + Italic</span></div>
-          <article>
-            <h2 id="serif-title">The pause<br> <em>between marks.</em></h2>
-            <p>At 06:40, the cursor stops at the end of a line. For a moment the screen is less a machine than a page: a dark mark, a pale ground, a little room on either side. We notice the word before we notice its letters.</p>
-            <p>In a terminal, the <i>i</i> and the <i>m</i> each get one cell. On this page, the narrow letter and the broad one take the room they need. Set the same sentence both ways and listen to where your eye slows down.</p>
-            <p class="colophon"><span>¶</span> Reading proof <i>/</i> 19 px</p>
-          </article>
+    <section id="tester" class="paper" aria-labelledby="tester-title">
+      <div class="wrap">
+        <div class="desk-title">
+          <h2 id="tester-title">Type tester</h2>
+          <p>Controls set in Codex Sans</p>
         </div>
+        <div class="settings" hidden>
+          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option></select></div>
+          <div><label for="style">Style</label><select id="style"><option value="Regular" data-weight="400" data-slant="normal">Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
+          <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
+        </div>
+        <div class="desk-title">
+          <label for="sample">Type your own text</label>
+          <button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
+        </div>
+        <textarea id="sample" rows="3" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        <p id="detail">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
       </div>
     </section>
-    <section id="install" class="wrap section install" aria-labelledby="install-title">
-      <div>
-        <p class="eyebrow"><span class="pulse-mark" aria-hidden="true"></span> The public edition</p>
-        <h2 id="install-title">At your desk<span>.</span></h2>
-        <p>Install Codex Mono, Sans and Serif in Regular, Medium and Bold, each with a matching italic. These are the unpatched faces, without Nerd icons.</p>
+    <section id="install" class="wrap" aria-labelledby="install-title">
+      <h2 id="install-title">Downloads</h2>
+      <div class="release">
+        <h3 class="astra">Astra</h3>
+        <p>1.000 · 1 TTF + 1 WOFF2<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
+        <a class="try" href="Astra.zip" download>Download Astra <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <div class="download-panel">
-        <a class="action" href="Codex-typefaces.zip" download>Download the fonts <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-        <p>Unzip the archive and open the TTFs in your font manager. Select <strong>Codex Mono</strong> in your terminal settings.</p>
-        <span class="download-meta">2.201 / 18 TTFs + 18 WOFF2s / <a href="OFL.txt">SIL Open Font License</a></span>
+      <div class="release">
+        <h3>Codex</h3>
+        <p>2.201 · 18 TTFs + 18 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
+        <a class="try" href="Codex-typefaces.zip" download>Download Codex <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
+      <p>Unzip and open the TTFs in your font manager. For a terminal, select Codex Mono in its settings. These are the text faces, without Nerd icons. For a website, use the WOFF2 files and include the license.</p>
     </section>
   </main>
-  <footer><div class="wrap footer-inner"><span class="brand"><img src="mark.svg#on-dark" width="25" height="25" alt=""> Codex</span><span>Screen type specimen</span><a href="#top">Back to top ↑</a></div></footer>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="mark.svg#on-dark" width="40" height="40" alt="">agenTTF</a>
+    <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
 </body>
 </html>
