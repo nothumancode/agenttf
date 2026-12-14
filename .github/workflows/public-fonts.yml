@@ -23,7 +23,7 @@ jobs:
           cache: false
       - run: mise run public
       - run: mise exec -- uv run --frozen pytest -q tests/test_public.py
-      - name: Build and verify Astra Regular
+      - name: Build and verify Astra, Astra Sans and Astra Mono
         run: |
           mise exec -- uv run --frozen python astra/build.py
           mise exec -- uv run --frozen pytest -q astra/test_astra.py
@@ -32,6 +32,10 @@ jobs:
           mise exec -- python tools/package_public.py
           python3 -m unittest discover -s site
           python3 site/build.py
+          cmp dist/astra/Astra.zip build/showcase/Astra.zip
+          unzip -q dist/astra/Astra.zip -d "$RUNNER_TEMP/astra"
+          (cd "$RUNNER_TEMP/astra" && sha256sum --check SHA256SUMS)
+          sha256sum dist/astra/Astra.zip
           cmp build/Codex-Fonts-2.201.zip build/showcase/Codex-typefaces.zip
           unzip -q build/Codex-Fonts-2.201.zip -d "$RUNNER_TEMP/verify"
           (cd "$RUNNER_TEMP/verify" && sha256sum --check SHA256SUMS)
@@ -39,5 +43,10 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: build/Codex-Fonts-2.201.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: dist/astra/Astra.zip
           archive: false
           if-no-files-found: error

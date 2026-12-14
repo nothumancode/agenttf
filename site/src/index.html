@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Two type collections from agenTTF. Set a headline in Astra or a screenful of code, controls and prose in Codex. Try and download the fonts.">
+  <meta name="description" content="Astra for display, interfaces and terminals. Codex for code, controls and prose. Try and download both type collections from agenTTF.">
   <title>agenTTF — Astra &amp; Codex</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -62,6 +62,30 @@
         </div>
       </div>
     </section>
+    <div class="proofs observations">
+      <article id="astra-sans" aria-labelledby="astra-sans-title">
+        <div class="proof-head">
+          <h3 id="astra-sans-title">Astra Sans</h3>
+          <a href="#tester" data-family="astra-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4 lang="pt">Onde começa<br> o céu?</h4>
+        <p>At the edge of São João, the last streetlight goes out. For a moment the sky is empty. Then I see one star, then three.</p>
+      </article>
+      <section id="astra-mono" aria-labelledby="astra-mono-title">
+        <div class="proof-head">
+          <h3 id="astra-mono-title">Astra Mono</h3>
+          <a href="#tester" data-family="astra-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4>03:14:09</h4>
+        <pre aria-label="Night log in Astra Mono"><span>$</span> tail -n 3 orbit.log
+<span>03:14:09</span>  *  Vega      [01]
+<span>03:14:16</span>  *  Altair    [02]
+<span>03:14:21</span>  *  Deneb     [03]
+
+<span>$</span> printf '0O 1Il| rn/m\n'
+0O 1Il| rn/m</pre>
+      </section>
+    </div>
     <section id="codex" class="paper" aria-labelledby="codex-title">
       <div class="wrap masthead">
         <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg#on-dark" width="40" height="40" alt="">agenTTF</a>
@@ -142,7 +166,14 @@
           <p>Controls set in Codex Sans</p>
         </div>
         <div class="settings" hidden>
-          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option></select></div>
+          <div><label for="family">Typeface</label><select id="family">
+            <option value="astra">Astra</option>
+            <option value="astra-sans">Astra Sans</option>
+            <option value="astra-mono">Astra Mono</option>
+            <option value="mono">Codex Mono</option>
+            <option value="sans">Codex Sans</option>
+            <option value="serif">Codex Serif</option>
+          </select></div>
           <div><label for="style">Style</label><select id="style"><!-- style options --></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
@@ -158,7 +189,7 @@
       <h2 id="install-title">Downloads</h2>
       <div class="release">
         <h3 class="astra">Astra</h3>
-        <p>1.000 · 1 TTF + 1 WOFF2<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
+        <p>Display, Sans and Mono<br>1.000 · 3 TTFs + 3 WOFF2s<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Astra.zip" download>Download Astra <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
       <div class="release">
@@ -166,7 +197,7 @@
         <p><!-- codex version --> · 18 TTFs + 18 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Codex-typefaces.zip" download>Download Codex <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>Unzip and open the TTFs in your font manager. For a terminal, select Codex Mono in its settings. These are the text faces, without Nerd icons. For a website, use the WOFF2 files and include the license.</p>
+      <p>Unzip and open the TTFs in your font manager. Choose Astra Mono or Codex Mono in your terminal settings. These are the text faces, without Nerd icons. For a website, use the WOFF2 files and include the license.</p>
     </section>
   </main>
   <footer class="wrap">

@@ -1,10 +1,11 @@
 # agenTTF
 
 Two collections share a static page and an editable proof. The dark side is
-[Astra](../astra/README.md), a display face. The light side is Codex, with
+[Astra](../astra/README.md), with the original display face, Sans and Mono.
+The light side is Codex, with
 terminal, interface and reading proofs. The tester keeps your text and any
 explicit size across both collections. It remembers the last Codex style
-when switching through Astra, which has a single Regular cut.
+when switching through any Astra family, each of which has one Regular cut.
 
 ## Build and view
 
@@ -37,10 +38,10 @@ normal expiry. Download URLs and file names do not change.
 
 | Public download | Webfonts in the page | Notice |
 | --- | --- | --- |
-| `Astra.zip` from `dist/astra/` | Astra Regular | `Astra-OFL.txt` |
+| `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono, all Regular | `Astra-OFL.txt` |
 | `Codex-typefaces.zip`, identical to the public Codex package | Mono, Sans and Serif × six styles | `OFL.txt` |
 
-The stage checks Astra’s install file, webfont and license against the ZIP
+The stage checks all three Astra install files, webfonts and license against the ZIP
 before replacing the previous build. Codex uses the same archive writer and
 family/style roster as its standalone download. No private fonts are inputs.
 
@@ -51,6 +52,8 @@ the loaded font. Light falls away from that edge in a seeded scatter. Drag
 the word or move the keyboard-accessible slider to uncover the hatched
 letter itself. The two orbiting lights are Astra’s asterisks. The light
 field is painted once; dragging moves the layers rather than resampling.
+The paired observation log below it sets prose in Astra Sans and shell
+output in Astra Mono. Try each link to set the same face in the tester.
 
 Codex Mono Bold supplies both the outlines and the tiny characters in the
 signal. On first view and replay, a band resolves into a glyph in 1.7 s.
@@ -71,7 +74,7 @@ canvas pixels at the moment of interruption, at rest and between paints.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and use the slider’s arrow keys. Follow each collection’s
-tester link and switch through all 19 faces with custom text. Check the
+tester link and switch through all 21 faces with custom text. Check the
 actual font in the textarea's rendered text run, not just the CSS family.
 Download both ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

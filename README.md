@@ -1,11 +1,24 @@
 # agenTTF — Astra & Codex
 
-[Published specimen](https://nothumancode.github.io/codex-fonts/) · [Build the two-collection site](site/README.md) · [Latest tagged Codex ZIP](https://github.com/nothumancode/codex-fonts/releases/latest/download/Codex-Fonts.zip)
+[Published specimen](https://nothumancode.github.io/codex-fonts/) · [Build the two-collection site](site/README.md) · [Latest tagged Astra ZIP](https://github.com/nothumancode/codex-fonts/releases/latest/download/Astra.zip) · [Latest tagged Codex ZIP](https://github.com/nothumancode/codex-fonts/releases/latest/download/Codex-Fonts.zip)
 
-The agenTTF specimen pairs [**Astra**](astra/README.md), an original display
-face, with **Codex**, a family of tools for screens. The [site build](site/README.md)
+The agenTTF specimen pairs [**Astra**](astra/README.md), three original
+orbital typefaces, with **Codex**, a family of tools for screens. The [site build](site/README.md)
 stages both install kits and their separate OFL notices. Building a kit does not
 publish it to Pages or change a tagged release.
+
+## Astra
+
+**Astra** is the original display face. **Astra Sans** carries its open
+curves into interface text and prose. **Astra Mono** redraws them for a
+620-unit terminal cell with a closed, lens-marked zero and box drawing.
+Each is a separately installable Regular, 400 upright.
+
+Run `uv run --frozen python astra/build.py` and
+`uv run --frozen pytest -q astra/test_astra.py`. The self-contained
+`dist/astra/Astra.zip` contains three TTFs, three matching WOFF2s, OFL,
+README and checksums. See [the Astra guide](astra/README.md) for the
+repertoire, web setup and matched proof commands.
 
 ## Codex
 
