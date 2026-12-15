@@ -178,10 +178,14 @@
   compact.addEventListener("change", updatePreviews);
   reset.hidden = false;
 
-  const queue = faces.values();
+  const queue = [
+    ...faces.filter(face => face.status === "loading"),
+    ...faces.filter(face => face.status === "unloaded"),
+  ].values();
   async function warm() {
     for (const face of queue) {
-      if (face.status === "unloaded") await face.load().catch(() => {});
+      const ready = face.status === "unloaded" ? face.load() : face.loaded;
+      await ready.catch(() => {});
     }
   }
   for (let i = 0; i < 6; i++) warm();

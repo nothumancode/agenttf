@@ -54,9 +54,10 @@ No private fonts are inputs.
 
 Two preloads put the Astra wordmark and Codex Sans navigation first.
 The tester starts its selection and comparison weights, then six workers
-share the remaining `@font-face` entries in `document.fonts`. This warms
-all 48 WOFF2s (about 1.82 MB on a cold visit) without another URL list or
-48 simultaneous preloads. The ordinary script at the end of the body
+share the `@font-face` entries in `document.fonts`. They count in-flight
+faces first so the opening view gets the bandwidth. This warms all 48
+WOFF2s (about 1.82 MB on a cold visit) without another URL list or 48
+simultaneous preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
 
