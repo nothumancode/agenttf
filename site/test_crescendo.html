@@ -29,8 +29,13 @@
     const readings = () => letters.map(letter => {
       const layers = [...letter.children];
       const inks = layers.map(layer => Number(layer.style.opacity));
-      check(Math.abs(inks.reduce((x, y) => x + y) - 1) < .001, "Letter lost ink");
-      return inks.findIndex(value => value === 1);
+      const masked = layers.filter(layer => layer.style.maskImage);
+      if (masked.length) {
+        check(masked.length === 2 && inks.reduce((x, y) => x + y) === 2, "Unpaired nib sweep");
+      } else {
+        check(Math.abs(inks.reduce((x, y) => x + y) - 1) < .001, "Letter lost ink");
+      }
+      return masked.length ? -1 : inks.indexOf(1);
     }).join();
     const pose = () => letters.map(letter => letter.outerHTML).join() + lines.map(line => line.getAttribute("d")).join();
     check(readings() === "0,1,2,3", "Wrong opening weights");

@@ -1,6 +1,7 @@
 """Stage the static showcase using only the unpatched public font build."""
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -17,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from astra.styles import FAMILIES as ASTRA, STYLES as ASTRA_STYLES
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
+from opus.styles import FAMILIES as OPUS, STYLES as OPUS_STYLES
 
 
 CODEX = tuple(f"Codex {family}" for family in FAMILY_NAMES)
@@ -60,8 +62,9 @@ def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *
 
 
 def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
-    if {style: (weight, "italic" if italic else "normal") for style, weight, italic in ASTRA_STYLES} != STYLES:
-        raise ValueError("The type tester requires identical Astra and Codex styles")
+    for cuts in (ASTRA_STYLES, OPUS_STYLES):
+        if {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts} != STYLES:
+            raise ValueError("The type tester requires identical Astra, Codex and Opus styles")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "site"
@@ -72,9 +75,13 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         shutil.copyfile(ROOT / "LICENSE-CODE.txt", stage / "LICENSE-CODE.txt")
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
         stage_kit(astra, stage, "Astra", ASTRA)
-        stage_kit(opus, stage, "Opus", ("Opus",), manifest=True)
+        stage_kit(opus, stage, "Opus", OPUS, manifest=True)
+        metadata = json.loads((opus / "manifest.json").read_bytes())
+        if (metadata.get("family") != "Opus" or metadata.get("license") != "OFL-1.1"
+                or not re.fullmatch(r"\d+\.\d{3}", metadata.get("version", ""))):
+            raise ValueError("Unexpected Opus metadata")
         rules = []
-        families = {**dict.fromkeys(ASTRA, astra), **dict.fromkeys(CODEX, public / "web"), "Opus": opus}
+        families = dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web") | dict.fromkeys(OPUS, opus)
         for family, folder in families.items():
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
@@ -94,6 +101,7 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         index = stage / "index.html"
         html = index.read_text(encoding="utf-8").replace("<!-- style options -->", options)
         html = html.replace("<!-- codex version -->", FONT_VERSION)
+        html = html.replace("<!-- opus version -->", metadata["version"])
         index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)

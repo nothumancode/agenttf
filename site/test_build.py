@@ -3,9 +3,10 @@ import tempfile
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from build import build
+from build import OPUS_STYLES, build
 
 
 STYLES = {
@@ -29,7 +30,7 @@ class PublicShowcaseTest(unittest.TestCase):
             prefix = collection.lower().encode()
             files = {"OFL.txt": prefix + b" notice", "README.md": collection.encode()}
             if collection == "Opus":
-                files["manifest.json"] = b'{"version":"1.000"}'
+                files["manifest.json"] = b'{"family":"Opus","version":"1.000","license":"OFL-1.1"}'
             for cut in cuts:
                 for style in STYLES:
                     suffix = (cut + ("" if style == "Regular" else style)).encode()
@@ -136,6 +137,12 @@ class PublicShowcaseTest(unittest.TestCase):
                               f'font-style: {slant}; font-weight: {weight};', css)
                 source = {"Astra": self.astra, "Codex": self.public / "web", "Opus": self.opus}[family.split()[0]]
                 self.assertEqual((self.output / "fonts" / filename).read_bytes(), (source / filename).read_bytes())
+
+    def test_mismatched_opus_roster_is_not_staged(self):
+        with patch("build.OPUS_STYLES", OPUS_STYLES[:-1]):
+            with self.assertRaisesRegex(ValueError, "identical"):
+                self.build()
+        self.assertFalse(self.output.exists())
 
     def test_unmatched_astra_screen_cut_is_not_staged(self):
         for file in ("AstraSans-Regular.ttf", "AstraMono-Regular.woff2", "Astra-Light.ttf", "AstraSans-BoldItalic.woff2"):

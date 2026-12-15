@@ -42,6 +42,10 @@ HTML response then requests matching assets even if the previous site is
 still in the browser cache. The HTML itself can remain cached until Pages’
 normal expiry. Download URLs and file names do not change.
 
+Initial deep links land without a scroll animation so the browser can keep
+the fragment aligned as earlier text finds its natural height. Link clicks
+then use smooth scrolling unless reduced motion is preferred.
+
 | Public download | Webfonts in the page | Notice |
 | --- | --- | --- |
 | `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono × eight styles | `Astra-OFL.txt` |
@@ -60,7 +64,7 @@ Two preloads put the Astra wordmark and Codex Sans navigation first.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
 faces first so the opening view gets the bandwidth. This warms all 56
-WOFF2s without another URL list or 56
+WOFF2s (2,018,360 bytes on a cold visit) without another URL list or 56
 simultaneous preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
@@ -97,7 +101,9 @@ smooth scrolling and transitions; switches and direct controls still work.
 Opus starts in four weights: Light O, Regular p, Medium u and Bold s.
 Tap the name or activate the button with Enter or Space. Each letter passes
 through the four real cuts as the staff bends, then the original phrase
-returns. Drag across the letters to move the beat in either direction.
+returns. The transition follows the upright nib’s 24° cut. Each letter’s
+slot accounts for the actual advance of the active drawing. Drag across
+the letters to move the beat in either direction.
 Vertical touch pans remain available. With reduced motion, each activation
 steps to the next static weight instead. The instrument needs only the
 four upright Opus faces.

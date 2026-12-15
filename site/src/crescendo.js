@@ -6,22 +6,42 @@
   const description = note.textContent;
   const lines = document.querySelectorAll(".stave path");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const activate = matchMedia("(pointer: fine)").matches ? "Click" : "Tap";
+  const wipe = CSS.supports("mask-image", "linear-gradient(black, transparent)");
   const rest = [0, 1, 2, 3];
   const weights = [300, 400, 500, 700];
   const letters = [...title.children];
+  let insets;
   let levels = rest;
   let frame = null;
   let press = null;
   let dragged = false;
 
+  function mixCuts(letter, level) {
+    const edge = (level % 1) * 116;
+    for (const [index, layer] of [...letter.children].entries()) {
+      const ink = Math.max(0, 1 - Math.abs(level - index));
+      if (!wipe || ink === 0 || ink === 1) {
+        layer.style.maskImage = "";
+        layer.style.opacity = ink;
+      } else {
+        const [above, below] = index > level ? ["black", "transparent"] : ["transparent", "black"];
+        layer.style.maskImage = `linear-gradient(204deg, ${above} ${edge - 16}%, ${below} ${edge}%)`;
+        layer.style.opacity = 1;
+      }
+    }
+  }
+
   function paint(next) {
     levels = next;
     const lift = next.map((level, i) => motion.matches ? 0 : level - rest[i]);
+    const gaps = next.map((level, i) => insets[i].reduce((value, gap, j) =>
+      value + gap * Math.max(0, 1 - Math.abs(level - j)), 0));
+    let offset = gaps.reduce((sum, gap) => sum + gap, 0) / 2;
     letters.forEach((letter, i) => {
-      letter.style.translate = `0 ${-lift[i] * .034}em`;
-      [...letter.children].forEach((layer, j) => {
-        layer.style.opacity = Math.max(0, 1 - Math.abs(next[i] - j));
-      });
+      letter.style.translate = `${offset - gaps[i] / 2}em ${-lift[i] * .024}em`;
+      offset -= gaps[i];
+      mixCuts(letter, next[i]);
     });
     const left = 34 * lift[0] + 26 * lift[1];
     const right = 26 * lift[2] + 34 * lift[3];
@@ -39,7 +59,7 @@
     stop();
     press = null;
     paint(rest);
-    cue.textContent = motion.matches ? "Tap to change weight" : "Tap or drag to conduct";
+    cue.textContent = activate + (motion.matches ? " to change weight" : " or drag to conduct");
     note.textContent = motion.matches ? "Cycle through Light, Regular, Medium and Bold, then return to the four-weight setting." : description;
   }
 
@@ -77,7 +97,7 @@
 
   function select(index) {
     paint(rest.map(() => index));
-    cue.textContent = ["Light", "Regular", "Medium", "Bold"][index] + " · Tap to change";
+    cue.textContent = ["Light", "Regular", "Medium", "Bold"][index] + " · " + activate + " to change";
   }
 
   function move(event) {
@@ -112,6 +132,12 @@
         return layer;
       }));
     }
+    const em = parseFloat(getComputedStyle(title).fontSize);
+    insets = letters.map(letter => {
+      const width = letter.getBoundingClientRect().width;
+      return [...letter.children].map(layer => (width - layer.getBoundingClientRect().width) / em);
+    });
+    title.classList.add("set");
     reset();
     button.hidden = false;
     button.addEventListener("pointerdown", event => {
@@ -137,10 +163,11 @@
   }
 
   if (!document.fonts || !window.IntersectionObserver) return;
+  title.setAttribute("aria-busy", "true");
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    mount().catch(() => { button.hidden = true; });
+    mount().catch(() => { button.hidden = true; }).finally(() => title.removeAttribute("aria-busy"));
   }, { rootMargin: "240px" });
   observer.observe(title);
 })();

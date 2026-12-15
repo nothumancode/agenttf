@@ -48,7 +48,7 @@
     },
     opus: {
       text: "Opus. Quase silêncio.\nOne more bar.",
-      comparison: "Opus. Quase silêncio.",
+      comparison: "Quase silêncio.",
       detail: "Follow the tilt inside the O to the cut on the p, then look for the turn at the foot of the u.",
       size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
     },
@@ -160,6 +160,7 @@
       setFace();
     });
   }
+  document.addEventListener("click", () => document.documentElement.classList.add("smooth"), { once: true });
   family.addEventListener("change", setFace);
   style.addEventListener("change", setFace);
   size.addEventListener("input", () => {

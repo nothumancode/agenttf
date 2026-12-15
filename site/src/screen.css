@@ -186,10 +186,11 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
   --ground: #dedede;
   display: flex;
   flex-direction: column;
-  min-height: min(100svh, 82vw);
+  min-height: min(100svh, 96vw);
   content-visibility: auto;
-  contain-intrinsic-block-size: auto max(60vw, min(100svh, 82vw));
+  contain-intrinsic-block-size: auto max(60vw, min(100svh, 96vw));
 }
+#codex:has(~ :target) .proofs, #opus:has(~ :target) { content-visibility: visible; }
 .score {
   display: grid;
   grid-template-rows: 1fr 84px;
@@ -205,15 +206,18 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .stave path { vector-effect: non-scaling-stroke; stroke-width: .8; }
 #opus-title {
   display: flex;
-  font: 400 32vw/1.04 var(--opus);
+  font: 400 clamp(28vw, 54svh, 35vw)/1.08 var(--opus);
   font-kerning: normal;
   letter-spacing: normal;
+  translate: 0 -.1em;
 }
+#opus-title[aria-busy] { visibility: hidden; }
 #opus-title > span { display: grid; justify-items: center; isolation: isolate; }
 #opus-title > span:nth-child(1) { font-weight: 300; }
 #opus-title > span:nth-child(3) { font-weight: 500; }
 #opus-title > span:nth-child(4) { font-weight: 700; }
-#opus-title > span > span { grid-area: 1/1; mix-blend-mode: plus-lighter; }
+#opus-title > span > span { grid-area: 1/1; mix-blend-mode: plus-lighter; padding-bottom: .07em; margin-bottom: -.07em; }
+#opus-title.set > span > span { width: 100%; text-align: center; }
 #conduct {
   display: grid;
   justify-items: center;
@@ -232,11 +236,11 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
   grid-template-columns: 1fr 1fr auto;
   gap: 5vw;
   align-items: center;
-  padding-block: clamp(36px, 4vw, 72px);
+  padding-block: clamp(24px, 4svh, 72px);
   font-family: var(--opus);
   font-kerning: normal;
 }
-.coda h3 { font: italic 4.2vw/1.1 var(--opus); letter-spacing: normal; }
+.coda h3 { font: italic 4.55vw/1.26 var(--opus); letter-spacing: normal; }
 .coda p { font-size: clamp(1.125rem, 1.45vw, 1.375rem); line-height: 1.45; max-width: 38ch; text-wrap: pretty; }
 .coda .actions { font-family: var(--sans); }
 .release h3.opus { font-family: var(--opus); letter-spacing: normal; }
@@ -297,7 +301,7 @@ footer .icon { transform: rotate(-90deg); }
     from { transform: rotate(-16deg); }
   }
   .sky.ready .eclipse canvas { animation: first-light 1.6s cubic-bezier(.18,.76,.24,1); }
-  html { scroll-behavior: smooth; }
+  html.smooth { scroll-behavior: smooth; }
   .try, .direct, .glyph-choices button, .replay { transition: color .24s, background .24s, border-color .24s; }
   .icon { transition: translate .24s; }
   a:hover .icon { translate: 0 2px; }
@@ -347,11 +351,11 @@ footer .icon { transform: rotate(-90deg); }
   .chamber { min-height: 86vw; }
   .glyph-fallback { font-size: 72vw; }
   .proof-head { margin-bottom: 2.5rem; }
-  #opus { min-height: min(100svh, 210vw); contain-intrinsic-block-size: auto max(660px, min(100svh, 210vw)); }
+  #opus { min-height: min(100svh, 235vw); contain-intrinsic-block-size: auto max(660px, min(100svh, 235vw)); }
   .score { min-height: 66vw; }
   .stave { stroke: #aaa; }
   .coda { grid-template-columns: 100%; }
-  .coda h3 { font-size: clamp(2.2rem, 10vw, 3.4rem); }
+  .coda h3 { font-size: min(12.5vw, 4rem); }
   .coda .actions { grid-area: auto; margin-top: 1.3rem; }
   .desk-title { flex-wrap: wrap; }
   .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
