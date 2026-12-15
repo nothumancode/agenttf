@@ -1,4 +1,23 @@
-# Codex 2.400 · Light and Light Italic
+# Codex · Light and Light Italic
+
+## 2.401 · Screen weight
+
+Only the 300s change drawing. Before the existing screen cuts,
+[light.py](../src/codex_fonts/light.py) increases vertical and horizontal
+pressure separately on the hinted Light and Light Italic masters. Serif
+keeps finer horizontals. Short flats at the shoulders move as a unit;
+the middle leg of Mono `m` and repeated diagonals get less ink than
+ordinary stems. Point numbering, hint programs, advances, layout tables
+and the terminal cell graphics are unchanged from 2.400.
+
+Across the upright `H` below the crossbar, the stems go from 60 to 68
+units in Mono and Sans (Regular 84) and from 61 to 70 in Serif
+(Regular 86). Check `H0O1  rn/m  São João  coffee() != 0x1f;` in both
+slants at 12–18 px. The public tests rebuild the prior screen cut from
+the pinned masters and compare native grayscale coverage against the new
+Light and unchanged Regular of the same slant.
+
+## 2.400 · Original Light masters
 
 The six new files in each format use the **complete** Light and Light
 Italic masters from [the pinned IBM Plex archives](../sources.lock.json).

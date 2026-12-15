@@ -24,8 +24,11 @@ The kit contains 24 static TrueType fonts and their 24 WOFF2 counterparts.
 | 700 | `Bold` | `BoldItalic` |
 
 For example, `AstraSans-MediumItalic.ttf` is Astra Sans at 500 italic.
-All 24 styles are version 1.100. Display and Mono Regular keep their original
-drawings, spacing and hinting. The italics have a returning `f`, a looped
+All 24 styles are version 1.101. Light and Light Italic have slightly
+stronger stems and fine strokes than in 1.100. Display and Sans refit
+their sidebearings for the new strokes, so Light text may reflow.
+Mono keeps its 620-unit cell. Regular, Medium and Bold and their italics
+retain their drawings, spacing and hinting. The italics have a returning `f`, a looped
 `k`, an `a` with a closed counter and turning strokes on `i` and `l`.
 
 Display's narrow openings can disappear at small
@@ -39,7 +42,7 @@ Allow at least 1.16 em between baselines for accented capitals.
 
 Unzip `Astra.zip`. To verify the contents, run `sha256sum --check SHA256SUMS`
 in the extracted folder. Open the TTFs in your system's font installer.
-Replace older Regular files rather than keeping duplicate copies;
+Replace older files rather than keeping duplicate copies;
 restart apps that cache their font lists. Older style menus can show Light
 and Medium as their own families, each paired with its italic.
 For a terminal, select **Astra Mono** in its font settings. For the web,

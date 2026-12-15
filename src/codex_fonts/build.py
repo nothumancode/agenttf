@@ -23,6 +23,7 @@ from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables.ttProgram import Program
 
+from .light import draw_light
 from .release import EPOCH, FONT_VERSION, STYLES, style_label
 from .screen import apply_screen_cut
 
@@ -245,6 +246,8 @@ def fetch_and_prepare(lock: dict) -> dict[str, list[Path]]:
                 normalize_names(font, family["base_family"], family["base_ps"], style)
                 font["post"].underlinePosition = regular.underlinePosition
                 font["post"].underlineThickness = regular.underlineThickness
+                if STYLES[style][0] == 300:
+                    draw_light(font, kind)
                 if kind == "mono":
                     align_mono_x_height(font)
                 apply_screen_cut(font, kind, style)
