@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all 48 Astra and Codex styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download both collections.">
-  <title>agenTTF — Astra &amp; Codex</title>
+  <meta name="description" content="Try all 56 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <title>agenTTF — Astra, Codex &amp; Opus</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=b7bd8cdab1e0ccdd">
-  <link rel="stylesheet" href="screen.css?v=f79c481dbab63409">
+  <link rel="stylesheet" href="fonts.css?v=906ad890f5f49970">
+  <link rel="stylesheet" href="screen.css?v=8b91762f00f8a1f2">
   <script src="eclipse.js?v=dc5e48af6da51a38" defer></script>
   <script src="matrix.js?v=f4cf1fa2d5a54693" defer></script>
+  <script src="crescendo.js?v=eae381924bfe73a1" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -27,6 +28,7 @@
     <nav aria-label="Collections from Astra" class="collections">
       <a href="#astra" aria-current="location">Astra</a>
       <a href="#codex">Codex</a>
+      <a href="#opus">Opus</a>
     </nav>
     <nav aria-label="Tools from Astra" class="tools">
       <a href="#tester">Type tester</a>
@@ -34,7 +36,7 @@
     </nav>
   </header>
   <main>
-    <h1 class="sr-only">agenTTF — two type collections</h1>
+    <h1 class="sr-only">agenTTF — three type collections</h1>
     <section id="astra" aria-labelledby="astra-title">
       <div class="sky" aria-hidden="true">
         <div class="eclipse"><canvas></canvas><canvas class="engraving"></canvas></div>
@@ -91,6 +93,7 @@
         <nav aria-label="Collections from Codex" class="collections">
           <a href="#astra">Astra</a>
           <a href="#codex" aria-current="location">Codex</a>
+          <a href="#opus">Opus</a>
         </nav>
         <nav aria-label="Tools from Codex" class="tools">
           <a href="#tester">Type tester</a>
@@ -158,11 +161,48 @@
         </article>
       </div>
     </section>
+    <section id="opus" class="paper" aria-labelledby="opus-title">
+      <div class="wrap masthead">
+        <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
+        <nav aria-label="Collections from Opus" class="collections">
+          <a href="#astra">Astra</a>
+          <a href="#codex">Codex</a>
+          <a href="#opus" aria-current="location">Opus</a>
+        </nav>
+        <nav aria-label="Tools from Opus" class="tools">
+          <a href="#tester">Type tester</a>
+          <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </nav>
+      </div>
+      <div class="score">
+        <svg class="stave" aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="none">
+          <path d="M-5 178 C325 195 550 362 1005 80"/>
+          <path d="M-5 186 C325 201 550 370 1005 111"/>
+          <path d="M-5 194 C325 207 550 378 1005 142"/>
+          <path d="M-5 202 C325 213 550 386 1005 173"/>
+          <path d="M-5 210 C325 219 550 394 1005 204"/>
+        </svg>
+        <h2 id="opus-title" aria-label="Opus"><span>O</span><span>p</span><span>u</span><span>s</span></h2>
+        <button type="button" id="conduct" hidden aria-describedby="score-note">
+          <span class="dynamics" aria-hidden="true"><i>p</i><svg viewBox="0 0 160 20"><path d="M160 1 1 10 160 19"/></svg><i>f</i></span>
+          <span class="cue">Tap or drag to conduct</span>
+        </button>
+        <p class="sr-only" id="score-note">A silent crescendo through four weights, from Light to Bold. Activate to play or drag across the letters.</p>
+      </div>
+      <div class="wrap coda">
+        <h3 lang="pt">Quase silêncio.</h3>
+        <p>The bow lifts from the string. In the last row, a girl keeps time on her knee <em>for one more bar.</em></p>
+        <div class="actions">
+          <a class="try" data-family="opus" href="#tester">Try Opus <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="direct" href="Opus.zip" download aria-label="Download Opus" title="Download Opus"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+    </section>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>Six families · 48 styles</p>
+          <p>Seven families · 56 styles</p>
         </div>
         <div class="settings" hidden>
           <div><label for="family">Typeface</label><select id="family">
@@ -172,6 +212,7 @@
             <option value="mono">Codex Mono</option>
             <option value="sans">Codex Sans</option>
             <option value="serif">Codex Serif</option>
+            <option value="opus">Opus</option>
           </select></div>
           <div><label for="style">Style</label><select id="style"><option value="Light" data-weight="300" data-slant="normal">Light</option><option value="LightItalic" data-weight="300" data-slant="italic">Light Italic</option><option value="Regular" data-weight="400" data-slant="normal" selected>Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
@@ -203,13 +244,18 @@
         <p>Mono, Sans and Serif<br>2.401 · 24 TTFs + 24 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Codex-typefaces.zip" download>Download Codex <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>Both kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <div class="release">
+        <h3 class="opus">Opus</h3>
+        <p>Upright and italic<br>1.000 · 8 TTFs + 8 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
+        <a class="try" href="Opus.zip" download>Download Opus <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=4a757f81288dd48a" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=2f11c24598d6dfc6" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>

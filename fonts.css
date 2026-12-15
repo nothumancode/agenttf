@@ -46,3 +46,11 @@
 @font-face { font-family: "Codex Serif"; src: url("fonts/CodexSerif-MediumItalic.woff2?v=ee0ef4d5242b8192") format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
 @font-face { font-family: "Codex Serif"; src: url("fonts/CodexSerif-Bold.woff2?v=493b9e9013461bc0") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
 @font-face { font-family: "Codex Serif"; src: url("fonts/CodexSerif-BoldItalic.woff2?v=335bc00526b9e457") format("woff2"); font-style: italic; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-Light.woff2?v=2cd6dabf8dc1f773") format("woff2"); font-style: normal; font-weight: 300; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-LightItalic.woff2?v=0500feea4c63b0d7") format("woff2"); font-style: italic; font-weight: 300; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-Regular.woff2?v=aa7fc308d3c935f6") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-Italic.woff2?v=da480118ef562a32") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-Medium.woff2?v=c0cfd75e1cb6f2d6") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-MediumItalic.woff2?v=d1e636d40438eb11") format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-Bold.woff2?v=ae025570d4128ba5") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Opus"; src: url("fonts/Opus-BoldItalic.woff2?v=70095fed7c197ebc") format("woff2"); font-style: italic; font-weight: 700; font-display: swap; }
