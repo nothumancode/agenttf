@@ -18,6 +18,7 @@ your text, style and any size you set.
 **Astra** is the original display face. **Astra Sans** closes the split
 `O` and `o` for interface text and prose. **Astra Mono** keeps the split in a
 620-unit terminal cell with a closed, lens-marked zero and box drawing.
+All 24 styles are version 1.100. Replace older copies when installing.
 
 Run `uv run --frozen python astra/build.py` and
 `uv run --frozen pytest -q astra/test_astra.py`. The self-contained
