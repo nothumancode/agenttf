@@ -169,12 +169,14 @@ def bowl_left(k, xl, x1, top, join=0.88):
 
 
 @glyph("a")
-def a(P):
+def a(P, tail=True):
     k = Kit(P)
     S = P.S
     c = ic(P)
     x1 = S + c + 10 + S / 2
-    stem = istem(k, x1, P.xh, 0, head="cut")
+    stem = istem(k, x1, P.xh, 0, head="cut", foot="exit" if tail else "flat")
+    if not tail:
+        return Glyph([bowl_left(k, 0, x1, P.xh), stem], 0, x1 + S / 2, (0.74, 0.9), anchor=x1 / 2 + 6)
     return Glyph([bowl_left(k, 0, x1, P.xh), stem], 0, x1 + S / 2 + reach(P), (0.74, 0.1), anchor=x1 / 2 + 6)
 
 
@@ -395,11 +397,11 @@ def k_(P):
     x0 = S / 2
     stem = istem(k, x0, P.asc, 0, head="cut", foot="flat")
     wt = nib.width(0)
-    xr = x0 + S / 2 + c * 0.86
-    sk = Skel(x0 + S * 0.3, P.xh * 0.3)
-    sk.to(x0 + S / 2 + c * 0.5, P.xh + P.ov - wt / 2, 60, 0, 0.62)
-    sk.to(xr - nib.width(-1.57) / 2, P.xh * 0.76, 0, -90, 0.62)
-    sk.to(x0 + S / 2 + 20, P.xh * 0.46, -90, 200, 0.6, 0.5)
+    xr = x0 + S / 2 + c * 0.66 + S * 0.92
+    sk = Skel(x0 + S * 0.24, P.xh * 0.5)
+    sk.to(x0 + S / 2 + c * 0.42, P.xh + P.ov - wt / 2, 76, 0, 0.62)
+    sk.to(xr - nib.width(-1.57) / 2, P.xh * 0.72, 0, -90, 0.62)
+    sk.to(x0 + S / 2 + 4, P.xh * 0.4, -90, 184, 0.62, 0.55)
     loop = Stroke(sk, nib, mod=k.taper(end=0.3, length=60))
     sk = Skel(x0 + S / 2 + 50, P.xh * 0.5)
     sk.line(xr - 20, P.xh * 0.2)

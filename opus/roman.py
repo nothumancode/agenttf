@@ -2,7 +2,7 @@
 
 from math import radians, tan
 
-from kit import Glyph, Kit
+from kit import Glyph, Kit, letter
 from pen import C, Skel, Stroke, cut, ellipse, union
 
 GLYPHS = {}
@@ -107,8 +107,8 @@ def p(P):
     nib = P.nib
     wt, wr, wb = nib.width(0), nib.width(-1.5708), nib.width(3.14159)
     xm = x0 + (xr - x0) * 0.5
-    sk = Skel(x0 + S * 0.1, P.xh * 0.62)
-    sk.to(xm, P.xh + P.ov - wt / 2, 60, 0, 0.62, 0.6)
+    sk = Skel(x0 + S * 0.1, P.xh * 0.58)
+    sk.to(xm, P.xh + P.ov - wt / 2, 50, 0, 0.62, 0.6)
     sk.to(xr - wr / 2, P.xh * 0.47, 0, -90, 0.6)
     sk.to(xm - 10, -P.ov + wb / 2, -90, 180, 0.6)
     sk.to(x0 + S * 0.1, P.xh * 0.12, 180, 135, 0.55)
@@ -924,7 +924,7 @@ def bar_across(P, x0, x1, y, h=None, tilt=0):
 
 @glyph("ø")
 def oslash(P):
-    g = o(P)
+    g = letter(P, "o")
     w = g.right
     s = bar_across(P, -20, w + 20, P.xh / 2, P.H * 1.1 + P.grow * 0.3, tilt=P.xh * 0.62)
     return Glyph(g.parts + [s], 0, w, g.sb)
@@ -940,7 +940,7 @@ def Oslash(P):
 
 @glyph("ł")
 def lslash(P):
-    g = l(P)
+    g = letter(P, "l")
     x0 = P.S / 2
     s = bar_across(P, x0 - 120, x0 + 120, P.asc * 0.55, None, tilt=56)
     return Glyph(g.parts + [s], -70, g.right, g.sb, anchor=x0)
@@ -956,9 +956,9 @@ def Lslash(P):
 
 @glyph("đ")
 def dcroat(P):
-    g = d(P)
+    g = letter(P, "d")
     S = P.S
-    x1 = S + counter(P) + 12 + S / 2
+    x1 = g.right - S / 2 - (P.S * 0.4 + 86 if P.italic else 0.5 * S + 74)
     s = bar_across(P, x1 - S / 2 - 90, x1 + S / 2 + 50, P.asc * 0.84)
     return Glyph(g.parts + [s], g.left, g.right, g.sb, anchor=g.anchor)
 
@@ -973,9 +973,13 @@ def Eth(P):
 @glyph("þ")
 def thorn(P):
     k = Kit(P)
-    g = p(P)
+    g = letter(P, "p")
     S = P.S
-    stem = k.stem(S / 2, P.asc, P.desc)
+    if P.italic:
+        import italic
+        stem = italic.istem(k, S / 2, P.asc, P.desc, head="cut", foot="flat")
+    else:
+        stem = k.stem(S / 2, P.asc, P.desc)
     return Glyph([g.parts[1], stem], 0, g.right, g.sb)
 
 
@@ -999,9 +1003,9 @@ def Thorn(P):
 @glyph("µ")
 def mu(P):
     k = Kit(P)
-    g = u(P)
+    g = letter(P, "u")
     S = P.S
-    stem = k.stem(S / 2, P.xh, P.desc)
+    stem = k.stem(S / 2, P.xh, P.desc, head="attack" if not P.italic else "flat")
     return Glyph(g.parts + [stem], g.left, g.right, g.sb)
 
 
@@ -1022,15 +1026,15 @@ def germandbls(P):
     sk = Skel(w * 0.42, P.xh * 0.74)
     sk.to(w - wr / 2, P.xh * 0.3, -10, -90, 0.62)
     sk.to(w * 0.56, -P.ov + nib.width(0) / 2, -90, 180, 0.62)
-    sk.to(w * 0.28, P.xh * 0.1, 180, 150, 0.6)
+    sk.to(max(w * 0.3, S + 46), P.xh * 0.12, 180, 150, 0.6)
     second = Stroke(sk, nib, end=("cut", 96), mod=k.beak(start=False, amount=0.4))
     return Glyph([first, second], 0, w, (1.0, 0.66))
 
 
 @glyph("æ")
 def ae(P):
-    ga = a(P, tail=False)
-    ge = e(P)
+    ga = a(P, tail=False) if not P.italic else letter(P, "a", tail=False)
+    ge = letter(P, "e")
     S = P.S
     shift = ga.right - S * 1.05
     parts = list(ga.parts) + [p.outline().transform(1, 0, 0, 1, shift, 0) if isinstance(p, Stroke) else p.transform(1, 0, 0, 1, shift, 0) for p in ge.parts]
@@ -1039,8 +1043,8 @@ def ae(P):
 
 @glyph("œ")
 def oe(P):
-    go = o(P)
-    ge = e(P)
+    go = letter(P, "o")
+    ge = letter(P, "e")
     S = P.S
     shift = go.right - S * 1.1
     parts = list(go.parts) + [p.outline().transform(1, 0, 0, 1, shift, 0) if isinstance(p, Stroke) else p.transform(1, 0, 0, 1, shift, 0) for p in ge.parts]

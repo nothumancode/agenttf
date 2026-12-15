@@ -40,14 +40,14 @@ def dot(P, x, y, scale=0.86):
 def acute(P, base, cap=False):
     h = 150 if not cap else 118
     return union([taper_stroke(P, (-46, base + 4), (52, base + h), P.S * 0.36 + 6, P.S * 0.84 + 8,
-                               start=("cut", P.angle + 4))])
+                               start=("cut", 0))])
 
 
 @mark(0x0300)
 def grave(P, base, cap=False):
     h = 150 if not cap else 118
     return union([taper_stroke(P, (46, base + 4), (-52, base + h), P.S * 0.36 + 6, P.S * 0.84 + 8,
-                               start=("cut", -P.angle - 4))])
+                               start=("cut", 0))])
 
 
 @mark(0x030B)
@@ -56,7 +56,7 @@ def hungarumlaut(P, base, cap=False):
     parts = []
     for dx in (-66, 66):
         parts.append(taper_stroke(P, (dx - 34, base + 4), (dx + 40, base + h), P.S * 0.32 + 6, P.S * 0.72 + 6,
-                                  start=("cut", P.angle + 4)))
+                                  start=("cut", 0)))
     return union(parts)
 
 
@@ -100,9 +100,9 @@ def dotaccent(P, base, cap=False):
 
 @mark(0x030A)
 def ring(P, base, cap=False):
-    r = 74 if not cap else 70
-    nib = P.nib.__class__(P.S * 0.5 + 6, P.H * 0.9, P.angle, P.press)
-    top = base + 2 * r if not cap else base + 2 * r - 10
+    r = (72 if not cap else 66) + P.grow * 0.35
+    nib = P.nib.__class__(P.S * 0.26 + 20, P.H * 0.8, P.angle, P.press)
+    top = base + 2 * r if not cap else base + 2 * r - 8
     return union([bowl_o(P, 0, (base + top) / 2, r, top, base, k=0.56, nib=nib)])
 
 
@@ -150,10 +150,10 @@ def cedilla(P, base, cap=False):
 @mark(0x0328)
 def ogonek(P, base, cap=False):
     k = Kit(P)
-    sk = Skel(0, base + 50)
-    sk.to(-56, base - 110, -110, -80, 0.6)
-    sk.to(60, base - 214, -80, 4, 0.6)
-    return union([Stroke(sk, P.nib, start=None, end=("cut", 100), mod=k.taper(end=0.4, length=110))])
+    sk = Skel(0, base + 40)
+    sk.to(-44, base - 96, -104, -84, 0.6)
+    sk.to(44, base - 182, -84, 8, 0.6)
+    return union([Stroke(sk, P.nib, start=None, end=("cut", 100), mod=k.taper(end=0.45, length=100))])
 
 
 @mark(0x0326)

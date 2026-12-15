@@ -515,6 +515,17 @@ def union(parts):
     return out
 
 
+def clean(path, minimum=400.0):
+    """Drop slivers that unions leave where outlines only graze each other."""
+    out = pathops.Path()
+    pen = out.getPen()
+    for contour in path.contours:
+        if abs(contour.area) >= minimum:
+            contour.draw(pen)
+    out.simplify(fix_winding=True, keep_starting_points=False)
+    return out
+
+
 def cut(path, point, angle, keep):
     """Keep the side of a line (through point at angle) that holds keep."""
     return pathops.op(path, halfplane(point, angle, keep), pathops.PathOp.INTERSECTION)
