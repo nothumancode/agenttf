@@ -8,6 +8,14 @@ from zipfile import ZipFile
 from build import build
 
 
+STYLES = {
+    "Light": (300, "normal"), "LightItalic": (300, "italic"),
+    "Regular": (400, "normal"), "Italic": (400, "italic"),
+    "Medium": (500, "normal"), "MediumItalic": (500, "italic"),
+    "Bold": (700, "normal"), "BoldItalic": (700, "italic"),
+}
+
+
 class PublicShowcaseTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -17,12 +25,15 @@ class PublicShowcaseTest(unittest.TestCase):
         self.output = Path(self.temp.name) / "showcase"
         self.astra.mkdir()
         with ZipFile(self.astra / "Astra.zip", "w") as archive:
-            archive.writestr("README.md", "Astra")
-            archive.writestr("SHA256SUMS", "hashes")
-            files = {"OFL.txt": b"astra notice"}
+            files = {"OFL.txt": b"astra notice", "README.md": b"Astra"}
             for cut in ("", "Sans", "Mono"):
-                files[f"Astra{cut}-Regular.woff2"] = b"wOF2astra" + cut.encode()
-                files[f"Astra{cut}-Regular.ttf"] = b"\x00\x01\x00\x00astra" + cut.encode()
+                for style in STYLES:
+                    suffix = (cut + ("" if style == "Regular" else style)).encode()
+                    files[f"Astra{cut}-{style}.woff2"] = b"wOF2astra" + suffix
+                    files[f"Astra{cut}-{style}.ttf"] = b"\x00\x01\x00\x00astra" + suffix
+            files["SHA256SUMS"] = "".join(
+                f"{sha256(data).hexdigest()}  {name}\n" for name, data in files.items()
+            ).encode()
             for name, data in files.items():
                 archive.writestr(name, data)
                 (self.astra / name).write_bytes(data)
@@ -33,7 +44,7 @@ class PublicShowcaseTest(unittest.TestCase):
         (self.public / "README.txt").write_text("Codex")
         (self.public / "sources.json").write_text("{}")
         for family in ("Mono", "Sans", "Serif"):
-            for style in ("Regular", "Italic", "Medium", "MediumItalic", "Bold", "BoldItalic"):
+            for style in STYLES:
                 stem = f"Codex{family}-{style}"
                 (self.public / "ttf" / f"{stem}.ttf").write_bytes(b"\x00\x01\x00\x00" + stem.encode())
                 (self.public / "web" / f"{stem}.woff2").write_bytes(b"wOF2" + stem.encode())
@@ -48,12 +59,12 @@ class PublicShowcaseTest(unittest.TestCase):
         (self.output / "stale.zip").touch()
         build(self.public, self.astra, self.output)
         self.assertFalse((self.output / "stale.zip").exists())
-        self.assertEqual(len(list((self.output / "fonts").glob("Codex*"))), 18)
-        self.assertEqual(len(list((self.output / "fonts").iterdir())), 21)
+        self.assertEqual(len(list((self.output / "fonts").glob("Codex*"))), 24)
+        self.assertEqual(len(list((self.output / "fonts").iterdir())), 48)
         self.assertFalse((self.output / "fonts/private.woff2").exists())
         self.assertEqual((self.output / "OFL.txt").read_bytes(), b"public notice")
         with ZipFile(self.output / "Codex-typefaces.zip") as archive:
-            self.assertEqual(len(archive.namelist()), 40)
+            self.assertEqual(len(archive.namelist()), 52)
             self.assertFalse(any("private" in name for name in archive.namelist()))
             self.assertEqual(archive.read("licenses/IBM-Plex-OFL-1.1.txt"), b"public notice")
             manifest = archive.read("SHA256SUMS").decode().splitlines()
@@ -83,8 +94,25 @@ class PublicShowcaseTest(unittest.TestCase):
                           'font-style: normal; font-weight: 400;', (self.output / "fonts.css").read_text())
             self.assertIn(f'>{family}</option>', (self.output / "index.html").read_text())
 
+    def test_complete_style_roster_and_default(self):
+        build(self.public, self.astra, self.output)
+        css = (self.output / "fonts.css").read_text()
+        html = (self.output / "index.html").read_text()
+        self.assertEqual(css.count("@font-face"), 48)
+        self.assertEqual(html.count("data-slant="), 8)
+        self.assertIn('value="Regular" data-weight="400" data-slant="normal" selected', html)
+        for style, (weight, slant) in STYLES.items():
+            self.assertIn(f'value="{style}" data-weight="{weight}" data-slant="{slant}"', html)
+            for family in ("Astra", "Astra Sans", "Astra Mono", "Codex Mono", "Codex Sans", "Codex Serif"):
+                filename = f"{family.replace(' ', '')}-{style}.woff2"
+                url = self.asset_url(f"fonts/{filename}")
+                self.assertIn(f'font-family: "{family}"; src: url("{url}") format("woff2"); '
+                              f'font-style: {slant}; font-weight: {weight};', css)
+                source = self.astra if family.startswith("Astra") else self.public / "web"
+                self.assertEqual((self.output / "fonts" / filename).read_bytes(), (source / filename).read_bytes())
+
     def test_unmatched_astra_screen_cut_is_not_staged(self):
-        for file in ("AstraSans-Regular.ttf", "AstraMono-Regular.woff2"):
+        for file in ("AstraSans-Regular.ttf", "AstraMono-Regular.woff2", "Astra-Light.ttf", "AstraSans-BoldItalic.woff2"):
             with self.subTest(file=file):
                 original = (self.astra / file).read_bytes()
                 (self.astra / file).write_bytes(original + b"stale")
@@ -92,6 +120,15 @@ class PublicShowcaseTest(unittest.TestCase):
                     build(self.public, self.astra, self.output)
                 self.assertFalse(self.output.exists())
                 (self.astra / file).write_bytes(original)
+
+    def test_stale_astra_checksums_are_rejected(self):
+        with ZipFile(self.astra / "Astra.zip", "w") as archive:
+            for path in self.astra.iterdir():
+                if path.suffix != ".zip":
+                    archive.writestr(path.name, b"stale" if path.name == "SHA256SUMS" else path.read_bytes())
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            build(self.public, self.astra, self.output)
+        self.assertFalse(self.output.exists())
 
     def test_render_assets_use_the_staged_bytes_as_cache_keys(self):
         build(self.public, self.astra, self.output)

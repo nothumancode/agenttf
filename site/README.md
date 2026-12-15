@@ -3,9 +3,12 @@
 Two collections share a static page and an editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
-terminal, interface and reading proofs. The tester keeps your text and any
-explicit size across both collections. It remembers the last Codex style
-when switching through any Astra family, each of which has one Regular cut.
+terminal, interface and reading proofs. The tester keeps your text, style and
+any explicit size across both collections. Each family has four weights
+(300, 400, 500 and 700) in upright and italic. **Compare weights** sets
+your text at 16 px (40 px for Astra display), with shorter default samples
+on narrow screens. Choose a row to change weight
+without changing slant, or choose any of the eight styles in the menu.
 
 ## Build and view
 
@@ -28,7 +31,7 @@ Serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
 are relative, including those in `fonts.css`. The page needs no network
 services, JS packages or dynamic server. For a subpath preview, copy the
-staged directory to `build/preview/codex-fonts/` and serve `build/preview/`.
+staged directory to `build/preview/agenttf/` and serve `build/preview/`.
 
 The builder adds a content hash (`?v=…`) to CSS, script, image and webfont
 references, including preloads. Publish the complete stage together. A new
@@ -38,12 +41,14 @@ normal expiry. Download URLs and file names do not change.
 
 | Public download | Webfonts in the page | Notice |
 | --- | --- | --- |
-| `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono, all Regular | `Astra-OFL.txt` |
-| `Codex-typefaces.zip`, identical to the public Codex package | Mono, Sans and Serif × six styles | `OFL.txt` |
+| `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono × eight styles | `Astra-OFL.txt` |
+| `Codex-typefaces.zip`, identical to `Codex-Fonts.zip` in a matching release | Mono, Sans and Serif × eight styles | `OFL.txt` |
 
-The stage checks all three Astra install files, webfonts and license against the ZIP
-before replacing the previous build. Codex uses the same archive writer and
-family/style roster as its standalone download. No private fonts are inputs.
+The stage checks the Astra file list, manifest, all 24 pairs of fonts and
+the license against the ZIP before replacing the previous build. It reads
+the Astra and Codex rosters and checks the common styles before generating
+the shared menu and CSS. Only the two opening fonts are preloaded. Codex
+uses the standalone archive writer. No private fonts are inputs.
 
 ## The two instruments
 
@@ -53,7 +58,8 @@ the word or move the keyboard-accessible slider to uncover the hatched
 letter itself. The two orbiting lights are Astra’s asterisks. The light
 field is painted once; dragging moves the layers rather than resampling.
 The paired observation log below it sets prose in Astra Sans and shell
-output in Astra Mono. Try each link to set the same face in the tester.
+output in Astra Mono. Compare the closed O in the Light Astra Sans heading
+and body text with the split O and lens-marked zero in the terminal sample.
 
 Codex Mono Bold supplies both the outlines and the tiny characters in the
 signal. On first view and replay, a band resolves into a glyph in 1.7 s.
@@ -74,7 +80,7 @@ canvas pixels at the moment of interruption, at rest and between paints.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and use the slider’s arrow keys. Follow each collection’s
-tester link and switch through all 21 faces with custom text. Check the
+tester link and switch through all 48 faces with custom text. Check the
 actual font in the textarea's rendered text run, not just the CSS family.
 Download both ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

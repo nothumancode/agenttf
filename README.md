@@ -7,16 +7,21 @@ orbital typefaces, with **Codex**, a family of tools for screens. The [site buil
 stages both install kits and their separate OFL notices. Building a kit does not
 publish it to Pages or change a tagged release.
 
+All six families offer **Light (300), Regular (400), Medium (500) and Bold
+(700)**, each with a matching italic. That’s 48 static styles. In the
+[type tester](https://nothumancode.github.io/agenttf/#tester), type a line
+and compare the four weights at the same size. Picking a new family keeps
+your text, style and any size you set.
+
 ## Astra
 
-**Astra** is the original display face. **Astra Sans** carries its open
-curves into interface text and prose. **Astra Mono** redraws them for a
+**Astra** is the original display face. **Astra Sans** closes the split
+`O` and `o` for interface text and prose. **Astra Mono** keeps the split in a
 620-unit terminal cell with a closed, lens-marked zero and box drawing.
-Each is a separately installable Regular, 400 upright.
 
 Run `uv run --frozen python astra/build.py` and
 `uv run --frozen pytest -q astra/test_astra.py`. The self-contained
-`dist/astra/Astra.zip` contains three TTFs, three matching WOFF2s, OFL,
+`dist/astra/Astra.zip` contains 24 TTFs, 24 matching WOFF2s, OFL,
 README and checksums. See [the Astra guide](astra/README.md) for the
 repertoire, web setup and matched proof commands.
 
@@ -29,14 +34,16 @@ and terminals:
 - **Codex Serif** — proportional editorial and reading serif.
 - **Codex Mono** — true fixed-cell terminal and coding font.
 
-The **2.201 screen fit** corrects a one-pixel drop in Mono at 15 ppem and
+**Codex 2.400** adds [Light and Light Italic](docs/LIGHT-CUT.md) from
+the complete, version-pinned masters. The six returning styles in each
+family retain their outlines, spacing, hinting and OpenType features.
+
+The [2.201 screen fit](docs/SCREEN-FIT.md) corrects a one-pixel drop in Mono at 15 ppem and
 separates repeated `W` and upright `w` strokes inside the same cells. With
 kerning enabled, Sans opens `()` in interface labels and Serif italics keep
 the descender in `(fig. 4)` clear of the parenthesis.
-See the [matched proofs and test recipe](docs/SCREEN-FIT.md).
 
-Each family has six static faces: Regular, Medium and Bold, each with a
-drawn italic. The [2.200 Medium screen cut](docs/MEDIUM-CUT.md) added 500
+The [2.200 Medium screen cut](docs/MEDIUM-CUT.md) added 500
 and refined Mono's `m` and `r` to separate `m` from `rn`.
 
 Mono gives the zero a free-standing angled mark, turns the foot of upright
@@ -47,7 +54,7 @@ were introduced in the [2.100 screen cut](docs/SCREEN-CUT.md).
 
 ## Install or embed the public Codex text edition
 
-The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.201 from this source tree, use its **Public font download** Actions artifact or build it:
+The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.400 from this source tree, use its **Public font download** Actions artifact or build it:
 
 ```sh
 mise install
@@ -56,16 +63,20 @@ mise run check-public
 mise exec -- python tools/package_public.py
 ```
 
-The last command writes `build/Codex-Fonts-2.201.zip` with 18 TTFs, 18 WOFF2s,
+The last command writes `build/Codex-Fonts-2.400.zip` with 24 TTFs, 24 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
-`sha256sum --check SHA256SUMS`. The workflow attaches that ZIP to its runs;
-run artifacts expire and require GitHub sign-in. It does not publish a Release or Pages.
+`sha256sum --check SHA256SUMS`. The workflow rebuilds both kits, compares
+their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip` and the matching
+`.zip.sha256` files to its runs. Download all four and run `sha256sum --check
+Astra.zip.sha256 Codex-Fonts.zip.sha256` to verify the archives before
+unzipping. Run artifacts expire and require GitHub sign-in. The workflow
+does not publish a Release or Pages.
 
 Install the files in **dist/public/ttf/** using your operating system's font
 installer. For websites, use **dist/public/web/**. For example,
 `CodexMono-Regular.woff2` is Codex Mono, weight 400, normal style;
-`CodexMono-MediumItalic.woff2` is weight 500, italic. Register each file
+`CodexMono-LightItalic.woff2` is weight 300, italic. Register each file
 with its own CSS weight and slant; no faux bold or slant is needed. These WOFF2s have the same
 repertoire and layout features as the matching TTFs. Include
 `dist/public/licenses/IBM-Plex-OFL-1.1.txt` when sharing either format.
@@ -112,7 +123,7 @@ live under `build/readable/`. Generated fonts in `dist/` are not committed.
 licenses, source coverage, HarfBuzz shaping, advances and Mono cells,
 stylistic alternates, hinting and web encodings. It also regenerates the
 private specimen and runs FontBakery's universal profile on each complete
-six-style family in both editions. Reports, including warnings, are in `build/fontbakery/`.
+eight-style family in both editions. Reports, including warnings, are in `build/fontbakery/`.
 `mise run check-public` checks the public edition alone.
 
 Build and test code is [MIT-licensed](LICENSE-CODE.txt); see
