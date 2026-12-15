@@ -24,8 +24,8 @@ The kit contains 24 static TrueType fonts and their 24 WOFF2 counterparts.
 | 700 | `Bold` | `BoldItalic` |
 
 For example, `AstraSans-MediumItalic.ttf` is Astra Sans at 500 italic.
-Display and Mono Regular retain their original 1.000 files. Sans Regular
-and every new style are 1.100. The italics have a returning `f`, a looped
+All 24 styles are version 1.100. Display and Mono Regular keep their original
+drawings, spacing and hinting. The italics have a returning `f`, a looped
 `k`, an `a` with a closed counter and turning strokes on `i` and `l`.
 
 Display's narrow openings can disappear at small
@@ -39,7 +39,7 @@ Allow at least 1.16 em between baselines for accented capitals.
 
 Unzip `Astra.zip`. To verify the contents, run `sha256sum --check SHA256SUMS`
 in the extracted folder. Open the TTFs in your system's font installer.
-Replace the previous Astra Sans Regular rather than keeping two copies;
+Replace older Regular files rather than keeping duplicate copies;
 restart apps that cache their font lists. Older style menus can show Light
 and Medium as their own families, each paired with its italic.
 For a terminal, select **Astra Mono** in its font settings. For the web,
@@ -141,13 +141,11 @@ The tests check the ZIP and reproducibility, sanitize all binaries,
 compare the web and desktop tables, rasterize with FreeType and measure
 pair clearance after HarfBuzz shaping. FontBakery's contour-count heuristic
 flags deliberate open bowls and detached strokes; inspect `a`, `e`, `E`,
-`F`, `H` and `R` in the proofs before changing these. When run by family,
-the pinned FontBakery version applies its variable-font `STAT/ital_axis`
-check to paired static files too. It reports missing `STAT` on the two
-untouched 1.000 originals and warns about the mixed versions. All 1.100
-files include `STAT`; there are no variable fonts in the kit.
+`F`, `H` and `R` in the proofs before changing these. All files include
+static weight and italic style information in `STAT`.
 
-With Chromium installed, the first proof command writes `native.png`,
+With Chromium installed, the first proof command reproduces the original
+1.000 Display specimen, including its historical label. It writes `native.png`,
 `web.png` and the browser's actual face selections (`faces.json`) under
 `build/astra-proof`. After `mise run public`, the second renders the same
 strings in all three Astra cuts and the public Codex Sans and Mono, plus
