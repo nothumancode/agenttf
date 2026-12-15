@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Opus crescendo check</title>
 <pre id="result">Running crescendo checks…</pre>
-<iframe title="Specimen under test" width="1000" height="800"></iframe>
+<iframe title="Specimen under test" width="1280" height="720"></iframe>
 <script type="module">
   function check(condition, message) {
     if (!condition) throw new Error(message);
@@ -17,7 +17,7 @@
     const button = doc.querySelector("#conduct");
     check(button, "Stage build/showcase/ first");
     doc.documentElement.style.scrollBehavior = "auto";
-    button.parentNode.scrollIntoView();
+    doc.querySelector("#opus").scrollIntoView();
     const deadline = performance.now() + 5000;
     while (button.hidden) {
       check(performance.now() < deadline, "Opus did not mount");
@@ -26,6 +26,14 @@
     const letters = [...doc.querySelectorAll("#opus-title > span")];
     const lines = [...doc.querySelectorAll(".stave path")];
     check(letters.length === 4 && lines.length === 5, "Missing letters or staff lines");
+    const hit = element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return doc.elementFromPoint(x + width / 2, y + height / 2);
+    };
+    for (const link of doc.querySelectorAll("#opus .collections a")) {
+      check(hit(link) === link, "Letter overlays covered collection navigation");
+    }
+    check(letters.every(letter => hit(letter) === button), "Letters do not reach the conductor");
     const readings = () => letters.map(letter => {
       const layers = [...letter.children];
       const inks = layers.map(layer => Number(layer.style.opacity));

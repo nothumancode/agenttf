@@ -209,6 +209,7 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
   font: 400 clamp(28vw, 54svh, 35vw)/1.08 var(--opus);
   font-kerning: normal;
   letter-spacing: normal;
+  pointer-events: none;
   translate: 0 -.1em;
 }
 #opus-title[aria-busy] { visibility: hidden; }
