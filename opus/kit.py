@@ -18,6 +18,16 @@ class Glyph:
     anchor: float = None
 
 
+def letter(P, ch, **kw):
+    """The current style's drawing of a letter: the cursive one in the italic."""
+    import roman
+    if P.italic:
+        import italic
+        if ch in italic.GLYPHS:
+            return italic.GLYPHS[ch](P, **kw)
+    return roman.GLYPHS[ch](P, **kw)
+
+
 def smooth(u):
     u = min(1.0, max(0.0, u))
     return u * u * (3 - 2 * u)

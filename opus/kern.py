@@ -1,6 +1,9 @@
 """Spacing pairs for Opus, written per letter and applied to every accented form."""
 
 import unicodedata
+from math import ceil
+
+from fit import Fitter, given_back
 
 ROUNDS = "CGOQØŒ"
 LOW = "acdegoqæøœ"
@@ -34,17 +37,53 @@ def italic_pairs():
     return rows
 
 
-def features(cmap, italic):
+def designed(chars, italic):
+    """The drawn pairs, applied to every accented form of their letters."""
     groups = {}
-    for code, name in cmap.items():
-        base = unicodedata.normalize("NFD", chr(code))[0]
-        groups.setdefault(base, []).append(name)
-    pairs = italic_pairs() if italic else upright_pairs()
-    lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", "feature kern {"]
-    for left, right, value in pairs:
-        a = " ".join(n for ch in left for n in groups.get(ch, []))
-        b = " ".join(n for ch in right for n in groups.get(ch, []))
-        if a and b:
-            lines.append(f"  enum pos [{a}] [{b}] {value};")
-    lines.append("} kern;")
-    return "\n".join(lines)
+    for ch in chars:
+        groups.setdefault(unicodedata.normalize("NFD", ch)[0], []).append(ch)
+    out = {}
+    for left, right, value in (italic_pairs() if italic else upright_pairs()):
+        for a in (c for base in left for c in groups.get(base, [])):
+            for b in (c for base in right for c in groups.get(base, [])):
+                out[a, b] = value
+    return out
+
+
+def features(cmap, glyphs, grown, italic):
+    """kern: give back what the box took (two class lookups), then the drawn pairs with every
+    pair held at least fit.CLEARANCE units apart (one glyph-pair lookup)."""
+    fitter = Fitter(glyphs)
+    name = {chr(code): glyph for code, glyph in cmap.items()}
+    grown = given_back(grown)
+    drawn = designed(glyphs, italic)
+    inked = [ch for ch in glyphs if ch in fitter.left]
+    pairs = {}
+    for a in inked:
+        for b in inked:
+            given = drawn.get((a, b), 0)
+            total = given - grown[a][1] - grown[b][0]
+            if total < fitter.bound(a, b):
+                need = fitter.floor(a, b)
+                if need > total:
+                    given += ceil(need - total)
+            if given:
+                pairs[a, b] = given
+    everything = " ".join(name[ch] for ch in sorted(glyphs))
+    lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", f"@ALL = [{everything}];"]
+    for side, index in (("right", 1), ("left", 0)):
+        by = {}
+        for ch, sides in sorted(grown.items()):
+            if sides[index]:
+                by.setdefault(sides[index], []).append(name[ch])
+        lines.append(f"lookup fit_{side} {{")
+        for value, names in sorted(by.items()):
+            cls = "[" + " ".join(names) + "]"
+            lines.append(f"  pos {cls} @ALL {-value};" if side == "right" else f"  pos @ALL {cls} {-value};")
+        lines.append(f"}} fit_{side};")
+    lines.append("lookup fit_pairs {")
+    for (a, b), value in sorted(pairs.items()):
+        lines.append(f"  pos {name[a]} {name[b]} {value};")
+    lines.append("} fit_pairs;")
+    lines.append("feature kern { lookup fit_right; lookup fit_left; lookup fit_pairs; } kern;")
+    return "\n".join(lines), pairs

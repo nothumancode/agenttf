@@ -27,6 +27,7 @@ import italic
 import marks
 import pen
 import roman
+from fit import boxed
 from kern import features
 from params import Params
 from pen import ExtremaPen, Stroke, union
@@ -50,7 +51,31 @@ UPRIGHT_ONLY = set("+−=±×÷<>¬~^←↑→↓|¦_")
 
 def ink_of(g):
     parts = [p.outline() if isinstance(p, Stroke) else p for p in g.parts]
-    return union(parts) if parts else pathops.Path()
+    return pen.clean(union(parts)) if parts else pathops.Path()
+
+
+def strip(y0, y1, x0=-2000, x1=4000):
+    return pen._polygon([complex(x0, y0), complex(x1, y0), complex(x1, y1), complex(x0, y1)])
+
+
+def ink_right(ink, y0, y1):
+    part = pathops.op(ink, strip(y0, y1), pathops.PathOp.INTERSECTION)
+    return part.bounds[2]
+
+
+def ink_left(ink, y0, y1):
+    part = pathops.op(ink, strip(y0, y1), pathops.PathOp.INTERSECTION)
+    return part.bounds[0]
+
+
+def lift_clear(base, mk, gap):
+    """Raise a mark until it keeps at least `gap` units of white from its letter."""
+    for _ in range(40):
+        probe = mk.transform(1, 0, 0, 1, 0, -gap)
+        if pathops.op(base, probe, pathops.PathOp.INTERSECTION).area == 0:
+            return mk
+        mk = mk.transform(1, 0, 0, 1, 0, 4)
+    return mk
 
 
 def repertoire():
@@ -131,24 +156,26 @@ class Face:
         for code in codes:
             if code in (0x030C,) and base in "dlLt":
                 top = {"d": P.asc, "l": P.asc, "L": P.cap, "t": P.xh + 0.21 * P.xh}[base]
-                stem = {"d": x + P.S * 0.9, "l": x + P.S * 0.82, "L": x + P.SC * 0.95, "t": x + P.S * 0.6}[base]
+                edge = ink_right(ink, top - 70, top) if base == "t" else ink_right(ink, top - 150, top - 40)
                 self.affine()
                 try:
-                    parts.append(marks.apostrophe_caron(P, stem + 40, top))
+                    mk = marks.apostrophe_caron(P, 0, top)
                 finally:
                     pen.set_affine()
-                adv += 40 if base != "L" else 0
+                left = ink_left(mk, top - 150, top + 40)
+                parts.append(mk.transform(1, 0, 0, 1, round(edge + 34 + P.grow * 0.2 - left), 0))
                 continue
             if code == 0x0327 and base in "GKLNgklnr":
                 code = 0x0326
             if code in marks.ABOVE:
                 if base == "g" and code == 0x0326:
                     pass
-                top = P.cap if cap else (P.asc if base in "bdhklł" else P.xh)
-                gap = 58 if cap else (54 if base in "bdhklł" else 0.19 * P.xh)
-                if base == "ı" or base == "j":
-                    gap = 0.19 * P.xh
-                mk = self.mark(code, top + gap, cap)
+                tall = base in "bdhklł"
+                top = P.cap if cap else (P.asc if tall else P.xh)
+                gap = 58 if cap else (40 if tall else 0.19 * P.xh)
+                mk = self.mark(code, top + gap, cap or tall)
+                mk = lift_clear(ink, mk.transform(1, 0, 0, 1, round(x), 0), 34 if cap else 30)
+                mk = mk.transform(1, 0, 0, 1, -round(x), 0)
             elif code == 0x0328:
                 ox = {"A": 0.42 * P.SC, "a": P.S * 0.1, "E": 0.25 * adv, "e": 0.18 * adv, "I": 0.0, "i": 0.0,
                       "U": 0.12 * adv, "u": P.S * 0.55}.get(base, 0.0)
@@ -160,7 +187,7 @@ class Face:
             else:
                 mk = self.mark(code, 0)
             parts.append(mk.transform(1, 0, 0, 1, round(x), 0))
-        return adv, union(parts)
+        return adv, pen.clean(union(parts))
 
     def spacing_mark(self, ch):
         code = marks.SPACING[ch]
@@ -201,13 +228,17 @@ def to_tt(ink):
 
 
 def drawn_styles():
+    """Each style's glyphs, boxed, with how much the box widened each side."""
     chars = repertoire()
-    return {style: Face(weight, it).draw(chars) for style, weight, it in STYLES}
+    out = {}
+    for style, weight, it in STYLES:
+        out[style] = boxed(Face(weight, it).draw(chars))
+    return out
 
 
 def vertical_metrics(all_glyphs):
     top = bottom = 0
-    for glyphs in all_glyphs.values():
+    for glyphs, _ in all_glyphs.values():
         for _, ink in glyphs.values():
             if ink.bounds:
                 top = max(top, ink.bounds[3])
@@ -215,7 +246,7 @@ def vertical_metrics(all_glyphs):
     return int(top) + 12, int(bottom) - 12
 
 
-def make_font(style, weight, italic_, glyphs, top, bottom):
+def make_font(style, weight, italic_, glyphs, grown, top, bottom):
     P = Params(weight, italic_)
     family = FAMILIES[0]
     cmap = {ord(ch): glyph_name(ord(ch)) for ch in glyphs}
@@ -292,7 +323,8 @@ def make_font(style, weight, italic_, glyphs, top, bottom):
     gasp.version = 1
     gasp.gaspRange = {0xFFFF: 0x000F}
     fb.font["gasp"] = gasp
-    addOpenTypeFeaturesFromString(fb.font, features(cmap, italic_))
+    fea, _ = features(cmap, glyphs, grown, italic_)
+    addOpenTypeFeaturesFromString(fb.font, fea)
     os2.recalcUnicodeRanges(fb.font)
     os2.ulCodePageRange1, os2.ulCodePageRange2 = code_pages(set(glyphs)), 0
     fb.font["maxp"].maxStackElements = 1
@@ -310,13 +342,14 @@ def code_pages(chars):
 
 
 def build(output=OUT):
-    output.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(output, ignore_errors=True)
+    output.mkdir(parents=True)
     drawn = drawn_styles()
     top, bottom = vertical_metrics(drawn)
     files = []
     manifest = {"family": FAMILIES[0], "version": VERSION, "license": "OFL-1.1", "styles": []}
     for style, weight, it in STYLES:
-        font = make_font(style, weight, it, drawn[style], top, bottom)
+        font = make_font(style, weight, it, *drawn[style], top, bottom)
         ttf = output / f"Opus-{style}.ttf"
         font.save(ttf)
         web = TTFont(ttf, recalcTimestamp=False)
@@ -328,7 +361,7 @@ def build(output=OUT):
                                                                     "font-style": "italic" if it else "normal"},
             "postscript": f"{PS_FAMILY}-{style}", "ttf": ttf.name, "woff2": ttf.with_suffix(".woff2").name,
         })
-    manifest["characters"] = len(drawn["Regular"])
+    manifest["characters"] = len(drawn["Regular"][0])
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for name in ("OFL.txt", "README.md"):
         shutil.copyfile(HERE / name, output / name)

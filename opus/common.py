@@ -262,8 +262,8 @@ def exclamdown(P):
     g = exclam(P)
     rx, ry = note_r(P)
     x = rx + 6
-    ink = rot180(union(g.parts), x, (P.xh + P.desc * 0.92 + P.cap - P.cap) / 2 + (P.xh - (P.cap - P.xh)) / 2 * 0)
-    ink = rot180(union(g.parts), x, (P.cap + P.desc + 40) / 2 + (P.xh - P.cap) / 2)
+    ink = union(g.parts)
+    ink = rot180(ink, x, (P.xh + 4 + ink.bounds[1]) / 2)
     return Glyph([ink], 0, 2 * x, (0.9, 0.9))
 
 
@@ -289,7 +289,8 @@ def question(P):
 def questiondown(P):
     g = question(P)
     w = 330 + P.grow * 0.8
-    ink = rot180(union(g.parts), w / 2, (P.cap + P.desc + 40) / 2 + (P.xh - P.cap) / 2)
+    ink = union(g.parts)
+    ink = rot180(ink, w / 2, (P.xh + 4 + ink.bounds[1]) / 2)
     return Glyph([ink], 0, w, (0.66, 0.6))
 
 
@@ -821,8 +822,9 @@ def dollar(P):
 
 @glyph("¢")
 def cent(P):
-    import roman
-    ink, g = letter_ink(roman.c_, P)
+    from kit import letter
+    g = letter(P, "c")
+    ink = union(g.parts)
     w = g.right
     h = P.H * 1.25 + P.grow * 0.3
     line = pathops_box(w / 2 + 6 - h / 2, -90, w / 2 + 6 + h / 2, P.xh + 90)
@@ -842,7 +844,7 @@ def sterling(P):
     sk.to(w * 0.58, F + P.ov - nib.width(0) / 2, 120, 180, 0.62)
     sk.to(xs, F * 0.72, 180, -90, 0.6)
     sk.line(xs, F * 0.3)
-    sk.to(xs - 70, b, -90, -120, 0.6)
+    sk.to(xs - 56, b * 0.45, -90, -120, 0.6)
     hook = Stroke(sk, nib, start=("cut", 96), mod=k.beak(amount=0.35), width=None)
     base = arm(k, P, 0, w, 0, b, "up", True)
     cross = arm(k, P, w * 0.04, w * 0.66, F * 0.46, b, "mid")
@@ -891,13 +893,25 @@ def currency(P):
 
 @glyph("§")
 def section(P):
-    import roman
-    ink, g = letter_ink(roman.s, P.heavier(1.0))
-    f = 0.82
-    w = g.right
-    top = scaled(ink, f, 20, P.cap - P.xh * f - 30)
-    low = scaled(ink, f, 20, P.cap - P.xh * f * 2 + 60)
-    return Glyph([top, low], 0, w * f + 20, (0.6, 0.6))
+    """Two interlocked s-curves turned about one centre; their inner halves make the middle loop."""
+    k = Kit(P)
+    nib = P.nib
+    S = P.S * 0.92
+    wt, wv = nib.width(3.14159), nib.width(-1.5708)
+    w = 2 * S + counter(P) * 0.6 + 40
+    top, bottom = P.cap + P.ov, -0.16 * P.cap
+    cx, cy = w / 2, (top + bottom) / 2
+    ry = (top - bottom) * 0.205
+    sk = Skel(w - 14, top - 0.13 * (top - bottom))
+    sk.to(cx + 4, top - wt / 2, 152, 180, 0.62)
+    sk.to(wv / 2 + 8, top - 0.2 * (top - bottom), 180, -90, 0.6, 0.62)
+    sk.to(cx + 6, cy + ry - wt / 2, -90, -10, 0.56, 0.62)
+    sk.to(w - wv / 2 - 6, cy, -10, -90, 0.62, 0.62)
+    sk.to(cx, cy - ry + wt / 2, -90, 180, 0.62)
+    sk.to(wv / 2 + 14, cy - ry * 0.2, 180, 96, 0.62)
+    upper = Stroke(sk, nib, start=("cut", 96), end=None, mod=k.beak(amount=0.45)).outline()
+    lower = upper.transform(-1, 0, 0, -1, 2 * cx, 2 * cy)
+    return Glyph([upper, lower], 0, w, (0.6, 0.6))
 
 
 @glyph("¶")
@@ -1042,11 +1056,11 @@ GLYPHS["½"] = fraction("1", "2")
 GLYPHS["¾"] = fraction("3", "4")
 
 
-def ordinal(letter):
+def ordinal(ch):
     def fn(P):
-        import roman
+        from kit import letter
         q = P.heavier(1.2)
-        g = roman.GLYPHS[letter](q)
+        g = letter(q, ch)
         ink = union(g.parts)
         s = 0.62
         left = g.left
