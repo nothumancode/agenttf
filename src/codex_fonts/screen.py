@@ -24,8 +24,10 @@ def restore_mono_grid_fit(font, style):
 
 def ease_mono_diagonals(font):
     """Taper the upper ends of W and upright w without moving the center or feet."""
-    outer, inner = {400: (12, 4), 500: (18, 6), 700: (26, 9)}[font["OS/2"].usWeightClass]
-    cuts = {"W": ((1, 12, outer), (2, 11, inner), (3, 10, inner // 2))}
+    weight = font["OS/2"].usWeightClass
+    outer, inner = {300: (6, 2), 400: (12, 4), 500: (18, 6), 700: (26, 9)}[weight]
+    cuts = {"W": ((1, 10, outer), (2, 9, inner)) if weight == 300 else
+                 ((1, 12, outer), (2, 11, inner), (3, 10, inner // 2))}
     if not font["post"].italicAngle:
         cuts["w"] = ((0, 9, outer), (1, 8, inner))
     for name, pairs in cuts.items():
@@ -41,6 +43,7 @@ def fit_delimiters(font, kind, style):
     """Add pair-only spacing to the existing kern features, after source kerning."""
     if kind == "sans":
         spacing = {
+            "Light": 72, "LightItalic": 64,
             "Regular": 90, "Italic": 74, "Medium": 96, "MediumItalic": 120,
             "Bold": 106, "BoldItalic": 184,
         }
@@ -48,7 +51,8 @@ def fit_delimiters(font, kind, style):
     elif "Italic" in style:
         f_hooks = ("f", "uniFB01", "uniFB02", "longs", "germandbls")
         j_hooks = ("j", "uni0237", "jcircumflex", "jacute")
-        j_spacing = {"Italic": (24, 20, 0), "MediumItalic": (64, 56, 20), "BoldItalic": (116, 108, 40)}
+        j_spacing = {"LightItalic": (53, 16, 0), "Italic": (24, 20, 0),
+                     "MediumItalic": (64, 56, 20), "BoldItalic": (116, 108, 40)}
         adjustments = {}
         for left, f_space, j_space in zip(("parenleft", "bracketleft", "braceleft"),
                                           (120, 100, 100), j_spacing[style], strict=True):
@@ -75,6 +79,7 @@ def cut_mono(font):
     glyf = font["glyf"]
     weight = font["OS/2"].usWeightClass
     lining_height, text_height, squeeze, bend = {
+        300: (244, 192, 0.87, 120),
         400: (236, 184, 0.82, 136),
         500: (228, 176, 0.77, 150),
         700: (218, 168, 0.70, 172),
@@ -130,7 +135,9 @@ def cut_mono(font):
 def cut_mono_shoulders(font):
     """Give r a clipped flag and m a shorter middle downstroke inside the same cell."""
     weight = font["OS/2"].usWeightClass
-    lift, top, underside = {400: (78, 32, 50), 500: (88, 36, 56), 700: (100, 40, 62)}[weight]
+    lift, top, underside = {
+        300: (68, 28, 44), 400: (78, 32, 50), 500: (88, 36, 56), 700: (100, 40, 62)
+    }[weight]
     points = font["glyf"]["r"].coordinates
     flag = max(range(len(points)), key=lambda i: points[i][0])
     for i, retreat in ((flag - 2, top // 4), (flag - 1, top // 2), (flag, top),
@@ -151,7 +158,7 @@ def cut_mono_shoulders(font):
 
 
 def extend_mono_rails(font):
-    """Bleed solid upper rail ends into the next integer row. Leave dash gaps and junctions alone."""
+    """Bleed solid upper rail ends into the next integer row without filling dash gaps."""
     cmap, glyf = font.getBestCmap(), font["glyf"]
     fitted = set()
     for cp in range(0x2500, 0x2580):
@@ -163,7 +170,24 @@ def extend_mono_rails(font):
             if y == 950:
                 glyph.coordinates[i] = (x, 1100)
         fitted.add(name)
+    if font["OS/2"].usWeightClass == 300:
+        fit_light_junctions(font)
     return fitted
+
+
+def fit_light_junctions(font):
+    """Keep the stem hints, fitting both arms to the same grid row as ─ in the Light masters."""
+    cmap, glyf = font.getBestCmap(), font["glyf"]
+    for character in "┬┴┼":
+        glyph = glyf[cmap[ord(character)]]
+        program = glyph.program
+        commands = program.getAssembly()
+        vertical = next(i for i, op in enumerate(commands) if op.startswith("SVTCA[0]"))
+        bottom = len(glyph.coordinates) - 1
+        if (glyph.coordinates[0], glyph.coordinates[bottom]) != ((-34, 334), (-34, 266)):
+            raise ValueError(f"Unexpected junction outline in {character}")
+        program.fromAssembly([*commands[:vertical], "SVTCA[0]", f"PUSHB[] {bottom} 1 0 4",
+                              "CALL[]", "IUP[0]", "IUP[1]"])
 
 
 def exchange_mono_punctuation(font):
@@ -187,6 +211,8 @@ def cut_sans(font, style):
     """Lower lip on-curve indices in the pinned masters, including integrated accents and ligatures."""
     names = ("c", "ccedilla", "e", "eogonek", "ae", "oe")
     tips = {
+        "Light": (23, 17, 25, 35, 29, 65),
+        "LightItalic": (29, 19, 27, 37, 76, 76),
         "Regular": (28, 18, 26, 38, 27, 67),
         "Italic": (29, 19, 25, 34, 74, 76),
         "Medium": (27, 17, 24, 38, 25, 63),
@@ -196,6 +222,10 @@ def cut_sans(font, style):
     }
     matched = {("Regular", "ae", 0): "e", ("MediumItalic", "ccedilla", 1): "c",
                ("MediumItalic", "oe", 0): "e"}
+    light_lips = {
+        "Light": {"c": ((-12, -23), (-14, -28)), "e": ((-12, -28), (-13, -31))},
+        "LightItalic": {"c": ((-17, -30), (-18, -34)), "e": ((-16, -24), (-19, -28))},
+    }
     retreats = {}
     for name, inner in zip(names, tips[style], strict=True):
         points = font["glyf"][name].coordinates
@@ -203,7 +233,12 @@ def cut_sans(font, style):
             x, y = points[tip]
             hx, hy = points[handle]
             base = matched.get((style, name, edge))
-            dx, dy = retreats[base, edge] if base else (round(x + (hx - x) * 0.54) - x, round(y + (hy - y) * 0.54) - y)
+            if style in light_lips:
+                dx, dy = light_lips[style]["c" if name.startswith("c") else "e"][edge]
+            elif base:
+                dx, dy = retreats[base, edge]
+            else:
+                dx, dy = round(x + (hx - x) * 0.54) - x, round(y + (hy - y) * 0.54) - y
             retreats[name, edge] = dx, dy
             points[tip] = (x + dx, y + dy)
     return set(names)

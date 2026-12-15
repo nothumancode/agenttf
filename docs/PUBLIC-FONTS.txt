@@ -1,10 +1,11 @@
-CODEX 2.201 — SCREEN FIT
+CODEX 2.400 — LIGHT AND LIGHT ITALIC
 
 Install the TTFs for desktop applications. Choose Codex Mono in your
 terminal, Codex Sans for interface text, and Codex Serif for prose.
-Each family includes Regular, Medium and Bold with matching true italics.
-In CSS, register the Medium and MediumItalic files with font-weight: 500
-and font-style: normal or italic. The WOFF2s
+Each family includes Light (300), Regular (400), Medium (500) and Bold
+(700), each with a drawn italic. Register each file at its own weight
+and slant in CSS: e.g. CodexMono-LightItalic.woff2 is font-weight: 300
+and font-style: italic. The WOFF2s
 in web/ carry the same character repertoire as their matching TTFs.
 
 These are modified derivatives of IBM Plex Sans 1.1.0, Serif 2.0.0
@@ -30,7 +31,7 @@ above its neighbours. The printable grid is still 600 units; existing
 zero-width marks remain nonspacing. Use Medium for a darker terminal
 without changing the number of columns.
 
-This revision corrects Mono's 15 ppem grid fit and opens the space
+Light and Light Italic carry forward Mono's 15 ppem grid fit and open the space
 between repeated W and upright w strokes. With kerning enabled, Sans
 separates empty parentheses and Serif italics clear hooked descenders
 after opening brackets.
