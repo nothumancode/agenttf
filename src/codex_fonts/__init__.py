@@ -1,3 +1,3 @@
 """Original Codex-inspired font family sources."""
 
-__version__ = "2.2.1"
+__version__ = "2.4.0"

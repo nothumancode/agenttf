@@ -1,21 +1,36 @@
 # Astra · Display, Sans and Mono
 
-**The eye completes the orbit.** In `O` and `o`, two crescents pass each
-other without touching. The suspended bar in `A` follows the same curve.
-In `R` the arc becomes a leg; `0` closes the circuit and holds a small
-lens of ink instead. The four-point `*` is ordinary, typeable punctuation.
+**The eye completes the orbit.** In Astra and Astra Mono, two crescents
+pass each other without touching in `O` and `o`. In **Astra Sans** the orbit
+is continuous: a broad, slightly off-axis counter stays open inside a closed
+bowl. The narrower `0` still holds a small lens of ink. Try `O próximo voo`,
+`São João`, `opções`, `olho`, `0O o0`. The suspended arc in `A`, the sweeps
+in `R` and `Q` and the four-point `*` run through all three families.
 
-Three separately installable Regular faces, all 1.000, weight 400 upright:
+Each family has four weights, with an upright and an italic for each.
+The kit contains 24 static TrueType fonts and their 24 WOFF2 counterparts.
 
-| Pick this family | Desktop file | Use |
+| Pick this family | Regular desktop file | Use |
 | --- | --- | --- |
 | **Astra** | `Astra-Regular.ttf` | Original display drawing. Titles, covers and short lines, starting around 40 px. |
 | **Astra Sans** | `AstraSans-Regular.ttf` | Labels, controls and continuous text. Try 16–18 px with normal kerning. |
 | **Astra Mono** | `AstraMono-Regular.ttf` | Terminal and code. Try 15–16 px with no extra tracking. |
 
-The display face is unchanged. Its narrow openings can disappear at small
+| Weight | Upright suffix | Italic suffix |
+| --- | --- | --- |
+| 300 | `Light` | `LightItalic` |
+| 400 | `Regular` | `Italic` |
+| 500 | `Medium` | `MediumItalic` |
+| 700 | `Bold` | `BoldItalic` |
+
+For example, `AstraSans-MediumItalic.ttf` is Astra Sans at 500 italic.
+All 24 styles are version 1.100. Display and Mono Regular keep their original
+drawings, spacing and hinting. The italics have a returning `f`, a looped
+`k`, an `a` with a closed counter and turning strokes on `i` and `l`.
+
+Display's narrow openings can disappear at small
 sizes. Sans raises the lowercase and gives the fine strokes more ink;
-the open `a`, tilted `t` and curling `l` keep their own rhythm. Mono has
+the open upright `a`, tilted `t` and curling `l` keep their own rhythm. Mono has
 straighter bowls, a larger lens in `0`, a barred `I`, a turned `l` and
 compact shoulders on `m`. Compare `0Oo 1Il| rn/m www []{}() => !=`.
 Allow at least 1.16 em between baselines for accented capitals.
@@ -24,8 +39,11 @@ Allow at least 1.16 em between baselines for accented capitals.
 
 Unzip `Astra.zip`. To verify the contents, run `sha256sum --check SHA256SUMS`
 in the extracted folder. Open the TTFs in your system's font installer.
+Replace older Regular files rather than keeping duplicate copies;
+restart apps that cache their font lists. Older style menus can show Light
+and Medium as their own families, each paired with its italic.
 For a terminal, select **Astra Mono** in its font settings. For the web,
-keep the WOFF2 files beside the stylesheet:
+keep the WOFF2 files beside the stylesheet. Declare each style you use:
 
 ```css
 @font-face {
@@ -45,6 +63,14 @@ keep the WOFF2 files beside the stylesheet:
 }
 
 @font-face {
+  font-family: "Astra Sans";
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  src: url("AstraSans-MediumItalic.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "Astra Mono";
   font-weight: 400;
   font-style: normal;
@@ -57,7 +83,8 @@ h1 {
   font-kerning: normal;
 }
 
-body { font: 400 1rem/1.5 "Astra Sans", sans-serif; }
+body { font: 400 1rem/1.5 "Astra Sans", sans-serif; font-synthesis: none; }
+em { font-style: italic; font-weight: 500; }
 pre, code { font-family: "Astra Mono", monospace; }
 ```
 
@@ -82,7 +109,7 @@ Terminals may draw their own lines; antialiasing, hinting and extra line
 spacing can affect joins.
 
 Use precomposed accents. There is no general combining-mark support,
-non-Latin script coverage, bold, italic or variable axis. No ligatures
+non-Latin script coverage or variable axis. No ligatures
 or contextual substitutions are needed to set the specimen.
 
 ## License and source
@@ -93,36 +120,46 @@ are licensed under the SIL Open Font License 1.1. Include [OFL.txt](OFL.txt)
 when sharing either format. The repository's MIT license covers the build
 and test code.
 
-In [the repository](https://github.com/nothumancode/codex-fonts/tree/main/astra),
+In [the repository](https://github.com/nothumancode/agenttf/tree/main/astra),
 `draw.py` holds the original display outlines and shared drawing tools.
 `text.py` draws the two screen cuts and `terminal.py` builds Mono's cell
-graphics. `build.py` resolves overlaps, converts the curves to quadratics,
-applies each proportional face's spacing pairs and writes the six font
+graphics. `variants.py` varies the stroke pressure, fits the curves and
+accents, and draws the cursive forms. `styles.py` lists the shipping cuts.
+`build.py` resolves overlaps, converts the curves to quadratics,
+applies each proportional face's spacing pairs and writes the 48 font
 files and `Astra.zip` to `dist/astra`. From the repository root:
 
 ```sh
 uv run --frozen python astra/build.py
 uv run --frozen pytest -q astra/test_astra.py
-for f in dist/astra/*.ttf; do uv run --frozen fontbakery check-universal "$f"; done
+for f in Astra AstraSans AstraMono; do
+  uv run --frozen fontbakery check-universal dist/astra/"$f"-*.ttf
+done
 ```
 
 The tests check the ZIP and reproducibility, sanitize all binaries,
 compare the web and desktop tables, rasterize with FreeType and measure
 pair clearance after HarfBuzz shaping. FontBakery's contour-count heuristic
 flags deliberate open bowls and detached strokes; inspect `a`, `e`, `E`,
-`F`, `H` and `R` in the proofs before changing these.
+`F`, `H` and `R` in the proofs before changing these. All files include
+static weight and italic style information in `STAT`.
 
-With Chromium installed, the first proof command writes `native.png`,
+With Chromium installed, the first proof command reproduces the original
+1.000 Display specimen, including its historical label. It writes `native.png`,
 `web.png` and the browser's actual face selections (`faces.json`) under
 `build/astra-proof`. After `mise run public`, the second renders the same
 strings in all three Astra cuts and the public Codex Sans and Mono, plus
-a light and dark small-interface proof. Pass the absolute browser executable path.
+a light and dark small-interface proof. The third renders the new style
+ladder and controls; append the path to the original v2.3.0 `Astra.zip`
+to compare Sans Regular at identical sizes. Pass the absolute browser executable path.
 
 ```sh
 uv run --frozen --with pillow==12.2.0 --with playwright==1.59.0 \
   python astra/proof.py "$(command -v chromium)"
 uv run --frozen --with pillow==12.2.0 --with playwright==1.59.0 \
   python astra/screen_proof.py "$(command -v chromium)"
+uv run --frozen --with playwright==1.59.0 \
+  python astra/style_proof.py "$(command -v chromium)"
 ```
 
 To inspect a native terminal, install the TTF and use a 72 dpi X display:

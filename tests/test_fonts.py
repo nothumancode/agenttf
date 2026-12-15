@@ -6,7 +6,7 @@ from fontTools.ttLib import TTFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STYLES = ("Regular", "Italic", "Medium", "MediumItalic", "Bold", "BoldItalic")
+STYLES = ("Light", "LightItalic", "Regular", "Italic", "Medium", "MediumItalic", "Bold", "BoldItalic")
 FAMILIES = {
     "sans": ("codex-sans-nf-propo", "CodexSansNerdFontPropo", "Codex Sans Nerd Font Propo"),
     "serif": ("codex-serif-nf-propo", "CodexSerifNerdFontPropo", "Codex Serif Nerd Font Propo"),
@@ -50,13 +50,16 @@ def test_names_versions_and_license_are_collision_safe():
     for kind, (_, _, family_name) in FAMILIES.items():
         for style in STYLES:
             font = TTFont(font_path(kind, style))
-            medium = "Medium" in style
+            group = " Lig" if "Light" in style else " Med" if "Medium" in style else ""
             label = style.replace("Italic", " Italic").strip()
-            assert english_name(font, 1) == (family_name + " Med" if medium else family_name)
-            assert english_name(font, 2) == (("Italic" if "Italic" in style else "Regular") if medium else label)
+            assert english_name(font, 1) == family_name + group
+            assert len(english_name(font, 1)) <= 31
+            assert english_name(font, 4).startswith(english_name(font, 1))
+            assert english_name(font, 2) == (("Italic" if "Italic" in style else "Regular") if group else label)
             assert english_name(font, 16) == family_name and english_name(font, 17) == label
-            assert english_name(font, 5).startswith("Version 2.201;")
-            assert font["OS/2"].usWeightClass == (500 if medium else 700 if "Bold" in style else 400)
+            assert english_name(font, 5).startswith("Version 2.400;")
+            weights = {"Light": 300, "": 400, "Regular": 400, "Medium": 500, "Bold": 700}
+            assert font["OS/2"].usWeightClass == weights[style.removesuffix("Italic")]
             assert bool(font["head"].macStyle & 2) == ("Italic" in style)
             assert (font["post"].underlinePosition, font["post"].underlineThickness) == {
                 "mono": (-140, 60), "sans": (-95, 60), "serif": (-78, 44),

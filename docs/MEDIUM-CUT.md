@@ -130,7 +130,7 @@ python3 -m unittest discover -s site && python3 site/build.py
 cmp build/Codex-Fonts-2.200.zip build/showcase/Codex-typefaces.zip
 
 mkdir -p build/proof-base
-curl -fL https://github.com/nothumancode/codex-fonts/releases/download/v2.1.0/Codex-Fonts.zip -o build/proof-base/v210.zip
+curl -fL https://github.com/nothumancode/agenttf/releases/download/v2.1.0/Codex-Fonts.zip -o build/proof-base/v210.zip
 echo 'b4b709762973c97247601a2f3df3f981fece9b6c5ed6017b69fc2fbd372aebd7  build/proof-base/v210.zip' | sha256sum -c
 unzip -oq build/proof-base/v210.zip -d build/proof-base
 xvfb-run -a -s '-screen 0 1024x240x24 -dpi 72' python3 tools/proof_medium.py \

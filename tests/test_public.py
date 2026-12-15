@@ -54,30 +54,33 @@ def test_public_edition_matches_licensed_source(cut):
     for binary in (font, web):
         names = binary["name"]
         family = f"Codex {kind.title()}"
-        medium = "Medium" in style
+        group = " Light" if "Light" in style else " Medium" if "Medium" in style else ""
         label = style.replace("Italic", " Italic").strip()
-        assert names.getDebugName(1) == (family + " Medium" if medium else family)
-        assert names.getDebugName(2) == (("Italic" if "Italic" in style else "Regular") if medium else label)
+        assert names.getDebugName(1) == family + group
+        assert names.getDebugName(2) == (("Italic" if "Italic" in style else "Regular") if group else label)
         assert names.getDebugName(16) == family and names.getDebugName(17) == label
         assert names.getDebugName(6) == f"Codex{kind.title()}-{style}"
-        assert names.getDebugName(3) == "2.201;CDX2;" + names.getDebugName(6)
+        assert names.getDebugName(3) == "2.400;CDX2;" + names.getDebugName(6)
         for name_id in (0, 8, 9):
             assert names.getDebugName(name_id) == original["name"].getDebugName(name_id)
         assert "SIL Open Font License" in names.getDebugName(13)
-        assert names.getDebugName(5) == "Version 2.201"
+        assert names.getDebugName(5) == "Version 2.400"
         assert not any(r.platformID == 1 for r in names.names)
-        assert abs(binary["head"].fontRevision - 2.201) < 0.0001
-        assert binary["OS/2"].usWeightClass == (500 if medium else 700 if "Bold" in style else 400)
+        assert abs(binary["head"].fontRevision - 2.400) < 0.0001
+        assert binary["OS/2"].usWeightClass == original["OS/2"].usWeightClass == build.STYLES[style][0]
         assert binary["head"].macStyle == original["head"].macStyle
         assert binary["post"].italicAngle == original["post"].italicAngle
         assert bool(binary["OS/2"].fsSelection & (1 << 5)) == ("Bold" in style)
         assert bool(binary["OS/2"].fsSelection & 1) == ("Italic" in style)
-        assert bool(binary["OS/2"].fsSelection & (1 << 6)) == (style in ("Regular", "Medium"))
+        assert bool(binary["OS/2"].fsSelection & (1 << 6)) == (style in ("Light", "Regular", "Medium"))
         assert "fvar" not in binary
         stat = binary["STAT"].table
         assert [axis.AxisTag for axis in stat.DesignAxisRecord.Axis] == ["wght", "ital"]
         axis_values = stat.AxisValueArray.AxisValue
         assert [v.Value for v in axis_values] == [binary["OS/2"].usWeightClass, int("Italic" in style)]
+        assert names.getDebugName(axis_values[0].ValueNameID) == (style.removesuffix("Italic") or "Regular")
+        if binary["OS/2"].usWeightClass == 400:
+            assert axis_values[0].LinkedValue == 700 and axis_values[0].Flags == 2
         if "Italic" not in style:
             assert axis_values[1].LinkedValue == 1 and axis_values[1].Flags == 2
         assert bool(binary["post"].isFixedPitch) == (kind == "mono")
@@ -93,6 +96,9 @@ def test_public_edition_matches_licensed_source(cut):
         if kind == "mono":
             assert os2.panose.bProportion == 9 and binary["hhea"].advanceWidthMax == 600
             assert {binary["hmtx"][name][0] for name in cmap.values()} == {0, 600}
+            assert sum(binary["hmtx"][name][0] == 0 for name in cmap.values()) == 32
+            for cp in (*range(32, 127), *range(0x2500, 0x25A0)):
+                assert binary["hmtx"][cmap[cp]][0] == 600
 
 
 @pytest.mark.parametrize("style", build.STYLES)
@@ -104,6 +110,33 @@ def test_mono_grid_fit_at_terminal_sizes(style):
             for letter in letters:
                 face.load_char(letter, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_AUTOHINT)
                 assert face.glyph.bitmap_top == round(px * height / 1000), (style, letter, px)
+
+
+@pytest.mark.parametrize("style", build.STYLES)
+def test_mono_combining_mark_does_not_take_a_cell(style):
+    font = hb.Font(hb.Face((PUBLIC / "ttf" / f"CodexMono-{style}.ttf").read_bytes()))
+    buf = hb.Buffer()
+    buf.add_str("q\u0323")
+    buf.guess_segment_properties()
+    hb.shape(font, buf)
+    assert all(g.codepoint for g in buf.glyph_infos)
+    assert [p.x_advance for p in buf.glyph_positions] == [600, 0]
+
+
+@pytest.mark.parametrize("style", ("Light", "LightItalic"))
+def test_light_junctions_meet_horizontal_rail(style):
+    face = freetype.Face(str(PUBLIC / "ttf" / f"CodexMono-{style}.ttf"))
+
+    def left_edge(character):
+        face.load_char(character, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_AUTOHINT)
+        bitmap = face.glyph.bitmap
+        ink = bitmap.buffer
+        return [face.glyph.bitmap_top - y for y in range(bitmap.rows) if ink[y * bitmap.pitch + 2] > 120]
+
+    for px in range(11, 21):
+        face.set_pixel_sizes(0, px)
+        rows = left_edge("─")
+        assert rows and all(left_edge(c) == rows for c in "┬┴┼"), (style, px)
 
 
 def test_screen_fit_and_pair_spacing(cut):
@@ -118,7 +151,8 @@ def test_screen_fit_and_pair_spacing(cut):
             if name == "w" and "Italic" in style:
                 assert [x for x, _ in after] == [x for x, _ in before]
                 continue
-            left, right = (1, 12) if name == "W" else (0, 9)
+            left, right = (1, 10 if "Light" in style else 12) if name == "W" else (0, 9)
+            assert before[left][1] == before[right][1] == original["glyf"][name].yMax
             assert 600 + after[left][0] - after[right][0] >= 66
             assert after[left][0] > before[left][0] and after[right][0] < before[right][0]
             for suffix in ("acute", "circumflex", "dieresis", "grave"):
@@ -187,7 +221,7 @@ def test_screen_details_and_alternates_survive_packaging(cut):
             assert shape(font, "010", lnum=True, aalt=alternate) == shape(original, "010", lnum=True, aalt=alternate)
     else:
         weight = font["OS/2"].usWeightClass
-        lift, retreat = {400: (78, 32), 500: (88, 36), 700: (100, 40)}[weight]
+        lift, retreat = {300: (68, 28), 400: (78, 32), 500: (88, 36), 700: (100, 40)}[weight]
         assert font["glyf"]["r"].xMax == original["glyf"]["r"].xMax - retreat
         for name in ("racute", "rcaron", "rcommaaccent"):
             components = [c.getComponentInfo() for c in font["glyf"][name].components]
@@ -223,7 +257,7 @@ def test_screen_details_and_alternates_survive_packaging(cut):
 
 def test_packagers_replace_only_their_own_outputs(tmp_path, monkeypatch):
     inputs = {"mono": sorted((PUBLIC / "ttf").glob("CodexMono-*.ttf"))}
-    assert len(inputs["mono"]) == 6
+    assert len(inputs["mono"]) == 8
     monkeypatch.setattr(build, "DIST", tmp_path / "dist")
     build.package_public(inputs)
     public = build.DIST / "public"

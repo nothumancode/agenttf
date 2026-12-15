@@ -9,14 +9,17 @@ from pathlib import Path
 from fontTools import agl
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
+from fontTools.otlLib.builder import buildStatTable
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 from draw import draw, path
+from styles import FAMILIES, STYLES
 from terminal import BOTTOM, CELL, TOP, fit_cell
 from text import draw_text
+from variants import ANGLE, slope, vary
 
 
 HERE = Path(__file__).resolve().parent
@@ -24,15 +27,9 @@ OUT = HERE.parent / "dist" / "astra"
 COPYRIGHT = "Copyright 2026 The Astra Project Authors (https://github.com/nothumancode/codex-fonts)"
 NAMES = {
     "copyright": COPYRIGHT,
-    "familyName": "Astra",
-    "styleName": "Regular",
-    "uniqueFontIdentifier": "1.000;NTHC;Astra-Regular",
-    "fullName": "Astra Regular",
-    "psName": "Astra-Regular",
-    "version": "Version 1.000",
+    "version": "Version 1.100",
     "manufacturer": "The Astra Project Authors",
-    "description": "An original orbital display typeface, drawn for agenTTF.",
-    "vendorURL": "https://github.com/nothumancode/codex-fonts",
+    "vendorURL": "https://github.com/nothumancode/agenttf",
     "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
     "licenseInfoURL": "https://openfontlicense.org/",
 }
@@ -136,6 +133,25 @@ def display_pairs():
     return rules, bare
 
 
+def italic_pairs(pairs):
+    """The descending f needs room beside descenders, not beside a round shoulder."""
+    def without_f(rows):
+        for left, right, value in rows:
+            left, right = left.replace("f", ""), right.replace("f", "")
+            if left and right:
+                yield left, right, value
+
+    rules, bare = (list(without_f(rows)) for rows in pairs)
+    rules.extend([
+        ("abcdehijklmnoprstuvwxzæœø", "f", -68),
+        ("f", "f", -135), ("f", "adegnopquvxyzæœø", -65),
+        ("f", "bhiklmw", -45), ("f", ".,", -79),
+        ("abcdehiklmnoprstuvwxz", "j", -61),
+    ])
+    bare.extend([("f", "csçćśş", -65), ("f", "čš", -40), ("f", "r", -56)])
+    return rules, bare
+
+
 def features(cmap, pairs):
     groups = {}
     for code, name in cmap.items():
@@ -155,9 +171,11 @@ def features(cmap, pairs):
                       "feature kern {", *positions, "} kern;"])
 
 
-def make_font(cut):
+def make_font(cut, style, weight, italic):
     mono = cut == "Mono"
     glyphs = draw_text(mono) if cut else draw()
+    if style != "Regular":
+        glyphs = vary(glyphs, cut, weight, italic)
     cmap = {n: agl.UV2AGL.get(n, f"uni{n:04X}") for n in sorted(map(ord, glyphs))}
     missing = path("M66 0 V700 H579 V0 Z M130 60 H515 V640 H130 Z")
     sources = {".notdef": (CELL if mono else 645, missing)}
@@ -183,29 +201,47 @@ def make_font(cut):
     builder.setupCharacterMap(cmap)
     builder.setupGlyf(outlines)
     builder.setupHorizontalMetrics(metrics)
-    builder.setupHorizontalHeader(ascent=TOP, descent=BOTTOM)
-    names = NAMES
-    if cut:
-        family = f"Astra {cut}"
-        postscript = f"Astra{cut}-Regular"
-        use = "fixed-cell terminal" if mono else "proportional text"
-        names = {
-            **NAMES, "familyName": family, "fullName": f"{family} Regular", "psName": postscript,
-            "uniqueFontIdentifier": f"1.000;NTHC;{postscript}",
-            "description": f"An original orbital {use} typeface, drawn for agenTTF.",
-        }
-    builder.setupNameTable(names, mac=False)
+    caret = {"caretSlopeRise": 1000, "caretSlopeRun": round(slope(cut) * 1000)} if italic else {}
+    builder.setupHorizontalHeader(ascent=TOP, descent=BOTTOM, **caret)
+    family = f"Astra {cut}".strip()
+    postscript = f"Astra{cut}-{style}"
+    use = {"": "display", "Sans": "proportional text", "Mono": "fixed-cell terminal"}[cut]
+    typographic = style.replace("Italic", " Italic").strip()
+    legacy = f"{family} {style.removesuffix('Italic')}" if weight in (300, 500) else family
+    bold = weight == 700
+    builder.updateHead(fontRevision=1.100, macStyle=int(bold) | (int(italic) << 1))
+    builder.setupNameTable({
+        **NAMES, "familyName": legacy, "styleName": typographic if bold else "Italic" if italic else "Regular",
+        "typographicFamily": family, "typographicSubfamily": typographic,
+        "fullName": f"{family} {typographic}", "psName": postscript,
+        "uniqueFontIdentifier": f"1.100;NTHC;{postscript}",
+        "description": f"An original orbital {use} typeface, drawn for agenTTF.",
+    }, mac=False)
+    weight_axis = {"name": style.removesuffix("Italic") or "Regular", "value": weight}
+    if weight == 400:
+        weight_axis.update(flags=2, linkedValue=700)
+    slant_axis = ({"name": "Italic", "value": 1} if italic else
+                  {"name": "Roman", "value": 0, "flags": 2, "linkedValue": 1})
+    buildStatTable(builder.font, [
+        {"tag": "wght", "name": "Weight", "values": [weight_axis]},
+        {"tag": "ital", "name": "Italic", "values": [slant_axis]},
+    ], macNames=False)
+    selection = 0x80 | (0x20 if bold else 0) | int(italic)
+    if not (bold or italic):
+        selection |= 0x40
     builder.setupOS2(
-        version=4, usWeightClass=400, fsType=0, fsSelection=0xC0, achVendID="NTHC", ulCodePageRange1=1,
+        version=4, usWeightClass=weight, fsType=0, fsSelection=selection, achVendID="NTHC", ulCodePageRange1=1,
         sTypoAscender=TOP, sTypoDescender=BOTTOM, sTypoLineGap=0,
         usWinAscent=TOP, usWinDescent=-BOTTOM, sCapHeight=700, sxHeight=525 if cut else 508,
         yStrikeoutPosition=274, yStrikeoutSize=50,
     )
     if cut:
         panose = builder.font["OS/2"].panose
-        panose.bFamilyType, panose.bSerifStyle, panose.bWeight = 2, 11, 5
+        panose.bFamilyType, panose.bSerifStyle = 2, 11
+        panose.bWeight = {300: 3, 400: 5, 500: 6, 700: 8}[weight]
         panose.bProportion = 9 if mono else 3
-    builder.setupPost(underlinePosition=-120, underlineThickness=48, isFixedPitch=int(mono))
+    builder.setupPost(underlinePosition=-120, underlineThickness=48, isFixedPitch=int(mono),
+                      italicAngle=-ANGLE[cut] if italic else 0)
     builder.setupMaxp()
     builder.font["maxp"].maxStackElements = 1
     if cell_edges:
@@ -220,6 +256,8 @@ def make_font(cut):
     builder.font.recalcTimestamp = False
     if not mono:
         pairs = sans_pairs() if cut else display_pairs()
+        if italic:
+            pairs = italic_pairs(pairs)
         addOpenTypeFeaturesFromString(builder.font, features(cmap, pairs))
     return builder.font
 
@@ -227,13 +265,15 @@ def make_font(cut):
 def build(output=OUT):
     output.mkdir(parents=True, exist_ok=True)
     files = []
-    for cut in ("", "Sans", "Mono"):
-        ttf = output / f"Astra{cut}-Regular.ttf"
-        make_font(cut).save(ttf)
-        web = TTFont(ttf, recalcTimestamp=False)
-        web.flavor = "woff2"
-        web.save(ttf.with_suffix(".woff2"))
-        files.extend((ttf.name, ttf.with_suffix(".woff2").name))
+    for family in FAMILIES:
+        cut = family.removeprefix("Astra").strip()
+        for style, weight, italic in STYLES:
+            ttf = output / f"Astra{cut}-{style}.ttf"
+            make_font(cut, style, weight, italic).save(ttf)
+            web = TTFont(ttf, recalcTimestamp=False)
+            web.flavor = "woff2"
+            web.save(ttf.with_suffix(".woff2"))
+            files.extend((ttf.name, ttf.with_suffix(".woff2").name))
     for name in ("OFL.txt", "README.md"):
         shutil.copyfile(HERE / name, output / name)
         files.append(name)

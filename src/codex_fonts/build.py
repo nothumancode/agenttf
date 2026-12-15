@@ -96,7 +96,7 @@ def finish_binary(font: TTFont, win_ascent: int, win_descent: int) -> None:
         os2.fsSelection |= 1 << 6
     os2.usWinAscent, os2.usWinDescent = win_ascent, win_descent
     weight = os2.usWeightClass
-    weight_value = {"value": weight, "name": {400: "Regular", 500: "Medium", 700: "Bold"}[weight]}
+    weight_value = {"value": weight, "name": {300: "Light", 400: "Regular", 500: "Medium", 700: "Bold"}[weight]}
     if weight == 400:
         weight_value.update(flags=2, linkedValue=700)
     slant_value = ({"value": 1, "name": "Italic"} if os2.fsSelection & 1 else
@@ -129,9 +129,12 @@ def patched_family_bounds(fonts: list[TTFont]) -> tuple[int, int]:
 
 def normalize_names(font: TTFont, family: str, ps_family: str, style: str, *, nerd_version: str | None = None) -> None:
     label = style_label(style)
-    medium = STYLES[style][0] == 500
-    legacy_family = family + (" Med" if nerd_version else " Medium") if medium else family
-    legacy_style = ("Italic" if "Italic" in style else "Regular") if medium else label
+    legacy_family, legacy_style = family, label
+    if STYLES[style][0] in (300, 500):
+        weight = label.split()[0]
+        suffix = weight[:3] if nerd_version else weight
+        legacy_family = f"{family} {suffix}"
+        legacy_style = "Italic" if "Italic" in style else "Regular"
     full_name = family if style == "Regular" else f"{family} {label}"
     ps_name = f"{ps_family}-{style}"
     version = f"Version {FONT_VERSION}"

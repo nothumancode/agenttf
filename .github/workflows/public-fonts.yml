@@ -27,26 +27,47 @@ jobs:
         run: |
           mise exec -- uv run --frozen python astra/build.py
           mise exec -- uv run --frozen pytest -q astra/test_astra.py
-      - name: Package the public text edition
+      - name: Verify both public kits and stage release files
         run: |
           mise exec -- python tools/package_public.py
           python3 -m unittest discover -s site
           python3 site/build.py
           cmp dist/astra/Astra.zip build/showcase/Astra.zip
-          unzip -q dist/astra/Astra.zip -d "$RUNNER_TEMP/astra"
-          (cd "$RUNNER_TEMP/astra" && sha256sum --check SHA256SUMS)
-          sha256sum dist/astra/Astra.zip
-          cmp build/Codex-Fonts-2.201.zip build/showcase/Codex-typefaces.zip
-          unzip -q build/Codex-Fonts-2.201.zip -d "$RUNNER_TEMP/verify"
-          (cd "$RUNNER_TEMP/verify" && sha256sum --check SHA256SUMS)
-          sha256sum build/Codex-Fonts-2.201.zip
+          cmp build/Codex-Fonts-2.400.zip build/showcase/Codex-typefaces.zip
+          mkdir build/release
+          cp dist/astra/Astra.zip build/release/
+          cp build/Codex-Fonts-2.400.zip build/release/Codex-Fonts.zip
+          cd build/release
+          for kit in Astra Codex-Fonts; do
+            unzip -q "$kit.zip" -d "$RUNNER_TEMP/$kit"
+            (cd "$RUNNER_TEMP/$kit" && sha256sum --check SHA256SUMS)
+            sha256sum "$kit.zip" | tee "$kit.zip.sha256"
+          done
+      - name: Rebuild and compare release hashes
+        run: |
+          mise run public
+          mise exec -- uv run --frozen python astra/build.py
+          mise exec -- python tools/package_public.py
+          cmp dist/astra/Astra.zip build/release/Astra.zip
+          cmp build/Codex-Fonts-2.400.zip build/release/Codex-Fonts.zip
+          (cd build/release && sha256sum --check *.zip.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: build/Codex-Fonts-2.201.zip
+          path: build/release/Codex-Fonts.zip
           archive: false
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: dist/astra/Astra.zip
+          path: build/release/Codex-Fonts.zip.sha256
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Astra.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Astra.zip.sha256
           archive: false
           if-no-files-found: error

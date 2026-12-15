@@ -1,6 +1,6 @@
 # Codex 2.201 · Screen fit
 
-Compared with the [public 2.200 ZIP](https://github.com/nothumancode/codex-fonts/releases/download/v2.2.0/Codex-Fonts.zip)
+Compared with the [public 2.200 ZIP](https://github.com/nothumancode/agenttf/releases/download/v2.2.0/Codex-Fonts.zip)
 (`e211557067029cd691d7d541e9f28515b1b28d37daad0a470013c2872c0b7e0d`).
 The six styles per family, repertoire, glyph advances, line metrics and
 OpenType features are unchanged. This is a fit revision, not a new weight.
