@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Astra for display, interfaces and terminals. Codex for code, controls and prose. Try and download both type collections from agenTTF.">
+  <meta name="description" content="Try all 48 Astra and Codex styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download both collections.">
   <title>agenTTF — Astra &amp; Codex</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
-  <link rel="preload" href="fonts/Astra-Regular.woff2?v=48632c69ff7074c7" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=9c804cee27e04a18" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=73c6f93d48f06647">
-  <link rel="stylesheet" href="screen.css?v=c069e5251c4e6d83">
+  <link rel="preload" href="fonts/Astra-Regular.woff2?v=98094d99fb906b23" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=579e82f0dfed7213" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css?v=6a4bf7d61d0c3fcc">
+  <link rel="stylesheet" href="screen.css?v=1cbe6f42c5e29640">
   <script src="eclipse.js?v=2b4626cb034751da" defer></script>
-  <script src="controls.js?v=6f7c675630f60645" defer></script>
+  <script src="controls.js?v=81600a9f26563e1b" defer></script>
   <script src="matrix.js?v=7a3a9b5396d1cf38" defer></script>
 </head>
 <body id="top">
@@ -69,7 +69,7 @@
           <a href="#tester" data-family="astra-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
         <h4 lang="pt">Onde começa<br> o céu?</h4>
-        <p>At the edge of São João, the last streetlight goes out. For a moment the sky is empty. Then I see one star, then three.</p>
+        <p>At the edge of São João, the last streetlight goes out. For a moment the sky is empty. <em>Then I see one star, then three.</em></p>
       </article>
       <section id="astra-mono" aria-labelledby="astra-mono-title">
         <div class="proof-head">
@@ -101,7 +101,7 @@
       <div class="wrap spread">
         <div class="directory">
           <h2 id="codex-title"><img src="codex.svg?v=4acf85f543477bb2" width="72" height="72" alt="">Codex</h2>
-          <p>Three families for the screen. Regular, Medium and Bold, each with a drawn italic.</p>
+          <p>Three families for the screen. Light, Regular, Medium and Bold, each with a drawn italic.</p>
           <nav aria-label="Codex specimens" id="specimens">
             <a class="mono" href="#mono">Mono <span>Terminal</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
             <a class="sans" href="#tester" data-family="sans">Sans <span>Interface</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -163,7 +163,7 @@
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>Controls set in Codex Sans</p>
+          <p>Six families · 48 styles</p>
         </div>
         <div class="settings" hidden>
           <div><label for="family">Typeface</label><select id="family">
@@ -174,7 +174,7 @@
             <option value="sans">Codex Sans</option>
             <option value="serif">Codex Serif</option>
           </select></div>
-          <div><label for="style">Style</label><select id="style"><option value="Regular" data-weight="400" data-slant="normal">Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
+          <div><label for="style">Style</label><select id="style"><option value="Light" data-weight="300" data-slant="normal">Light</option><option value="LightItalic" data-weight="300" data-slant="italic">Light Italic</option><option value="Regular" data-weight="400" data-slant="normal" selected>Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
         <div class="desk-title">
@@ -183,21 +183,28 @@
         </div>
         <textarea id="sample" rows="3" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
         <p id="detail">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
+        <div class="comparison" hidden>
+          <div class="desk-title">
+            <h3 id="compare-title">Compare weights</h3>
+            <p id="compare-size"></p>
+          </div>
+          <div id="weights" role="group" aria-labelledby="compare-title"></div>
+        </div>
       </div>
     </section>
     <section id="install" class="wrap" aria-labelledby="install-title">
       <h2 id="install-title">Downloads</h2>
       <div class="release">
         <h3 class="astra">Astra</h3>
-        <p>Display, Sans and Mono<br>1.000 · 3 TTFs + 3 WOFF2s<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
+        <p>Display, Sans and Mono<br>1.100 · 24 TTFs + 24 WOFF2s<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Astra.zip" download>Download Astra <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
       <div class="release">
         <h3>Codex</h3>
-        <p>2.201 · 18 TTFs + 18 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
+        <p>Mono, Sans and Serif<br>2.400 · 24 TTFs + 24 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Codex-typefaces.zip" download>Download Codex <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>Unzip and open the TTFs in your font manager. Choose Astra Mono or Codex Mono in your terminal settings. These are the text faces, without Nerd icons. For a website, use the WOFF2 files and include the license.</p>
+      <p>Both kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
