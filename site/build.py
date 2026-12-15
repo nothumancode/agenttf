@@ -17,6 +17,9 @@ sys.path.insert(0, str(ROOT / "src"))
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
 
 
+ASTRA = {"Astra": "Astra-Regular", "Astra Sans": "AstraSans-Regular", "Astra Mono": "AstraMono-Regular"}
+
+
 def version_assets(stage: Path, text: str) -> str:
     def version(match: re.Match) -> str:
         path = match[1]
@@ -27,11 +30,10 @@ def version_assets(stage: Path, text: str) -> str:
 
 
 def stage_astra(astra: Path, stage: Path) -> None:
-    files = {
-        "Astra-Regular.woff2": b"wOF2",
-        "Astra-Regular.ttf": b"\x00\x01\x00\x00",
-        "OFL.txt": b"",
-    }
+    files = {"OFL.txt": b""}
+    for stem in ASTRA.values():
+        files[f"{stem}.woff2"] = b"wOF2"
+        files[f"{stem}.ttf"] = b"\x00\x01\x00\x00"
     with ZipFile(astra / "Astra.zip") as archive:
         names = archive.namelist()
         if len(set(names)) != len(names) or set(names) != {*files, "README.md", "SHA256SUMS"}:
@@ -42,7 +44,8 @@ def stage_astra(astra: Path, stage: Path) -> None:
                 raise ValueError(f"Invalid or mismatched Astra file: {name}")
     shutil.copyfile(astra / "Astra.zip", stage / "Astra.zip")
     shutil.copyfile(astra / "OFL.txt", stage / "Astra-OFL.txt")
-    shutil.copyfile(astra / "Astra-Regular.woff2", stage / "fonts/Astra-Regular.woff2")
+    for stem in ASTRA.values():
+        shutil.copyfile(astra / f"{stem}.woff2", stage / "fonts" / f"{stem}.woff2")
 
 
 def build(public: Path, astra: Path, output: Path) -> None:
@@ -55,8 +58,9 @@ def build(public: Path, astra: Path, output: Path) -> None:
         (stage / "OFL.txt").write_bytes(notice)
         shutil.copyfile(ROOT / "LICENSE-CODE.txt", stage / "LICENSE-CODE.txt")
         rules = [
-            '@font-face { font-family: "Astra"; src: url("fonts/Astra-Regular.woff2") format("woff2"); '
+            f'@font-face {{ font-family: "{family}"; src: url("fonts/{stem}.woff2") format("woff2"); '
             'font-style: normal; font-weight: 400; font-display: swap; }'
+            for family, stem in ASTRA.items()
         ]
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
         stage_astra(astra, stage)

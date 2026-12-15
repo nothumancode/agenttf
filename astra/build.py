@@ -1,4 +1,4 @@
-"""Build the original Astra display typeface and install kit."""
+"""Build the original Astra, Astra Sans and Astra Mono install kit."""
 
 import hashlib
 import shutil
@@ -15,6 +15,8 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 from draw import draw, path
+from terminal import BOTTOM, CELL, TOP, fit_cell
+from text import draw_text
 
 
 HERE = Path(__file__).resolve().parent
@@ -36,15 +38,58 @@ NAMES = {
 }
 
 
-def features(cmap):
-    groups = {}
-    for code, name in cmap.items():
-        base = unicodedata.normalize("NFD", chr(code))[0]
-        groups.setdefault(base, []).append(name)
+def sans_pairs():
+    rounds = "CGOQØŒ"
+    low = "acdegoqæøœ"
+    marked = "àáâãäåāăèéêëēěòóôõöōçćčğşśš"
+    rules = [
+        ("A", "V", -105), ("V", "AÆ", -91), ("A", "W", -71), ("W", "AÆ", -63),
+        ("A", "Y", -88), ("Y", "AÆ", -101), ("A", "T", -84), ("T", "AÆ", -87),
+        ("A", rounds, -23), ("DOØ", "AÆ", -22), ("A", "U", -14), ("U", "AÆ", -15),
+        ("A", "ft", -13), ("A", "vwy", -43), ("A", "’”'\"*", -64), ("‘“'\"*", "AÆ", -59),
+        ("LŁ", "T", -67), ("LŁ", "V", -64), ("LŁ", "W", -46), ("LŁ", "Y", -86),
+        ("LŁ", "vwy", -36), ("LŁ", rounds, -20), ("LŁ", "’”'\"*", -72), ("LŁ", "AÆ", 22),
+        ("DOØ", "TVWX", -20), ("DOØ", "Y", -28), ("B", "TYV", -12),
+        ("KX", rounds, -29), ("KX", low, -18), ("K", "vwy", -20),
+        ("R", rounds, -10), ("R", "TVWY", -26), ("R", "AÆ", 27),
+        ("P", "AÆ", -52), ("F", "AÆ", -47), ("P", ".,…", -68), ("F", ".,…", -58),
+        ("T", rounds, -28), ("V", rounds, -19), ("W", rounds, -17), ("Y", rounds, -32),
+        ("T", "T", 37), ("T", "VWXY", 25), ("VWY", "TVWXY", 28),
+        ("F", "VWY", 23), ("VWY", "7", 12), ("7", "VWY", 12),
+        ("TVWY", ".,…", -64), ("TVY", "-–—", -48), ("W", "-–—", -33),
+        ("T", "J", -48), ("VWY", "J", -42), ("T", ":", -41), ("F", "J", -34),
+        ("r", ".,…", -43), ("vwy", ".,…", -43), ("vwy", low, -11),
+        ("bopø", "vwy", -10), ("k", low, -15), ("x", low, -9), ("bo", "x", -9),
+        ("r", "vwy", 27), ("st", "t", 10), ("r", "ft", 19), ("r", low, -10),
+        ("q", "j", 10), ("([{]¡\\", "j", 20), ("_", "j", 52), ("_", "ƒ", 14),
+        ("f", "7TVWXYZ\\¥™", 35), ("f", "i", 18), ("f", "f", 21),
+        ("’", "s", -19), ("’", low, -25), ("‘“", rounds, -18),
+        ("0", "1", -18), ("1", "047", -17), ("7", "04", -25), ("4", "7", -16),
+        ("02", "7", -12), ("7", ".,", -58), ("9", "4", -14), ("7", "7", 12),
+        ("7", "1", -16), ("6", "1", -12), ("3", "1", -9),
+        ("TVWY¥", "™", 26), ("\\", "_", 15), ("_", "/", 15), ("~", "Ð", 14),
+        ("vwy", "vwyx", 28), ("x", "vwyx", 28), ("XY", "x", 26),
+        ("A", "AXx", 22), ("K", "AVWXYx¥", 27), ("X", "AXY¥", 25),
+        ("LVWY", "¥", 24), ("L", "Xx", 27), ("k", "AXtvwxyÆ", 23),
+        ("t", "vwxy", 26), ("vwxy", "ft", 24), ("x", "AX", 25), ("&", "Xx", 20),
+        ("¥", "VWY¥", 22), ("T", "¥", 23), ("F", "¥", 21),
+        ("Kx", "Æ", 22), ("Łł", "Xx", 22), ("ł", "A", 22),
+        ("([{", "_", 26), ("_", "),;]}‚„", 26),
+    ]
+    bare = [
+        ("T", low + "s", -68), ("T", "mnpruvwyxz", -50), ("F", low, -37), ("F", "s", -25),
+        ("V", low + "s", -38), ("W", low + "s", -29), ("YŸÝ", low + "s", -59),
+        ("TVWYŸÝ", marked, -23), ("F", marked, -18), ("TVWYŸÝ", "ùúûüūñńň", -22),
+        ("VW", "mnpru", -24), ("YŸÝ", "mnpru", -37), ("f", "ř", 65), ("f", "j", 22),
+        ("F", "îï", 38), ("î", "î7T", 48), ("Î", "Î", 51),
+        ("/", "Îř", 36), ("'\"", "ř", 56), ("'\"", "\\", 16),
+        ("ř", "ř", 50), ("FTVWYŸÝ¥K[", "ř", 42), ("[f", "Î", 43),
+        ("Xí˜", "ř", 36), ("ř", "TVWXY]¥ÝìŸ™", 41), ("Î", "]", 25),
+    ]
+    return rules, bare
 
-    def names(chars, accents=True):
-        return " ".join(name for char in chars for name in (groups[char] if accents else [cmap[ord(char)]]))
 
+def display_pairs():
     rounds = "CGOQØŒ"
     low = "acdegoqæøœ"
     rules = [
@@ -88,6 +133,19 @@ def features(cmap):
         ("F", "îï", 26), ("î", "î7T", 38), ("Î", "Î", 30),
         ("/", "Îř", 36), ("'\"", "ř", 56), ("'\"", "\\", 16),
     ]
+    return rules, bare
+
+
+def features(cmap, pairs):
+    groups = {}
+    for code, name in cmap.items():
+        base = unicodedata.normalize("NFD", chr(code))[0]
+        groups.setdefault(base, []).append(name)
+
+    def names(chars, accents=True):
+        return " ".join(name for char in chars for name in (groups[char] if accents else [cmap[ord(char)]]))
+
+    rules, bare = pairs
     positions = [
         f"enum pos [{names(left, full)}] [{names(right, full)}] {value};"
         for full, pairs in ((True, rules), (False, bare))
@@ -97,20 +155,26 @@ def features(cmap):
                       "feature kern {", *positions, "} kern;"])
 
 
-def make_font():
-    glyphs = draw()
+def make_font(cut):
+    mono = cut == "Mono"
+    glyphs = draw_text(mono) if cut else draw()
     cmap = {n: agl.UV2AGL.get(n, f"uni{n:04X}") for n in sorted(map(ord, glyphs))}
     missing = path("M66 0 V700 H579 V0 Z M130 60 H515 V640 H130 Z")
-    sources = {".notdef": (645, missing)}
+    sources = {".notdef": (CELL if mono else 645, missing)}
+    if mono:
+        sources[".null"] = (0, path(""))
     sources.update((name, glyphs[chr(n)]) for n, name in cmap.items())
     outlines = {}
     metrics = {}
+    cell_edges = {name for cp, name in cmap.items() if 0x2500 <= cp < 0x25A0}
     for name, (advance, ink) in sources.items():
         ink.simplify(clockwise=True)
         pen = TTGlyphPen(None)
         ink.draw(Cu2QuPen(pen, max_err=0.7))
         glyph = pen.glyph()
         glyph.recalcBounds(None)
+        if name in cell_edges:
+            fit_cell(glyph)
         outlines[name] = glyph
         metrics[name] = (advance, glyph.xMin)
 
@@ -119,37 +183,60 @@ def make_font():
     builder.setupCharacterMap(cmap)
     builder.setupGlyf(outlines)
     builder.setupHorizontalMetrics(metrics)
-    builder.setupHorizontalHeader(ascent=930, descent=-230)
-    builder.setupNameTable(NAMES, mac=False)
+    builder.setupHorizontalHeader(ascent=TOP, descent=BOTTOM)
+    names = NAMES
+    if cut:
+        family = f"Astra {cut}"
+        postscript = f"Astra{cut}-Regular"
+        use = "fixed-cell terminal" if mono else "proportional text"
+        names = {
+            **NAMES, "familyName": family, "fullName": f"{family} Regular", "psName": postscript,
+            "uniqueFontIdentifier": f"1.000;NTHC;{postscript}",
+            "description": f"An original orbital {use} typeface, drawn for agenTTF.",
+        }
+    builder.setupNameTable(names, mac=False)
     builder.setupOS2(
         version=4, usWeightClass=400, fsType=0, fsSelection=0xC0, achVendID="NTHC", ulCodePageRange1=1,
-        sTypoAscender=930, sTypoDescender=-230, sTypoLineGap=0,
-        usWinAscent=930, usWinDescent=230, sCapHeight=700, sxHeight=508,
+        sTypoAscender=TOP, sTypoDescender=BOTTOM, sTypoLineGap=0,
+        usWinAscent=TOP, usWinDescent=-BOTTOM, sCapHeight=700, sxHeight=525 if cut else 508,
         yStrikeoutPosition=274, yStrikeoutSize=50,
     )
-    builder.setupPost(underlinePosition=-120, underlineThickness=48)
+    if cut:
+        panose = builder.font["OS/2"].panose
+        panose.bFamilyType, panose.bSerifStyle, panose.bWeight = 2, 11, 5
+        panose.bProportion = 9 if mono else 3
+    builder.setupPost(underlinePosition=-120, underlineThickness=48, isFixedPitch=int(mono))
     builder.setupMaxp()
     builder.font["maxp"].maxStackElements = 1
+    if cell_edges:
+        builder.font["maxp"].maxSizeOfInstructions = max(
+            len(outlines[name].program.getBytecode()) for name in cell_edges
+        )
     prep = newTable("prep")
     prep.program = Program()
     prep.program.fromAssembly(["PUSHW[] 511", "SCANCTRL[]", "PUSHB[] 4", "SCANTYPE[]"])
     builder.font["prep"] = prep
     builder.updateHead(created=3880051200, modified=3880051200)
     builder.font.recalcTimestamp = False
-    addOpenTypeFeaturesFromString(builder.font, features(cmap))
+    if not mono:
+        pairs = sans_pairs() if cut else display_pairs()
+        addOpenTypeFeaturesFromString(builder.font, features(cmap, pairs))
     return builder.font
 
 
 def build(output=OUT):
     output.mkdir(parents=True, exist_ok=True)
-    ttf = output / "Astra-Regular.ttf"
-    make_font().save(ttf)
-    web = TTFont(ttf, recalcTimestamp=False)
-    web.flavor = "woff2"
-    web.save(ttf.with_suffix(".woff2"))
-    files = ["Astra-Regular.ttf", "Astra-Regular.woff2", "OFL.txt", "README.md"]
-    for name in files[2:]:
+    files = []
+    for cut in ("", "Sans", "Mono"):
+        ttf = output / f"Astra{cut}-Regular.ttf"
+        make_font(cut).save(ttf)
+        web = TTFont(ttf, recalcTimestamp=False)
+        web.flavor = "woff2"
+        web.save(ttf.with_suffix(".woff2"))
+        files.extend((ttf.name, ttf.with_suffix(".woff2").name))
+    for name in ("OFL.txt", "README.md"):
         shutil.copyfile(HERE / name, output / name)
+        files.append(name)
     manifest = "".join(
         f"{hashlib.sha256((output / name).read_bytes()).hexdigest()}  {name}\n"
         for name in files
@@ -165,4 +252,4 @@ def build(output=OUT):
 
 if __name__ == "__main__":
     build()
-    print(f"Built Astra Regular in {OUT}")
+    print(f"Built Astra, Astra Sans and Astra Mono in {OUT}")

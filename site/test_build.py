@@ -19,8 +19,11 @@ class PublicShowcaseTest(unittest.TestCase):
         with ZipFile(self.astra / "Astra.zip", "w") as archive:
             archive.writestr("README.md", "Astra")
             archive.writestr("SHA256SUMS", "hashes")
-            for name, data in (("Astra-Regular.woff2", b"wOF2astra"), ("Astra-Regular.ttf", b"\x00\x01\x00\x00astra"),
-                               ("OFL.txt", b"astra notice")):
+            files = {"OFL.txt": b"astra notice"}
+            for cut in ("", "Sans", "Mono"):
+                files[f"Astra{cut}-Regular.woff2"] = b"wOF2astra" + cut.encode()
+                files[f"Astra{cut}-Regular.ttf"] = b"\x00\x01\x00\x00astra" + cut.encode()
+            for name, data in files.items():
                 archive.writestr(name, data)
                 (self.astra / name).write_bytes(data)
         (self.public / "ttf").mkdir(parents=True)
@@ -46,7 +49,7 @@ class PublicShowcaseTest(unittest.TestCase):
         build(self.public, self.astra, self.output)
         self.assertFalse((self.output / "stale.zip").exists())
         self.assertEqual(len(list((self.output / "fonts").glob("Codex*"))), 18)
-        self.assertEqual(len(list((self.output / "fonts").iterdir())), 19)
+        self.assertEqual(len(list((self.output / "fonts").iterdir())), 21)
         self.assertFalse((self.output / "fonts/private.woff2").exists())
         self.assertEqual((self.output / "OFL.txt").read_bytes(), b"public notice")
         with ZipFile(self.output / "Codex-typefaces.zip") as archive:
@@ -71,10 +74,24 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertFalse((self.output / "fonts/unreleased.woff2").exists())
         self.assertEqual((self.output / "Astra.zip").read_bytes(), (self.astra / "Astra.zip").read_bytes())
         self.assertEqual((self.output / "Astra-OFL.txt").read_bytes(), b"astra notice")
-        self.assertEqual((self.output / "fonts/Astra-Regular.woff2").read_bytes(), b"wOF2astra")
-        url = self.asset_url("fonts/Astra-Regular.woff2")
-        self.assertIn(f'font-family: "Astra"; src: url("{url}") format("woff2"); '
-                      'font-style: normal; font-weight: 400;', (self.output / "fonts.css").read_text())
+        for cut in ("", "Sans", "Mono"):
+            path = f"fonts/Astra{cut}-Regular.woff2"
+            self.assertEqual((self.output / path).read_bytes(), b"wOF2astra" + cut.encode())
+            url = self.asset_url(path)
+            family = f"Astra {cut}".strip()
+            self.assertIn(f'font-family: "{family}"; src: url("{url}") format("woff2"); '
+                          'font-style: normal; font-weight: 400;', (self.output / "fonts.css").read_text())
+            self.assertIn(f'>{family}</option>', (self.output / "index.html").read_text())
+
+    def test_unmatched_astra_screen_cut_is_not_staged(self):
+        for file in ("AstraSans-Regular.ttf", "AstraMono-Regular.woff2"):
+            with self.subTest(file=file):
+                original = (self.astra / file).read_bytes()
+                (self.astra / file).write_bytes(original + b"stale")
+                with self.assertRaisesRegex(ValueError, file):
+                    build(self.public, self.astra, self.output)
+                self.assertFalse(self.output.exists())
+                (self.astra / file).write_bytes(original)
 
     def test_render_assets_use_the_staged_bytes_as_cache_keys(self):
         build(self.public, self.astra, self.output)

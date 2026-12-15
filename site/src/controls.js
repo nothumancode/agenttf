@@ -12,6 +12,16 @@
       detail: detail.textContent,
       size: Math.max(40, Math.min(96, Math.round(window.innerWidth / 17))),
     },
+    "astra-sans": {
+      text: "Onde começa o céu?\nAt the edge of São João, the last streetlight goes out.",
+      detail: "The a opens at the top. The little arc inside A floats just clear of both strokes.",
+      size: 18,
+    },
+    "astra-mono": {
+      text: "$ printf '0O 1Il| rn/m\\n'\n0O 1Il| rn/m",
+      detail: "The O splits into two arcs. A lens sits inside the closed zero. Each takes one cell.",
+      size: 16,
+    },
     mono: {
       text: "$ printf '0O 1Il rn m\\n'\n0O 1Il rn m",
       detail: "The stroke inside the zero floats clear of both sides. Compare rn with m, two cells against one.",
@@ -39,7 +49,7 @@
   }
 
   function setFace() {
-    const astra = family.value === "astra";
+    const astra = family.value.startsWith("astra");
     const proof = proofs[family.value];
     style.disabled = astra;
     style.value = astra ? "Regular" : codexStyle;

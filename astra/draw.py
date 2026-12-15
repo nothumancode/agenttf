@@ -407,7 +407,7 @@ def letters(glyphs):
     }
 
 
-def accents(glyphs):
+def accents(glyphs, cell=None):
     acute = path("M-72 0 L23 143 H153 L-12 0 Z")
     grave = move(acute, sx=-1)
     circumflex = path("M-189 0 L-41 138 H41 L189 0 H120 L0 73 L-120 0 Z")
@@ -426,8 +426,9 @@ def accents(glyphs):
         "\u0301": acute, "\u0300": grave, "\u0302": circumflex, "\u0303": tilde, "\u0308": dots,
         "\u0327": cedilla, "\u030c": caron, "\u030a": circle, "\u0304": macron, "\u0307": dot, "\u0306": breve,
     }
+    width = cell or 460
     for char, mark in zip("´`ˆ˜¨¸ˇ˚¯˙˘", accents.values(), strict=True):
-        glyphs[char] = (460, move(mark, 230, 0 if mark == cedilla else 586))
+        glyphs[char] = (width, move(mark, width / 2, 0 if mark == cedilla else 586))
     repertoire = "".join(map(chr, range(192, 256))) + "ŠšŽžŸĀāĒēĪīŌōŪūČčŘřĚěŇňŚśŹźŻżĆćŃńŔŕĞğİŞşĂă"
     for letter in repertoire:
         parts = unicodedata.normalize("NFD", letter)
@@ -443,9 +444,10 @@ def accents(glyphs):
             y = 0
         if combining == "\u030a":
             y -= 18
-        if base in "iI":
+        if base in "iI" and not cell:
             mark = move(mark, sx=.60 if base == "i" else .72)
-        glyphs[letter] = (advance, join(body, move(mark, advance / 2, y)))
+        center = 325 if cell and base == "i" else advance / 2
+        glyphs[letter] = (advance, join(body, move(mark, center, y)))
 
 
 def draw():

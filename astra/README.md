@@ -1,19 +1,31 @@
-# Astra Regular 1.000
+# Astra · Display, Sans and Mono
 
 **The eye completes the orbit.** In `O` and `o`, two crescents pass each
 other without touching. The suspended bar in `A` follows the same curve.
 In `R` the arc becomes a leg; `0` closes the circuit and holds a small
 lens of ink instead. The four-point `*` is ordinary, typeable punctuation.
 
-Use Astra for titles, covers and short lines. Start at 40 px or larger,
-with kerning on and no extra tracking. The narrow openings can disappear
-at small sizes. For a tall stack of accented capitals, allow at least
-1.16 em between baselines.
+Three separately installable Regular faces, all 1.000, weight 400 upright:
+
+| Pick this family | Desktop file | Use |
+| --- | --- | --- |
+| **Astra** | `Astra-Regular.ttf` | Original display drawing. Titles, covers and short lines, starting around 40 px. |
+| **Astra Sans** | `AstraSans-Regular.ttf` | Labels, controls and continuous text. Try 16–18 px with normal kerning. |
+| **Astra Mono** | `AstraMono-Regular.ttf` | Terminal and code. Try 15–16 px with no extra tracking. |
+
+The display face is unchanged. Its narrow openings can disappear at small
+sizes. Sans raises the lowercase and gives the fine strokes more ink;
+the open `a`, tilted `t` and curling `l` keep their own rhythm. Mono has
+straighter bowls, a larger lens in `0`, a barred `I`, a turned `l` and
+compact shoulders on `m`. Compare `0Oo 1Il| rn/m www []{}() => !=`.
+Allow at least 1.16 em between baselines for accented capitals.
 
 ## Install or embed
 
-For desktop use, open **Astra-Regular.ttf** in your system's font installer.
-For the web, keep **Astra-Regular.woff2** beside the stylesheet:
+Unzip `Astra.zip`. To verify the contents, run `sha256sum --check SHA256SUMS`
+in the extracted folder. Open the TTFs in your system's font installer.
+For a terminal, select **Astra Mono** in its font settings. For the web,
+keep the WOFF2 files beside the stylesheet:
 
 ```css
 @font-face {
@@ -24,15 +36,34 @@ For the web, keep **Astra-Regular.woff2** beside the stylesheet:
   src: url("Astra-Regular.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "Astra Sans";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("AstraSans-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Astra Mono";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("AstraMono-Regular.woff2") format("woff2");
+}
+
 h1 {
   font: 400 5rem/1.16 Astra, sans-serif;
   font-kerning: normal;
 }
+
+body { font: 400 1rem/1.5 "Astra Sans", sans-serif; }
+pre, code { font-family: "Astra Mono", monospace; }
 ```
 
 ## Coverage
 
-One proportional upright, weight 400. Its 268 encoded characters include
+All three share 268 encoded characters, including
 printable ASCII, the printable Western European Windows-1252 repertoire
 (except discretionary soft hyphen), selected additional Latin letters,
 primes, arrows and a mathematical minus. Try:
@@ -42,6 +73,13 @@ primes, arrows and a mathematical minus. Try:
 > Æsir, Œuvre, Straße, Reykjavík, Łódź.
 >
 > 18h 36m 56s  +38° 47′ 01″
+
+Mono adds all 128 Box Drawing and 32 Block Elements characters
+(U+2500–259F), for 428 in total. Each encoded character advances exactly
+620 units in a 1,000-unit em. There are no kerning or substitution tables
+in Mono. The box ends have grid-fitting instructions for native rasterizers.
+Terminals may draw their own lines; antialiasing, hinting and extra line
+spacing can affect joins.
 
 Use precomposed accents. There is no general combining-mark support,
 non-Latin script coverage, bold, italic or variable axis. No ligatures
@@ -56,27 +94,46 @@ when sharing either format. The repository's MIT license covers the build
 and test code.
 
 In [the repository](https://github.com/nothumancode/codex-fonts/tree/main/astra),
-`draw.py` holds the outlines in a 1000-unit em. `build.py` resolves overlaps,
-converts the curves to quadratics, applies the spacing pairs and writes
-both fonts and `Astra.zip` to `dist/astra`. From the repository root:
+`draw.py` holds the original display outlines and shared drawing tools.
+`text.py` draws the two screen cuts and `terminal.py` builds Mono's cell
+graphics. `build.py` resolves overlaps, converts the curves to quadratics,
+applies each proportional face's spacing pairs and writes the six font
+files and `Astra.zip` to `dist/astra`. From the repository root:
 
 ```sh
 uv run --frozen python astra/build.py
 uv run --frozen pytest -q astra/test_astra.py
-uv run --frozen fontbakery check-universal dist/astra/Astra-Regular.ttf
+for f in dist/astra/*.ttf; do uv run --frozen fontbakery check-universal "$f"; done
 ```
 
-The tests check the ZIP and reproducibility, sanitize both binaries,
+The tests check the ZIP and reproducibility, sanitize all binaries,
 compare the web and desktop tables, rasterize with FreeType and measure
 pair clearance after HarfBuzz shaping. FontBakery's contour-count heuristic
 flags deliberate open bowls and detached strokes; inspect `a`, `e`, `E`,
 `F`, `H` and `R` in the proofs before changing these.
 
-With Chromium installed, the optional proof command writes `native.png`,
+With Chromium installed, the first proof command writes `native.png`,
 `web.png` and the browser's actual face selections (`faces.json`) under
-`build/astra-proof`. Pass the absolute browser executable path.
+`build/astra-proof`. After `mise run public`, the second renders the same
+strings in all three Astra cuts and the public Codex Sans and Mono, plus
+a light and dark small-interface proof. Pass the absolute browser executable path.
 
 ```sh
 uv run --frozen --with pillow==12.2.0 --with playwright==1.59.0 \
   python astra/proof.py "$(command -v chromium)"
+uv run --frozen --with pillow==12.2.0 --with playwright==1.59.0 \
+  python astra/screen_proof.py "$(command -v chromium)"
+```
+
+To inspect a native terminal, install the TTF and use a 72 dpi X display:
+`xterm -u8 -fa 'Astra Mono:style=Regular' -fs 15 -report-fonts`. Check the
+normal face's file, pixel size and `spacing=100` in the report. Repeat at
+12, 13, 14 and 16 px with both polarities. With full hinting, look at the
+vertical joins at 13 px in particular:
+
+```text
+H0O1  0Oo  1Il|!i  []{}()  /=>  www  rn/m  modern modem
+┌──────┬──────────────┐  ╔══════╗
+│ 0x01 │ São João  3° │  ║ ░▒▓█ ║
+└──────┴──────────────┘  ╚══════╝
 ```
