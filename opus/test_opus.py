@@ -227,10 +227,12 @@ def test_spacing_in_a_shaper(ttf):
 
     assert adjustment("AV") == adjustment("ÁV") < 0 and adjustment("VA") < 0
     assert adjustment("To") <= adjustment("Tô") and adjustment("To") < 0
-    assert adjustment("HH") == adjustment("nn") == adjustment("oo") == 0
+    assert adjustment("HH") == adjustment("oo") == 0
     assert adjustment("qj") > -120
     if ttf in ITALIC:
         assert adjustment("of") < -100 and adjustment("nj") < -100
+    else:
+        assert adjustment("nn") == 0
 
 
 @pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)

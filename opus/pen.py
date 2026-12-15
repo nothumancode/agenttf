@@ -174,9 +174,8 @@ def _halfplane(point, angle, keep, big=6000.0):
     return _polygon([a, b, c, d])
 
 
-def _ellipse(center, rx, ry=None, rotate=0.0):
+def _ellipse(center, rx, ry=None, rotate=0.0, k=0.5523):
     ry = rx if ry is None else ry
-    k = 0.5523
     rot = polar(rotate)
     c = center
 
@@ -213,9 +212,9 @@ def pt(z):
     return (z.real, z.imag)
 
 
-def ellipse(center, rx, ry=None, rotate=0.0):
+def ellipse(center, rx, ry=None, rotate=0.0, k=0.5523):
     """An ellipse drawn upright, then slanted with everything else."""
-    path = _ellipse(C(center), rx, ry, rotate)
+    path = _ellipse(C(center), rx, ry, rotate, k)
     return affine_path(path)
 
 
