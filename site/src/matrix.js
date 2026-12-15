@@ -200,7 +200,6 @@
   async function mount() {
     const loaded = await document.fonts.load(face, "ag0");
     if (!loaded.length) return;
-    await document.fonts.ready;
     if (!typeset()) {
       requestedFace = false;
       return;

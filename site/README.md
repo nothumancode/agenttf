@@ -47,8 +47,25 @@ normal expiry. Download URLs and file names do not change.
 The stage checks the Astra file list, manifest, all 24 pairs of fonts and
 the license against the ZIP before replacing the previous build. It reads
 the Astra and Codex rosters and checks the common styles before generating
-the shared menu and CSS. Only the two opening fonts are preloaded. Codex
-uses the standalone archive writer. No private fonts are inputs.
+the shared menu and CSS. Codex uses the standalone archive writer.
+No private fonts are inputs.
+
+## Loading type
+
+Two preloads put the Astra wordmark and Codex Sans navigation first.
+The tester starts its selection and comparison weights, then six workers
+share the remaining `@font-face` entries in `document.fonts`. This warms
+all 48 WOFF2s (about 1.82 MB on a cold visit) without another URL list or
+48 simultaneous preloads. The ordinary script at the end of the body
+waits for the stylesheets: in WebKit a deferred script can run before
+the faces are registered.
+
+A selection loads its exact faces directly, even if they are still in
+the queue. The editor and each comparison row keep the last ready face
+until their own replacement loads. Only the latest selection can apply.
+On failure the tester reports the unavailable style. Without the CSS
+Font Loading API it uses normal browser font loading. Missing glyphs
+still follow the browser's fallback rules.
 
 ## The two instruments
 
@@ -81,6 +98,8 @@ After building, serve the repository **locally only** with
 `http://127.0.0.1:8001/site/test_eclipse.html` with and without reduced motion.
 The checks use the staged page and a controlled frame clock to compare
 signal pixels and eclipse positions at interruption, at rest and between paints.
+Open `http://127.0.0.1:8001/site/test_tester.html` for delayed font loads,
+edits and rapid switches, including out-of-order completion.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
