@@ -19,8 +19,8 @@ Opus has four weights, each with an upright and a true italic. The kit contains
 | 500 | `Opus-Medium` | `Opus-MediumItalic` |
 | 700 | `Opus-Bold` | `Opus-BoldItalic` |
 
-Use Regular, Medium and their italics for reading text from about 15 px. Use Light from about
-18 px, and Bold for emphasis or headings at any size. At 40 px and above
+Use Regular, Medium and their italics for reading text from about 14 px. Use Light from about
+16 px, and Bold for emphasis or headings at any size. At 40 px and above
 the cut stem heads and the turns at the foot of stems can be seen clearly.
 Every style encodes the same 322 characters. They cover Windows Western and
 Central European (cp1252, cp1250), Portuguese, Spanish, French, Nordic, Czech,
