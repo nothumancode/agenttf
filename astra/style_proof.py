@@ -85,7 +85,7 @@ def compare(browser, css, archive):
         .detail { font-size: 144px; line-height: 1.45; }
         .line { margin: 10px 0; white-space: nowrap; }"""
     columns, inverse = [], []
-    for family, label in (("Former Sans", "Before  /  1.000"), ("Astra Sans", "After  /  1.100")):
+    for family, label in (("Former Sans", "Before  /  1.000"), ("Astra Sans", "After  /  1.101")):
         lines = "".join(
             f'<div class="line" data-face="AstraSans-Regular" style="font-size:{size}px">{text}</div>'
             for size, text in [(18, "O próximo voo para São João sai às oito."),

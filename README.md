@@ -18,7 +18,8 @@ your text, style and any size you set.
 **Astra** is the original display face. **Astra Sans** closes the split
 `O` and `o` for interface text and prose. **Astra Mono** keeps the split in a
 620-unit terminal cell with a closed, lens-marked zero and box drawing.
-All 24 styles are version 1.100. Replace older copies when installing.
+Version 1.101 gives Light and Light Italic more ink without changing
+the other weights. Replace older copies when installing.
 
 Run `uv run --frozen python astra/build.py` and
 `uv run --frozen pytest -q astra/test_astra.py`. The self-contained
@@ -35,9 +36,10 @@ and terminals:
 - **Codex Serif** — proportional editorial and reading serif.
 - **Codex Mono** — true fixed-cell terminal and coding font.
 
-**Codex 2.400** adds [Light and Light Italic](docs/LIGHT-CUT.md) from
-the complete, version-pinned masters. The six returning styles in each
-family retain their outlines, spacing, hinting and OpenType features.
+**Codex 2.401** strengthens [Light and Light Italic](docs/LIGHT-CUT.md)
+from the complete, version-pinned masters, keeping the original advances.
+The six other styles in each family retain their outlines, spacing,
+hinting and OpenType features.
 
 The [2.201 screen fit](docs/SCREEN-FIT.md) corrects a one-pixel drop in Mono at 15 ppem and
 separates repeated `W` and upright `w` strokes inside the same cells. With
@@ -55,7 +57,7 @@ were introduced in the [2.100 screen cut](docs/SCREEN-CUT.md).
 
 ## Install or embed the public Codex text edition
 
-The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.400 from this source tree, use its **Public font download** Actions artifact or build it:
+The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
 
 ```sh
 mise install
@@ -64,7 +66,7 @@ mise run check-public
 mise exec -- python tools/package_public.py
 ```
 
-The last command writes `build/Codex-Fonts-2.400.zip` with 24 TTFs, 24 WOFF2s,
+The last command writes `build/Codex-Fonts-2.401.zip` with 24 TTFs, 24 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
 `sha256sum --check SHA256SUMS`. The workflow rebuilds both kits, compares

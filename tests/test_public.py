@@ -8,6 +8,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from codex_fonts import build
+from codex_fonts.light import draw_light
 
 
 PUBLIC = build.DIST / "public"
@@ -27,9 +28,7 @@ def outline(font, name):
     return font["glyf"][name].getCoordinates(font["glyf"])
 
 
-@pytest.fixture(scope="module", params=product(build.FAMILIES, build.STYLES), ids=lambda p: "-".join(p))
-def cut(request):
-    kind, style = request.param
+def source_font(kind, style):
     spec = build.load_lock()["ibm_plex"][kind]
     with ZipFile(build.CACHE / f"ibm-plex-{kind}-{spec['version']}.zip") as bundle:
         original = TTFont(BytesIO(bundle.read(
@@ -38,8 +37,26 @@ def cut(request):
         assert bundle.read(f"{spec['archive_root']}/LICENSE.txt") == (
             PUBLIC / "licenses" / "IBM-Plex-OFL-1.1.txt"
         ).read_bytes()
+    return original
+
+
+@pytest.fixture(scope="module", params=product(build.FAMILIES, build.STYLES), ids=lambda p: "-".join(p))
+def cut(request):
+    kind, style = request.param
+    original = source_font(kind, style)
     stem = f"Codex{kind.title()}-{style}"
     return kind, style, original, TTFont(PUBLIC / "ttf" / f"{stem}.ttf"), TTFont(PUBLIC / "web" / f"{stem}.woff2")
+
+
+@pytest.fixture(scope="module")
+def screen_master(cut):
+    """Compare the existing screen edits with their input, including the new 300 pressure."""
+    kind, style, original, _, _ = cut
+    if not style.startswith("Light"):
+        return original
+    master = source_font(kind, style)
+    draw_light(master, kind)
+    return master
 
 
 def test_public_edition_matches_licensed_source(cut):
@@ -60,13 +77,13 @@ def test_public_edition_matches_licensed_source(cut):
         assert names.getDebugName(2) == (("Italic" if "Italic" in style else "Regular") if group else label)
         assert names.getDebugName(16) == family and names.getDebugName(17) == label
         assert names.getDebugName(6) == f"Codex{kind.title()}-{style}"
-        assert names.getDebugName(3) == "2.400;CDX2;" + names.getDebugName(6)
+        assert names.getDebugName(3) == "2.401;CDX2;" + names.getDebugName(6)
         for name_id in (0, 8, 9):
             assert names.getDebugName(name_id) == original["name"].getDebugName(name_id)
         assert "SIL Open Font License" in names.getDebugName(13)
-        assert names.getDebugName(5) == "Version 2.400"
+        assert names.getDebugName(5) == "Version 2.401"
         assert not any(r.platformID == 1 for r in names.names)
-        assert abs(binary["head"].fontRevision - 2.400) < 0.0001
+        assert abs(binary["head"].fontRevision - 2.401) < 0.0001
         assert binary["OS/2"].usWeightClass == original["OS/2"].usWeightClass == build.STYLES[style][0]
         assert binary["head"].macStyle == original["head"].macStyle
         assert binary["post"].italicAngle == original["post"].italicAngle
@@ -99,6 +116,33 @@ def test_public_edition_matches_licensed_source(cut):
             assert sum(binary["hmtx"][name][0] == 0 for name in cmap.values()) == 32
             for cp in (*range(32, 127), *range(0x2500, 0x25A0)):
                 assert binary["hmtx"][cmap[cp]][0] == 600
+
+
+@pytest.mark.parametrize("kind", build.FAMILIES)
+@pytest.mark.parametrize("style,reference", (("Light", "Regular"), ("LightItalic", "Italic")))
+def test_light_stays_between_previous_screen_cut_and_regular(kind, style, reference):
+    previous = source_font(kind, style)
+    if kind == "mono":
+        build.align_mono_x_height(previous)
+    build.apply_screen_cut(previous, kind, style)
+    data = BytesIO()
+    previous.save(data)
+    base = PUBLIC / "ttf"
+    faces = [freetype.Face.from_bytes(data.getvalue())]
+    faces.extend(freetype.Face(str(base / f"Codex{kind.title()}-{suffix}.ttf")) for suffix in (style, reference))
+
+    def ink(face, px):
+        face.set_pixel_sizes(0, px)
+        total = 0
+        for ch in "H0O1  rn/m  São João  coffee() != 0x1f;":
+            face.load_char(ch, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_AUTOHINT)
+            total += sum(face.glyph.bitmap.buffer)
+        return total
+
+    for px in range(12, 19):
+        before, proposed, regular = (ink(face, px) for face in faces)
+        assert before < proposed < regular, px
+        assert .20 < (proposed - before) / (regular - before) < .50, px
 
 
 @pytest.mark.parametrize("style", build.STYLES)
@@ -139,13 +183,13 @@ def test_light_junctions_meet_horizontal_rail(style):
         assert rows and all(left_edge(c) == rows for c in "┬┴┼"), (style, px)
 
 
-def test_screen_fit_and_pair_spacing(cut):
+def test_screen_fit_and_pair_spacing(cut, screen_master):
     kind, style, original, font, web = cut
     if kind == "mono":
         assert font["prep"].program.getBytecode() == web["prep"].program.getBytecode()
         assert font["glyf"]["W"].program.getBytecode() == original["glyf"]["W"].program.getBytecode()
         for name in ("W", "w"):
-            before = outline(original, name)[0]
+            before = outline(screen_master, name)[0]
             after = outline(font, name)[0]
             assert outline(web, name) == outline(font, name)
             if name == "w" and "Italic" in style:
@@ -195,21 +239,21 @@ def test_screen_fit_and_pair_spacing(cut):
         assert adjustment("(f") == adjustment("(fi") == 0
 
 
-def test_screen_details_and_alternates_survive_packaging(cut):
+def test_screen_details_and_alternates_survive_packaging(cut, screen_master):
     kind, style, original, font, _ = cut
     if kind == "sans":
         for name in ("c", "e"):
             tip = original["glyf"][name].endPtsOfContours[0] - 3
-            assert outline(font, name)[0][tip][1] < outline(original, name)[0][tip][1]
+            assert outline(font, name)[0][tip][1] < outline(screen_master, name)[0][tip][1]
         for name in ("c", "e", "ccedilla", "eogonek", "ae", "oe"):
-            assert outline(font, name) != outline(original, name)
+            assert outline(font, name) != outline(screen_master, name)
             assert font["glyf"][name].program.getBytecode() == original["glyf"][name].program.getBytecode()
         if style == "MediumItalic":
             assert font["glyf"]["ccedilla"].coordinates[20] == (428, 93)
             assert font["glyf"]["oe"].coordinates[76] == (729, 132)
         if style == "Regular":
             assert font["glyf"]["ae"].coordinates[27] == (730, 123)
-        assert outline(font, "a") == outline(original, "a")
+        assert outline(font, "a") == outline(screen_master, "a")
     elif kind == "serif":
         sample = "1934/580"
         assert shape(font, sample) == shape(original, sample, onum=True)
@@ -235,16 +279,16 @@ def test_screen_details_and_alternates_survive_packaging(cut):
         assert font["glyf"]["uni0442" if "Italic" in style else "uni0442.loclBGR"].getComponentNames(font["glyf"]) == ["m"]
         sample = ",;‘’“”‚„"
         for before, after in (({"ss09": True}, {}), ({}, {"ss09": True})):
-            source = [outline(original, name) for name in shape(original, sample, **before)]
+            source = [outline(screen_master, name) for name in shape(original, sample, **before)]
             assert [outline(font, name) for name in shape(font, sample, **after)] == source
-        assert outline(font, "zero") != outline(original, "zero")
+        assert outline(font, "zero") != outline(screen_master, "zero")
         for name in ("zero", "zero.tosf"):
             assert font["glyf"][name].program.getBytecode() == original["glyf"][name].program.getBytecode()
-        assert outline(font, "O") == outline(original, "O")
-        assert (outline(font, "l") == outline(original, "l")) == ("Italic" in style)
+        assert outline(font, "O") == outline(screen_master, "O")
+        assert (outline(font, "l") == outline(screen_master, "l")) == ("Italic" in style)
         if "Italic" not in style:
-            assert outline(font, shape(font, "l", ss08=True)[0]) == outline(original, "l")
-        assert outline(font, "hyphen") != outline(original, "hyphen")
+            assert outline(font, shape(font, "l", ss08=True)[0]) == outline(screen_master, "l")
+        assert outline(font, "hyphen") != outline(screen_master, "hyphen")
         assert font["glyf"]["hyphen"].program.getBytecode() == original["glyf"]["minus"].program.getBytecode()
         for cp in range(0x2500, 0x25A0):
             name = font.getBestCmap()[cp]

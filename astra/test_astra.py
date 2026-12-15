@@ -79,10 +79,10 @@ def test_first_specimen_fonts_are_unchanged():
                     data = data[:4] + data[12:]
                 digest.update(tag.encode() + data)
         assert digest.hexdigest() == expected
-    assert sha256(TTF.read_bytes()).hexdigest() == "dc9913eb2a33ed634cfb4f4cb11e59e79c911e6215b104058306fa975e796f31"
-    assert sha256(WEB.read_bytes()).hexdigest() == "98094d99fb906b23d10b85473fe7fa79040a8f0aaa28c616c3ccbe68e20cb4ae"
-    assert sha256(MONO.read_bytes()).hexdigest() == "8555889eed65658fb8356ac93804a3408cf05645cefb8b1a73cd0072854d5997"
-    assert sha256(MONO.with_suffix(".woff2").read_bytes()).hexdigest() == "a92778a911dd512614c5c17cb8f36bac73218d04aca49908a708f7890c27d0ca"
+    assert sha256(TTF.read_bytes()).hexdigest() == "9dd7eb4a5bf27dcc746410052438d5f74d7650d3ff0e5f504e11a46eb7e5f441"
+    assert sha256(WEB.read_bytes()).hexdigest() == "d25e682c8fafd2309e1ae3f0c4541dff5d412e1cc66710d9ab718b125344261c"
+    assert sha256(MONO.read_bytes()).hexdigest() == "50bca852735e0b94660c5eea2873df0898c6904db13a5ebfd2868393f6de1429"
+    assert sha256(MONO.with_suffix(".woff2").read_bytes()).hexdigest() == "1be21e5fd20b1fe00c1ea72d9a29f62fb18d7b24931572ec9c10041028ccbcc0"
 
 
 @pytest.mark.parametrize("file", FONTS)
@@ -100,8 +100,8 @@ def test_integrity_and_names(file, tmp_path):
         name = font["name"].getDebugName
         assert name(0) == (OUT / "OFL.txt").read_text().splitlines()[0]
         assert (name(1), name(2), name(4), name(6)) == (legacy, link, f"{family} {subfamily}", file.stem)
-        assert name(3) == f"1.100;NTHC;{file.stem}"
-        assert name(5) == "Version 1.100" and round(font["head"].fontRevision, 3) == 1.100
+        assert name(3) == f"1.101;NTHC;{file.stem}"
+        assert name(5) == "Version 1.101" and round(font["head"].fontRevision, 3) == 1.101
         assert (name(16), name(17)) == (family, subfamily)
         assert font["head"].macStyle == (weight == 700) + 2 * italic
         assert "SIL Open Font License" in name(13)
@@ -171,6 +171,28 @@ def test_repertoire_and_shaping(ttf):
             assert shape(hb_font, char) == [(font.getGlyphID(name), font["hmtx"][name][0])], char
         assert shape(hb_font, text) == shape(hb_font, unicodedata.normalize("NFD", text))
         assert all(gid for gid, advance in shape(hb_font, text))
+
+
+@pytest.mark.parametrize("faces,previous", [
+    (DISPLAY_FACES, (97, 92.8)), (SANS_FACES, (70, 67)), (MONO_FACES, (71, 71)),
+], ids=FAMILIES)
+def test_light_stems_between_1100_and_regular(faces, previous):
+    """Average the two H stems in a one-unit strip below the crossbar."""
+    strip = pathops.Path()
+    strip.moveTo(0, 200)
+    strip.lineTo(1000, 200)
+    strip.lineTo(1000, 201)
+    strip.lineTo(0, 201)
+    strip.close()
+
+    def stems(ttf):
+        with TTFont(ttf) as font:
+            ink = pathops.Path()
+            font.getGlyphSet()["H"].draw(ink.getPen())
+            return pathops.op(ink, strip, pathops.PathOp.INTERSECTION).area / 2
+
+    for before, light, regular in zip(previous, faces[:2], faces[2:4], strict=True):
+        assert .25 < (stems(light) - before) / (stems(regular) - before) < .45
 
 
 @pytest.mark.parametrize("ttf", DISPLAY_FACES + SANS_FACES)

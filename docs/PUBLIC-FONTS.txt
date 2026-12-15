@@ -1,4 +1,7 @@
-CODEX 2.400 — LIGHT AND LIGHT ITALIC
+CODEX 2.401 — LIGHT AND LIGHT ITALIC
+
+Replace older files when installing. This revision strengthens the strokes
+of Light and Light Italic without changing advances or the other weights.
 
 Install the TTFs for desktop applications. Choose Codex Mono in your
 terminal, Codex Sans for interface text, and Codex Serif for prose.

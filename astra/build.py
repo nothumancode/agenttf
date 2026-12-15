@@ -27,7 +27,7 @@ OUT = HERE.parent / "dist" / "astra"
 COPYRIGHT = "Copyright 2026 The Astra Project Authors (https://github.com/nothumancode/codex-fonts)"
 NAMES = {
     "copyright": COPYRIGHT,
-    "version": "Version 1.100",
+    "version": "Version 1.101",
     "manufacturer": "The Astra Project Authors",
     "vendorURL": "https://github.com/nothumancode/agenttf",
     "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
@@ -209,12 +209,12 @@ def make_font(cut, style, weight, italic):
     typographic = style.replace("Italic", " Italic").strip()
     legacy = f"{family} {style.removesuffix('Italic')}" if weight in (300, 500) else family
     bold = weight == 700
-    builder.updateHead(fontRevision=1.100, macStyle=int(bold) | (int(italic) << 1))
+    builder.updateHead(fontRevision=1.101, macStyle=int(bold) | (int(italic) << 1))
     builder.setupNameTable({
         **NAMES, "familyName": legacy, "styleName": typographic if bold else "Italic" if italic else "Regular",
         "typographicFamily": family, "typographicSubfamily": typographic,
         "fullName": f"{family} {typographic}", "psName": postscript,
-        "uniqueFontIdentifier": f"1.100;NTHC;{postscript}",
+        "uniqueFontIdentifier": f"1.101;NTHC;{postscript}",
         "description": f"An original orbital {use} typeface, drawn for agenTTF.",
     }, mac=False)
     weight_axis = {"name": style.removesuffix("Italic") or "Regular", "value": weight}

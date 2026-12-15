@@ -57,7 +57,7 @@ def test_names_versions_and_license_are_collision_safe():
             assert english_name(font, 4).startswith(english_name(font, 1))
             assert english_name(font, 2) == (("Italic" if "Italic" in style else "Regular") if group else label)
             assert english_name(font, 16) == family_name and english_name(font, 17) == label
-            assert english_name(font, 5).startswith("Version 2.400;")
+            assert english_name(font, 5).startswith("Version 2.401;")
             weights = {"Light": 300, "": 400, "Regular": 400, "Medium": 500, "Bold": 700}
             assert font["OS/2"].usWeightClass == weights[style.removesuffix("Italic")]
             assert bool(font["head"].macStyle & 2) == ("Italic" in style)
