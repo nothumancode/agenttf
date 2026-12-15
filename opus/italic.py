@@ -11,7 +11,7 @@ from kit import Glyph, Kit
 from pen import C, Skel, Stroke, cut, union
 from roman import bowl_o, counter
 
-SCALE = 0.95
+SCALE = 1.0
 SPACE = 0.84
 GLYPHS = {}
 
@@ -46,7 +46,7 @@ def istem(k, x, top, bottom, head="entry", foot="exit", w=None, rise=None, tail=
         sk.line(x, knee)
         sk.to(x + w * 0.5 + 34, bottom - P.ov * 0.7 + nib.width(0) / 2, -90, 0, 0.62, 0.62)
         sk.to(x + w * 0.5 + r, bottom + rise, 0, 58, 0.55, 0.45)
-        st = Stroke(sk, nib, end=("cut", P.angle + 90), mod=k.taper(end=0.22, length=60))
+        st = Stroke(sk, nib, end=("cut", 148), mod=k.taper(end=0.24, length=P.S * 0.6 + 50))
     elif foot == "flat":
         sk.line(x, bottom)
         st = Stroke(sk, nib, end=("cut", 0), width=lambda d, a0, a1: w)
@@ -80,7 +80,7 @@ def i_arch(k, x0, x1, branch=0.5, foot="exit"):
         sk.line(x1, knee)
         sk.to(x1 + P.S * 0.5 + 34, -P.ov * 0.7 + nib.width(0) / 2, -90, 0, 0.62, 0.62)
         sk.to(x1 + P.S * 0.5 + r, 0.2 * P.xh, 0, 58, 0.55, 0.45)
-        return Stroke(sk, nib, end=("cut", P.angle + 90), mod=k.taper(end=0.22, length=60))
+        return Stroke(sk, nib, end=("cut", 148), mod=k.taper(end=0.24, length=P.S * 0.6 + 50))
     sk.line(x1, 0)
     return Stroke(sk, nib, end=("cut", 0))
 
@@ -407,7 +407,7 @@ def k_(P):
     sk.line(xr - 20, P.xh * 0.2)
     sk.to(xr + 40, -P.ov * 0.7 + nib.width(0) / 2, -64, 0, 0.6)
     sk.to(xr + 110, 0.2 * P.xh, 0, 58, 0.55, 0.45)
-    leg = Stroke(sk, nib, end=("cut", P.angle + 90), mod=k.taper(end=0.22, length=60))
+    leg = Stroke(sk, nib, end=("cut", 148), mod=k.taper(end=0.24, length=P.S * 0.6 + 50))
     return Glyph([stem, loop, leg], 0, xr + 110, (1.0, 0.1))
 
 

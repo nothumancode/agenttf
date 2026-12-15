@@ -2,6 +2,8 @@
 
 from math import radians, tan
 
+import pathops
+
 from kit import Glyph, Kit, letter
 from pen import C, Skel, Stroke, cut, ellipse, union
 
@@ -593,18 +595,38 @@ def T(P):
     return Glyph([ink], 0, w, (0.3, 0.3))
 
 
+def whole_note(P, w):
+    """The lead glyph's bowl: a full outer oval around a counter turned to the pen angle,
+    like the hole of an engraved whole note. Hairlines at eleven and five o'clock."""
+    from math import cos, sin
+    top, bottom = P.cap + P.ov * 1.2, -P.ov * 1.2
+    rx, ry = w / 2, (top - bottom) / 2
+    centre = (w / 2, (top + bottom) / 2)
+
+    def reach(deg):
+        t = radians(deg)
+        return 1 / ((cos(t) / rx) ** 2 + (sin(t) / ry) ** 2) ** 0.5
+
+    tilt = P.angle
+    thin, thick = P.H * 1.3 + 8, P.SC * 1.22
+    a = reach(90 + tilt) - thin
+    b = reach(tilt) - thick
+    outer = ellipse(centre, rx, ry, k=0.57)
+    inner = ellipse(centre, b, a, rotate=tilt, k=0.56)
+    return pathops.op(outer, inner, pathops.PathOp.DIFFERENCE)
+
+
 @glyph("O")
 def O(P):
     w = P.cap * 1.04 + P.grow * 0.7
-    st = bowl_o(P, w / 2, P.cap / 2, w / 2, P.cap + P.ov * 1.2, -P.ov * 1.2, k=0.58, nib=P.capnib)
-    return Glyph([st], 0, w, (0.76, 0.76))
+    return Glyph([whole_note(P, w)], 0, w, (0.76, 0.76))
 
 
 @glyph("Q")
 def Q(P):
     k = Kit(P)
     w = P.cap * 1.04 + P.grow * 0.7
-    st = bowl_o(P, w / 2, P.cap / 2, w / 2, P.cap + P.ov * 1.2, -P.ov * 1.2, k=0.58, nib=P.capnib)
+    st = whole_note(P, w)
     sk = Skel(w * 0.42, P.cap * 0.06)
     sk.to(w * 0.66, -P.cap * 0.07, -38, -6, 0.62)
     sk.to(w * 1.02, -P.cap * 0.1, -6, 14, 0.6)
@@ -752,9 +774,10 @@ def U(P):
     sk = Skel(x0, P.cap + 60)
     sk.line(x0, P.cap * 0.36)
     sk.to((x0 + x1) / 2 + 6, -P.ov + wb / 2, -90, 0, 0.62)
-    sk.to(x1 - 4, P.cap * 0.3, 0, 82, 0.6)
-    st = Stroke(sk, nib, start=("cut", 0, (x0, P.cap)), mod=k.flare(start=True, end=False, amount=0.1, length=P.cap * 0.3))
-    right = k.stem(x1, P.cap, P.cap * 0.2, head="flat", foot=None, w=thin, flare=0.1)
+    sk.to(x1, P.cap * 0.44, 0, 90, 0.6)
+    st = Stroke(sk, nib, start=("cut", 0, (x0, P.cap)), mod=k.both(
+        k.flare(start=True, end=False, amount=0.1, length=P.cap * 0.3), k.taper(end=0.46, length=P.cap * 0.3)))
+    right = k.stem(x1, P.cap, P.cap * 0.36, head="flat", foot=None, w=thin, flare=0.1)
     return Glyph([st, right], 0, w, (1.0, 0.92))
 
 

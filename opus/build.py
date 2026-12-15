@@ -177,10 +177,11 @@ class Face:
                 mk = lift_clear(ink, mk.transform(1, 0, 0, 1, round(x), 0), 34 if cap else 30)
                 mk = mk.transform(1, 0, 0, 1, -round(x), 0)
             elif code == 0x0328:
-                ox = {"A": 0.42 * P.SC, "a": P.S * 0.1, "E": 0.25 * adv, "e": 0.18 * adv, "I": 0.0, "i": 0.0,
-                      "U": 0.12 * adv, "u": P.S * 0.55}.get(base, 0.0)
+                left, right = ink_left(ink, -4, 36), ink_right(ink, -4, 36)
+                stroke = P.SC if cap else P.S
+                attach = left + 0.62 * (right - left) if base == "E" else right - stroke * 0.5
                 mk = self.mark(code, 0)
-                mk = mk.transform(1, 0, 0, 1, ox, 0)
+                mk = mk.transform(1, 0, 0, 1, attach - x, 0)
             elif code == 0x0326 and base == "g":
                 mk = self.mark(0x0326, 0)
                 mk = mk.transform(-1, 0, 0, -1, 0, P.xh + 0.19 * P.xh + 40 + 0)
