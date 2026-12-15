@@ -7,13 +7,12 @@
   <meta name="description" content="Try all 48 Astra and Codex styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download both collections.">
   <title>agenTTF — Astra &amp; Codex</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
-  <link rel="preload" href="fonts/Astra-Regular.woff2?v=98094d99fb906b23" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=579e82f0dfed7213" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=6a4bf7d61d0c3fcc">
-  <link rel="stylesheet" href="screen.css?v=1cbe6f42c5e29640">
+  <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css?v=b7bd8cdab1e0ccdd">
+  <link rel="stylesheet" href="screen.css?v=f79c481dbab63409">
   <script src="eclipse.js?v=dc5e48af6da51a38" defer></script>
-  <script src="controls.js?v=81600a9f26563e1b" defer></script>
-  <script src="matrix.js?v=7a3a9b5396d1cf38" defer></script>
+  <script src="matrix.js?v=f4cf1fa2d5a54693" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -181,8 +180,8 @@
           <label for="sample">Type your own text</label>
           <button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
         </div>
-        <textarea id="sample" rows="3" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
-        <p id="detail">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
+        <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        <p id="detail" role="status">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
         <div class="comparison" hidden>
           <div class="desk-title">
             <h3 id="compare-title">Compare weights</h3>
@@ -196,12 +195,12 @@
       <h2 id="install-title">Downloads</h2>
       <div class="release">
         <h3 class="astra">Astra</h3>
-        <p>Display, Sans and Mono<br>1.100 · 24 TTFs + 24 WOFF2s<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
+        <p>Display, Sans and Mono<br>1.101 · 24 TTFs + 24 WOFF2s<br><a href="Astra-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Astra.zip" download>Download Astra <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
       <div class="release">
         <h3>Codex</h3>
-        <p>Mono, Sans and Serif<br>2.400 · 24 TTFs + 24 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
+        <p>Mono, Sans and Serif<br>2.401 · 24 TTFs + 24 WOFF2s<br><a href="OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Codex-typefaces.zip" download>Download Codex <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
       <p>Both kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
@@ -211,5 +210,6 @@
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
+  <script src="controls.js?v=4a757f81288dd48a" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>
