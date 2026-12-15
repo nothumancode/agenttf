@@ -156,9 +156,10 @@
     document.querySelector(".transit").hidden = false;
     sky.classList.add("ready");
     move();
-    sky.addEventListener("pointerdown", grab);
-    position.addEventListener("pointerdown", grab);
-    position.addEventListener("dragstart", event => event.preventDefault());
+    for (const control of [sky, position]) {
+      control.addEventListener("pointerdown", grab);
+      control.addEventListener("dragstart", event => event.preventDefault());
+    }
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
     window.addEventListener("lostpointercapture", release);

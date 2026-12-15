@@ -83,9 +83,10 @@ The checks use the staged page and a controlled frame clock to compare
 signal pixels and eclipse positions at interruption, at rest and between paints.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
-Drag the eclipse and its slider in both directions, release outside the
-control and re-grab mid-return. Hold an arrow key, then release it. Follow
-each collection’s tester link and switch through all 48 faces with custom text. Check the
-actual font in the textarea's rendered text run, not just the CSS family.
+Drag the eclipse and its slider in both directions. Release over the Try
+Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
+key, then release it. Follow each collection’s tester link and switch
+through all 48 faces with custom text. Check the actual font in the
+textarea's rendered text run, not just the CSS family.
 Download both ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.
