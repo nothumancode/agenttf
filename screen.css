@@ -5,6 +5,8 @@
   --line: #474747;
   --soft: #bfbfbf;
   --astra: "Astra", sans-serif;
+  --astra-sans: "Astra Sans", sans-serif;
+  --astra-mono: "Astra Mono", monospace;
   --sans: "Codex Sans", sans-serif;
   --mono: "Codex Mono", monospace;
   --serif: "Codex Serif", Georgia, serif;
@@ -156,6 +158,16 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .proof-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 3.5vw; }
 .proof-head a { font-size: .9rem; }
 .proof-head h3 { font-size: clamp(1.5rem, 2.2vw, 2.6rem); }
+.observations { border-bottom: none; }
+.observations > * { display: flex; flex-direction: column; }
+.observations h3, .observations h4 { letter-spacing: normal; }
+.observations h4 { font-size: clamp(2.6rem, 5.7vw, 7.5rem); margin-bottom: .5em; }
+.observations p, .observations pre { margin-top: auto; line-height: 1.5; }
+#astra-sans { font-family: var(--astra-sans); }
+#astra-sans p { max-width: 42ch; font-size: 1.125rem; text-wrap: pretty; }
+#astra-mono { font-family: var(--astra-mono); background: #121212; }
+#astra-mono pre { font-family: inherit; font-size: 1rem; overflow-x: auto; }
+#astra-mono pre span { color: var(--soft); }
 #mono { color-scheme: dark; --ground: #111; --ink: #f4f4f4; background: var(--ground); color: var(--ink); }
 #mono pre { font: 400 clamp(16px, 1.55vw, 24px)/1.3 var(--mono); overflow-x: auto; }
 #mono pre > span { color: #bbb; }
@@ -213,6 +225,7 @@ footer .icon { transform: rotate(-90deg); }
   .signal figcaption { width: 100%; }
   .proofs { grid-template-columns: 1fr; }
   .proofs > * { padding-block: 44px 60px; }
+  .observations h4 { font-size: min(12vw, 6rem); }
   #serif p { max-width: 60ch; }
   #mono pre { font-size: clamp(16px, 3.5vw, 22px); }
   #install > p { padding-right: 10%; }
@@ -259,6 +272,7 @@ footer .icon { transform: rotate(-90deg); }
   .caption .try, .caption .direct { height: 2.75rem; }
   .caption .direct { width: 2.75rem; }
   .proof-head h3 { font-size: 1.3rem; }
+  #astra-mono pre { font-size: .94rem; }
   .glyph-choices button, .replay { width: 42px; height: 42px; }
 }
 @media (min-width: 901px) and (min-aspect-ratio: 9/5) {
