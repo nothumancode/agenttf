@@ -27,29 +27,38 @@ jobs:
         run: |
           mise exec -- uv run --frozen python astra/build.py
           mise exec -- uv run --frozen pytest -q astra/test_astra.py
-      - name: Verify both public kits and stage release files
+      - name: Build and verify Opus
+        run: |
+          mise exec -- uv run --frozen python opus/build.py
+          mise exec -- uv run --frozen pytest -q opus/test_opus.py
+      - name: Verify all three public kits and stage release files
         run: |
           mise exec -- python tools/package_public.py
           python3 -m unittest discover -s site
           python3 site/build.py
           cmp dist/astra/Astra.zip build/showcase/Astra.zip
           cmp build/Codex-Fonts-2.401.zip build/showcase/Codex-typefaces.zip
+          cmp dist/opus/Opus.zip build/showcase/Opus.zip
           mkdir build/release
-          cp dist/astra/Astra.zip build/release/
+          cp dist/astra/Astra.zip dist/opus/Opus.zip build/release/
           cp build/Codex-Fonts-2.401.zip build/release/Codex-Fonts.zip
           cd build/release
-          for kit in Astra Codex-Fonts; do
+          for kit in Astra Codex-Fonts Opus; do
             unzip -q "$kit.zip" -d "$RUNNER_TEMP/$kit"
             (cd "$RUNNER_TEMP/$kit" && sha256sum --check SHA256SUMS)
             sha256sum "$kit.zip" | tee "$kit.zip.sha256"
           done
+          cmp Opus.zip.sha256 ../../dist/opus/Opus.zip.sha256
       - name: Rebuild and compare release hashes
         run: |
           mise run public
           mise exec -- uv run --frozen python astra/build.py
+          mise exec -- uv run --frozen python opus/build.py
           mise exec -- python tools/package_public.py
           cmp dist/astra/Astra.zip build/release/Astra.zip
           cmp build/Codex-Fonts-2.401.zip build/release/Codex-Fonts.zip
+          cmp dist/opus/Opus.zip build/release/Opus.zip
+          cmp dist/opus/Opus.zip.sha256 build/release/Opus.zip.sha256
           (cd build/release && sha256sum --check *.zip.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -69,5 +78,15 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: build/release/Astra.zip.sha256
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Opus.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Opus.zip.sha256
           archive: false
           if-no-files-found: error

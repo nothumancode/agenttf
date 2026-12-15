@@ -1,10 +1,11 @@
 # agenTTF
 
-Two collections share a static page and an editable proof. The dark side is
+Three collections share a static page and an editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
-terminal, interface and reading proofs. The tester keeps your text, style and
-any explicit size across both collections. Each family has four weights
+terminal, interface and reading proofs. [Opus](../opus/README.md) follows
+with a silent crescendo. The tester keeps your text, style and
+any explicit size across all seven families. Each family has four weights
 (300, 400, 500 and 700) in upright and italic. **Compare weights** sets
 your text at 16 px (40 px for Astra display), with shorter default samples
 on narrow screens. Choose a row to change weight
@@ -18,14 +19,16 @@ From the repository root with [mise](https://mise.jdx.dev/):
 mise install
 mise run public
 mise exec -- uv run --frozen python astra/build.py
+mise exec -- uv run --frozen python opus/build.py
 python3 site/build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 ```
 
 Open `http://127.0.0.1:8000/`. Edit `site/src/` and rerun `python3 site/build.py`
 to restage. The stage script uses only the Python standard library. To use
-builds from another checkout, pass `--public /path/to/dist/public` and/or
-`--astra /path/to/dist/astra`. Both builds are required.
+builds from another checkout, use `--public /path/to/dist/public`,
+`--astra /path/to/dist/astra` or `--opus /path/to/dist/opus`.
+All three builds are required.
 
 Serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
@@ -43,11 +46,12 @@ normal expiry. Download URLs and file names do not change.
 | --- | --- | --- |
 | `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono × eight styles | `Astra-OFL.txt` |
 | `Codex-typefaces.zip`, identical to `Codex-Fonts.zip` in a matching release | Mono, Sans and Serif × eight styles | `OFL.txt` |
+| `Opus.zip` from `dist/opus/` | Opus × eight styles | `Opus-OFL.txt` |
 
-The stage checks the Astra file list, manifest, all 24 pairs of fonts and
-the license against the ZIP before replacing the previous build. It reads
-the Astra and Codex rosters and checks the common styles before generating
-the shared menu and CSS. Codex uses the standalone archive writer.
+The stage checks the file lists, manifests, all 32 pairs of fonts and
+licenses against the Astra and Opus ZIPs before replacing the previous build.
+Codex uses the standalone archive writer. Every family must supply all
+eight styles in both formats. The tester menu and CSS share the same roster.
 No private fonts are inputs.
 
 ## Loading type
@@ -55,8 +59,8 @@ No private fonts are inputs.
 Two preloads put the Astra wordmark and Codex Sans navigation first.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
-faces first so the opening view gets the bandwidth. This warms all 48
-WOFF2s (about 1.82 MB on a cold visit) without another URL list or 48
+faces first so the opening view gets the bandwidth. This warms all 56
+WOFF2s without another URL list or 56
 simultaneous preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
@@ -68,7 +72,7 @@ On failure the tester reports the unavailable style. Without the CSS
 Font Loading API it uses normal browser font loading. Missing glyphs
 still follow the browser's fallback rules.
 
-## The two instruments
+## The three instruments
 
 The eclipse is drawn from the outer edge of Astra’s capital O, sampled from
 the loaded font. Light falls away from that edge in a seeded scatter. Drag
@@ -90,6 +94,14 @@ in successively smaller regions of each outline. Spare marks share a
 neighbor’s position at zero opacity. Reduced motion skips the entrances,
 smooth scrolling and transitions; switches and direct controls still work.
 
+Opus starts in four weights: Light O, Regular p, Medium u and Bold s.
+Tap the name or activate the button with Enter or Space. Each letter passes
+through the four real cuts as the staff bends, then the original phrase
+returns. Drag across the letters to move the beat in either direction.
+Vertical touch pans remain available. With reduced motion, each activation
+steps to the next static weight instead. The instrument needs only the
+four upright Opus faces.
+
 ## Checks
 
 Run `python3 -m unittest discover -s site` for staging and archive checks.
@@ -101,12 +113,14 @@ The checks use the staged page and a controlled frame clock to compare
 signal pixels and eclipse positions at interruption, at rest and between paints.
 Open `http://127.0.0.1:8001/site/test_tester.html` for delayed font loads,
 edits and rapid switches, including out-of-order completion.
+Open `http://127.0.0.1:8001/site/test_crescendo.html` to check the Opus
+cuts at rest, in motion and on interruption with both motion settings.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
 Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
-through all 48 faces with custom text. Check the actual font in the
+through all 56 faces with custom text. Check the actual font in the
 textarea's rendered text run, not just the CSS family.
-Download both ZIPs, compare them to their build outputs and verify
+Download all three ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

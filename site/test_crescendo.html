@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Opus crescendo check</title>
+<pre id="result">Running crescendo checks…</pre>
+<iframe title="Specimen under test" width="1000" height="800"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function run() {
+    const iframe = document.querySelector("iframe");
+    const loaded = new Promise(resolve => iframe.onload = resolve);
+    iframe.src = "../build/showcase/#opus";
+    await loaded;
+    const view = iframe.contentWindow, doc = iframe.contentDocument;
+    const button = doc.querySelector("#conduct");
+    check(button, "Stage build/showcase/ first");
+    doc.documentElement.style.scrollBehavior = "auto";
+    button.parentNode.scrollIntoView();
+    const deadline = performance.now() + 5000;
+    while (button.hidden) {
+      check(performance.now() < deadline, "Opus did not mount");
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    const letters = [...doc.querySelectorAll("#opus-title > span")];
+    const lines = [...doc.querySelectorAll(".stave path")];
+    check(letters.length === 4 && lines.length === 5, "Missing letters or staff lines");
+    const readings = () => letters.map(letter => {
+      const layers = [...letter.children];
+      const inks = layers.map(layer => Number(layer.style.opacity));
+      check(Math.abs(inks.reduce((x, y) => x + y) - 1) < .001, "Letter lost ink");
+      return inks.findIndex(value => value === 1);
+    }).join();
+    const pose = () => letters.map(letter => letter.outerHTML).join() + lines.map(line => line.getAttribute("d")).join();
+    check(readings() === "0,1,2,3", "Wrong opening weights");
+    for (const letter of letters) {
+      check([...letter.children].map(layer => view.getComputedStyle(layer).fontWeight).join() === "300,400,500,700",
+        "Missing one of the four cuts");
+    }
+    const rest = pose();
+    let now = 0, id = 0;
+    const frames = new Map();
+    view.performance.now = () => now;
+    view.requestAnimationFrame = callback => {
+      check(!frames.size, "Overlapping crescendos");
+      frames.set(++id, callback);
+      return id;
+    };
+    view.cancelAnimationFrame = token => frames.delete(token);
+    function step(ms) {
+      now += ms;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(now);
+    }
+    if (view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (let index = 0; index < 4; index++) {
+        button.click();
+        check(readings() === Array(4).fill(index).join() && !frames.size, "Expected an immediate static cut");
+      }
+      button.click();
+    } else {
+      button.click();
+      step(350);
+      check(readings().startsWith("3,") && pose() !== rest, "First beat did not reach Bold");
+      step(310);
+      const moving = pose();
+      button.click();
+      button.click();
+      step(0);
+      check(pose() === moving, "Interruption jumped");
+      step(600);
+      check(pose() !== moving && pose() !== rest, "Second gesture did not take over");
+      step(2000);
+    }
+    check(pose() === rest && !frames.size, "Did not return to the original setting");
+  }
+
+  const result = document.querySelector("#result");
+  run().then(() => result.textContent = "PASS — Four Opus weights, crescendo and resolution")
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

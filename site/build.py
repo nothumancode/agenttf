@@ -35,28 +35,31 @@ def version_assets(stage: Path, text: str) -> str:
     return re.sub(r'"([\w./-]+\.(?:css|js|svg|woff2))(?=["#])', version, text)
 
 
-def stage_astra(astra: Path, stage: Path) -> None:
+def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *, manifest=False) -> None:
+    kit = folder / f"{name}.zip"
     files = {"OFL.txt": b""}
-    for family in ASTRA:
-        for style, _, _ in ASTRA_STYLES:
+    if manifest:
+        files["manifest.json"] = b""
+    for family in families:
+        for style in STYLES:
             files[f"{stem(family, style)}.woff2"] = b"wOF2"
             files[f"{stem(family, style)}.ttf"] = b"\x00\x01\x00\x00"
-    with ZipFile(astra / "Astra.zip") as archive:
+    with ZipFile(kit) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names) or set(names) != {*files, "README.md", "SHA256SUMS"}:
-            raise ValueError(f"Unexpected contents in {astra / 'Astra.zip'}")
-        for name, magic in files.items():
-            data = (astra / name).read_bytes()
-            if not data or not data.startswith(magic) or data != archive.read(name):
-                raise ValueError(f"Invalid or mismatched Astra file: {name}")
-        expected = [f"{sha256(archive.read(name)).hexdigest()}  {name}" for name in (*files, "README.md")]
+            raise ValueError(f"Unexpected contents in {kit}")
+        for file, magic in files.items():
+            data = (folder / file).read_bytes()
+            if not data or not data.startswith(magic) or data != archive.read(file):
+                raise ValueError(f"Invalid or mismatched {name} file: {file}")
+        expected = [f"{sha256(archive.read(file)).hexdigest()}  {file}" for file in (*files, "README.md")]
         if sorted(archive.read("SHA256SUMS").decode().splitlines()) != sorted(expected):
-            raise ValueError("Invalid Astra checksum manifest")
-    shutil.copyfile(astra / "Astra.zip", stage / "Astra.zip")
-    shutil.copyfile(astra / "OFL.txt", stage / "Astra-OFL.txt")
+            raise ValueError(f"Invalid {name} checksum manifest")
+    shutil.copyfile(kit, stage / kit.name)
+    shutil.copyfile(folder / "OFL.txt", stage / f"{name}-OFL.txt")
 
 
-def build(public: Path, astra: Path, output: Path) -> None:
+def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
     if {style: (weight, "italic" if italic else "normal") for style, weight, italic in ASTRA_STYLES} != STYLES:
         raise ValueError("The type tester requires identical Astra and Codex styles")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -68,10 +71,11 @@ def build(public: Path, astra: Path, output: Path) -> None:
         (stage / "OFL.txt").write_bytes(notice)
         shutil.copyfile(ROOT / "LICENSE-CODE.txt", stage / "LICENSE-CODE.txt")
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
-        stage_astra(astra, stage)
+        stage_kit(astra, stage, "Astra", ASTRA)
+        stage_kit(opus, stage, "Opus", ("Opus",), manifest=True)
         rules = []
-        for family in (*ASTRA, *CODEX):
-            folder = astra if family in ASTRA else public / "web"
+        families = {**dict.fromkeys(ASTRA, astra), **dict.fromkeys(CODEX, public / "web"), "Opus": opus}
+        for family, folder in families.items():
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
                 shutil.copyfile(folder / filename, stage / "fonts" / filename)
@@ -102,9 +106,11 @@ if __name__ == "__main__":
                         help="dist/public from a canonical public build (default: this checkout)")
     parser.add_argument("--astra", type=Path, default=ROOT / "dist/astra",
                         help="dist/astra from the Astra build (default: this checkout)")
+    parser.add_argument("--opus", type=Path, default=ROOT / "dist/opus",
+                        help="dist/opus from the Opus build (default: this checkout)")
     args = parser.parse_args()
     try:
-        build(args.public, args.astra, ROOT / "build/showcase")
+        build(args.public, args.astra, args.opus, ROOT / "build/showcase")
     except FileNotFoundError as error:
-        parser.exit(1, f"Missing {error.filename}. Run 'mise run public' and 'uv run --frozen python astra/build.py' first.\n")
+        parser.exit(1, f"Missing {error.filename}. Build Codex, Astra and Opus first (see site/README.md).\n")
     print("Staged build/showcase/ — serve this directory, not the repository or dist/.")
