@@ -27,7 +27,7 @@ jobs:
         run: |
           mise exec -- uv run --frozen python astra/build.py
           mise exec -- uv run --frozen pytest -q astra/test_astra.py
-      - name: Build and verify Opus
+      - name: Build and verify Opus, Opus Mono, Opus Sans and Opus Serif
         run: |
           mise exec -- uv run --frozen python opus/build.py
           mise exec -- uv run --frozen pytest -q opus/test_opus.py

@@ -11,6 +11,9 @@
   --mono: "Codex Mono", monospace;
   --serif: "Codex Serif", Georgia, serif;
   --opus: "Opus", serif;
+  --opus-mono: "Opus Mono", monospace;
+  --opus-sans: "Opus Sans", sans-serif;
+  --opus-serif: "Opus Serif", serif;
   --gutter: 4.2vw;
   --header: clamp(76px, 6.8vw, 112px);
   font-family: var(--sans);
@@ -182,15 +185,15 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 #serif p { max-width: 57ch; font: 400 19px/1.56 var(--serif); }
 #serif p + p { margin-top: .75em; }
 
+#opus, .quartet { --ground: #dedede; }
 #opus {
-  --ground: #dedede;
   display: flex;
   flex-direction: column;
   min-height: min(100svh, 96vw);
   content-visibility: auto;
   contain-intrinsic-block-size: auto max(60vw, min(100svh, 96vw));
 }
-#codex:has(~ :target) .proofs, #opus:has(~ :target) { content-visibility: visible; }
+#codex:has(~ :target) .proofs, #opus:has(~ :target), .quartet:has(~ :target) { content-visibility: visible; }
 .score {
   display: grid;
   grid-template-rows: 1fr 84px;
@@ -245,6 +248,33 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .coda p { font-size: clamp(1.125rem, 1.45vw, 1.375rem); line-height: 1.45; max-width: 38ch; text-wrap: pretty; }
 .coda .actions { font-family: var(--sans); }
 .release h3.opus { font-family: var(--opus); letter-spacing: normal; }
+
+.quartet {
+  display: grid;
+  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  gap: clamp(52px, 5vw, 96px) 9vw;
+  padding: clamp(56px, 6vw, 112px) var(--gutter) clamp(72px, 8vw, 152px);
+  font-kerning: normal;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto max(660px, 54vw);
+}
+.quartet h3, .quartet h4 { letter-spacing: normal; }
+.quartet .proof-head { margin-bottom: clamp(24px, 2.4vw, 52px); }
+.quartet .proof-head a { font-family: var(--sans); }
+#opus-mono { font-family: var(--opus-mono); }
+#opus-mono pre { font: clamp(1rem, 1.85vw, 2rem)/1.55 var(--opus-mono); overflow-x: auto; }
+#opus-mono pre span, #opus-sans p, #opus-sans dt { color: var(--soft); }
+#opus-sans { font-family: var(--opus-sans); }
+#opus-sans h4 { display: flex; justify-content: space-between; gap: 1rem; font-size: clamp(1.4rem, 2vw, 2.25rem); line-height: 1.26; font-weight: 500; }
+#opus-sans p { margin-top: .4em; font-size: 1.125rem; line-height: 1.4; }
+#opus-sans dl { display: flex; justify-content: space-between; gap: .75rem; margin: 2rem 0 0; line-height: 1.4; }
+#opus-sans dt { font-size: .94rem; }
+#opus-sans dd { font-weight: 700; font-size: 1.2rem; margin: .2em 0 0; }
+#opus-serif { grid-area: 1/2/3; font-family: var(--opus-serif); }
+#opus-serif h4 { font-size: min(8vw, 10rem); line-height: 1.05; margin-bottom: .45em; }
+#opus-serif h4 em { font-weight: 300; }
+#opus-serif p { max-width: 43ch; font-size: clamp(1.25rem, 1.8vw, 2rem); line-height: 1.45; text-wrap: pretty; }
+#opus-serif p + p { margin-top: .7em; }
 
 #tester, #install { padding-block: clamp(64px, 6.5vw, 138px); }
 #tester h2, #install h2 { font-size: clamp(3.1rem, 6.25vw, 7.5rem); }
@@ -326,6 +356,11 @@ footer .icon { transform: rotate(-90deg); }
   .coda { grid-template-columns: 1fr auto; gap: .75rem 2rem; }
   .coda h3 { font-size: 3rem; }
   .coda .actions { grid-column: 2; grid-row: 1/3; }
+  .quartet { grid-template-columns: 100%; contain-intrinsic-block-size: auto 1150px; }
+  .quartet > * { width: min(100%, 36rem); margin-inline: auto; }
+  #opus-mono pre { font-size: clamp(.94rem, 4.6vw, 1.75rem); }
+  #opus-serif { grid-area: auto; }
+  #opus-serif h4 { font-size: min(15vw, 6rem); }
   #install > p { padding-right: 10%; }
 }
 @media (max-width: 730px) {

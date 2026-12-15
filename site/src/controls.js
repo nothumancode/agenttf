@@ -52,6 +52,24 @@
       detail: "Follow the tilt inside the O to the cut on the p, then look for the turn at the foot of the u.",
       size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
     },
+    "opus-mono": {
+      text: "4/4  1  &  2  &  3  &  4  &\n01   E5 C5 A4 E4 E4 A4 C5 E5",
+      comparison: "01  E5 C5 A4 E4",
+      detail: "A tilted dot marks the zero. Change the weight or slant and the notes stay under the count.",
+      size: 16,
+    },
+    "opus-sans": {
+      text: "Open rehearsal · 19:30\nBalcony, row M · Seats 12–13",
+      comparison: "Seats 12–13",
+      detail: "Look for the flat head and small turn at the foot of the l in Balcony.",
+      size: 18,
+    },
+    "opus-serif": {
+      text: "The girl in row M turns her head.\nOn the way back, she knows where to look.",
+      comparison: "The girl in row M",
+      detail: "Switch between upright and italic to see the two storeys of the g in girl become one.",
+      size: 24,
+    },
   };
   let edited = false;
   let resized = false;
