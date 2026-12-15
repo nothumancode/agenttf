@@ -49,6 +49,9 @@
   };
   let edited = false;
   let resized = false;
+  let selection = 0;
+  let displayed = "";
+  const faces = window.FontFace?.prototype.load ? Array.from(document.fonts || []) : [];
 
   const options = Array.from(style.options);
   const rows = options.filter(option => option.dataset.slant === "normal").map(option => {
@@ -60,20 +63,26 @@
     const preview = document.createElement("span");
     preview.className = "preview";
     preview.setAttribute("aria-hidden", "true");
-    preview.style.fontWeight = option.dataset.weight;
     button.append(label, preview);
     button.addEventListener("click", () => {
-      style.value = sample.style.fontStyle === "italic" ? italic.value : option.value;
+      style.value = style.selectedOptions[0].dataset.slant === "italic" ? italic.value : option.value;
       setFace();
     });
     weights.append(button);
     return { button, preview, option, italic };
   });
 
-  function compareText() {
+  function comparisonText() {
     const proof = proofs[family.value];
-    const text = !edited && compact.matches ? proof.comparison : sample.value.trim().slice(0, 160) || proof.comparison;
-    for (const row of rows) row.preview.textContent = text;
+    if (!edited) return compact.matches ? proof.comparison : proof.text;
+    return sample.value.trim().slice(0, 160) || proof.comparison;
+  }
+
+  function updatePreviews() {
+    const text = comparisonText();
+    for (const { preview } of rows) {
+      if (preview.style.fontFamily) preview.textContent = text;
+    }
   }
 
   function setSize() {
@@ -83,25 +92,60 @@
   }
 
   function setFace() {
-    const proof = proofs[family.value];
-    if (!resized) {
-      size.value = proof.size;
-      setSize();
+    const request = ++selection;
+    const key = family.value;
+    const proof = proofs[key];
+    const name = family.selectedOptions[0].textContent;
+    const selected = style.selectedOptions[0];
+    const label = name + " " + selected.textContent;
+    const isItalic = selected.dataset.slant === "italic";
+    const px = key === "astra" ? 40 : 16;
+
+    async function show(element, option) {
+      const { weight, slant } = option.dataset;
+      const face = faces.find(f => f.family === name && f.weight === weight && f.style === slant);
+      if (faces.length && face?.status !== "loaded") {
+        if (element === sample) detail.textContent = "Loading " + label + "…";
+        else compareSize.textContent = "Loading…";
+        const loaded = face && await face.load().catch(() => null);
+        if (request !== selection) return;
+        if (!loaded) {
+          if (element === sample) {
+            sample.removeAttribute("aria-busy");
+            detail.textContent = label + " is unavailable. Showing " + (displayed || "browser text") + ".";
+          } else {
+            element.removeAttribute("style");
+            element.textContent = "Unavailable";
+          }
+          return;
+        }
+      }
+      element.style.fontFamily = "var(--" + key + ")";
+      element.style.fontWeight = weight;
+      element.style.fontStyle = slant;
+      if (element === sample) {
+        if (!resized) {
+          size.value = proof.size;
+          setSize();
+        }
+        if (!edited) sample.value = proof.text;
+        displayed = label;
+        detail.textContent = proof.detail;
+        sample.removeAttribute("aria-busy");
+      } else {
+        element.style.fontSize = px + "px";
+        element.textContent = comparisonText();
+      }
     }
-    if (!edited) sample.value = proof.text;
-    detail.textContent = proof.detail;
-    sample.style.fontFamily = "var(--" + family.value + ")";
-    sample.style.fontWeight = style.selectedOptions[0].dataset.weight;
-    sample.style.fontStyle = style.selectedOptions[0].dataset.slant;
-    const px = family.value === "astra" ? 40 : 16;
-    compareSize.textContent = (sample.style.fontStyle === "italic" ? "Italic" : "Upright") + " · " + px + " px";
-    weights.style.setProperty("--face", sample.style.fontFamily);
-    weights.style.setProperty("--slant", sample.style.fontStyle);
-    weights.style.setProperty("--proof-size", px + "px");
-    for (const { button, option, italic } of rows) {
+
+    show(sample, selected);
+    const previews = rows.map(({ button, preview, option, italic }) => {
       button.setAttribute("aria-pressed", option.selected || italic.selected);
-    }
-    compareText();
+      return show(preview, isItalic ? italic : option);
+    });
+    Promise.all(previews).then(() => {
+      if (request === selection) compareSize.textContent = (isItalic ? "Italic" : "Upright") + " · " + px + " px";
+    });
   }
 
   for (const link of document.querySelectorAll("[data-family]")) {
@@ -118,17 +162,31 @@
   });
   sample.addEventListener("input", () => {
     edited = true;
-    compareText();
+    updatePreviews();
   });
   reset.addEventListener("click", () => {
     sample.value = proofs[family.value].text;
     edited = false;
-    compareText();
+    updatePreviews();
     sample.focus();
   });
+  size.value = proofs[family.value].size;
+  setSize();
   setFace();
   document.querySelector(".settings").hidden = false;
   document.querySelector(".comparison").hidden = false;
-  compact.addEventListener("change", compareText);
+  compact.addEventListener("change", updatePreviews);
   reset.hidden = false;
+
+  const queue = [
+    ...faces.filter(face => face.status === "loading"),
+    ...faces.filter(face => face.status === "unloaded"),
+  ].values();
+  async function warm() {
+    for (const face of queue) {
+      const ready = face.status === "unloaded" ? face.load() : face.loaded;
+      await ready.catch(() => {});
+    }
+  }
+  for (let i = 0; i < 6; i++) warm();
 })();

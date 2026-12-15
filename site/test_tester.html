@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tester font loading check</title>
+<pre id="result">Running tester checks…</pre>
+<iframe title="Specimen under test" width="1000" height="1000"></iframe>
+<script type="module">
+  function holdItalics() {
+    const load = FontFace.prototype.load;
+    const gates = new Map();
+    window.release = {};
+    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif"]) {
+      gates.set(family, new Promise(resolve => release[family] = resolve));
+    }
+    FontFace.prototype.load = async function () {
+      if (this.style === "italic" && gates.has(this.family)) {
+        await gates.get(this.family);
+      }
+      return load.call(this);
+    };
+  }
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function until(condition, message) {
+    const deadline = performance.now() + 10000;
+    while (!condition()) {
+      check(performance.now() < deadline, message);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }
+
+  async function run() {
+    const base = new URL("../build/showcase/", location.href);
+    const response = await fetch(base);
+    check(response.ok, "Stage build/showcase/ before running this check");
+    const iframe = document.querySelector("iframe");
+    const loaded = new Promise(resolve => iframe.onload = resolve);
+    const html = (await response.text()).replace(/ (src|href)="(?!#)/g, ` $1="${base}`);
+    iframe.srcdoc = html.replace("<head>", "<head><script>(" + holdItalics.toString() + ")()<\/script>");
+    await loaded;
+    const view = iframe.contentWindow, doc = iframe.contentDocument;
+    const sample = doc.querySelector("#sample"), style = doc.querySelector("#style");
+    const previews = Array.from(doc.querySelectorAll(".preview"));
+    const nodes = [sample, ...previews];
+    const change = (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new view.Event("change"));
+    };
+    const choose = family => change(doc.querySelector("#family"), family);
+    const input = (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new view.Event("input"));
+    };
+    const showing = (family, slant) => nodes.every(node => {
+      const css = view.getComputedStyle(node);
+      return css.fontFamily.includes(family) && css.fontStyle === slant && css.visibility === "visible";
+    });
+    check(previews.length === 4 && doc.fonts.size === 48, "Incomplete build");
+    await until(() => nodes.every(node => node.style.fontFamily), "Default proofs did not load");
+    check(showing("Astra", "normal"), "Incorrect opening proofs");
+    input(sample, "Where 00?");
+    input(doc.querySelector("#size"), 55);
+    choose("mono");
+    await until(() => showing("Codex Mono", "normal"), "Uprights waited for unrelated italics");
+    change(style, "Italic");
+    doc.querySelector("#weights button:last-child").click();
+    check(style.value === "BoldItalic", "Weight selection lost the pending slant");
+    check(showing("Codex Mono", "normal"), "A pending style replaced the ready proofs");
+    input(sample, "Still editing");
+    sample.focus();
+    const link = doc.querySelector('[data-family="astra-mono"]');
+    link.addEventListener("click", event => event.preventDefault());
+    link.click();
+    view.release["Astra Mono"]();
+    await until(() => showing("Astra Mono", "italic"), "Try link waited for a stale choice");
+    choose("serif");
+    choose("astra-mono");
+    view.release["Codex Mono"]();
+    view.release["Codex Serif"]();
+    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm all 48 styles");
+    check(showing("Astra Mono", "italic"), "Stale completion overrode a reselected face");
+    check(sample.value === "Still editing" && doc.activeElement === sample && sample.style.fontSize === "55px",
+      "Pending edits, focus or size lost");
+    check(previews.every(node => node.textContent === sample.value), "Comparison lost pending edits");
+    check(nodes.map(node => view.getComputedStyle(node).fontWeight).join() === "700,300,400,500,700",
+      "Weights no longer match the selected style and comparison");
+    return "48 loaded faces, pending edits, weight shortcut, Try link, stale completion and reselection";
+  }
+
+  const result = document.querySelector("#result");
+  run().then(summary => result.textContent = "PASS — " + summary)
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

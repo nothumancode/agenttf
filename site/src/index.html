@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="screen.css">
   <script src="eclipse.js" defer></script>
-  <script src="controls.js" defer></script>
   <script src="matrix.js" defer></script>
 </head>
 <body id="top">
@@ -181,8 +180,8 @@
           <label for="sample">Type your own text</label>
           <button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
         </div>
-        <textarea id="sample" rows="3" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
-        <p id="detail">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
+        <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        <p id="detail" role="status">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
         <div class="comparison" hidden>
           <div class="desk-title">
             <h3 id="compare-title">Compare weights</h3>
@@ -211,5 +210,6 @@
     <a class="brand" href="#top"><img src="mark.svg#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
+  <script src="controls.js" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>
