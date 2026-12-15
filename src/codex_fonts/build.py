@@ -132,7 +132,7 @@ def normalize_names(font: TTFont, family: str, ps_family: str, style: str, *, ne
     legacy_family, legacy_style = family, label
     if STYLES[style][0] in (300, 500):
         weight = label.split()[0]
-        suffix = {"Light": "Lt", "Medium": "Med"}[weight] if nerd_version else weight
+        suffix = weight[:3] if nerd_version else weight
         legacy_family = f"{family} {suffix}"
         legacy_style = "Italic" if "Italic" in style else "Regular"
     full_name = family if style == "Regular" else f"{family} {label}"

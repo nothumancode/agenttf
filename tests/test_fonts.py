@@ -50,9 +50,11 @@ def test_names_versions_and_license_are_collision_safe():
     for kind, (_, _, family_name) in FAMILIES.items():
         for style in STYLES:
             font = TTFont(font_path(kind, style))
-            group = " Lt" if "Light" in style else " Med" if "Medium" in style else ""
+            group = " Lig" if "Light" in style else " Med" if "Medium" in style else ""
             label = style.replace("Italic", " Italic").strip()
             assert english_name(font, 1) == family_name + group
+            assert len(english_name(font, 1)) <= 31
+            assert english_name(font, 4).startswith(english_name(font, 1))
             assert english_name(font, 2) == (("Italic" if "Italic" in style else "Regular") if group else label)
             assert english_name(font, 16) == family_name and english_name(font, 17) == label
             assert english_name(font, 5).startswith("Version 2.400;")

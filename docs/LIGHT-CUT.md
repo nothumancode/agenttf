@@ -61,6 +61,7 @@ at every size from 12 to 16 px with synthesis disabled.
 
 In typographic menus all eight styles share a family. Four-style menus
 pair Light and Light Italic as Regular and Italic under the family name
-plus “Light” (“Lt” in the private build). Only the 400 weight links to
+plus “Light” (“Lig” in the private build, to stay within 31 characters).
+Only the 400 weight links to
 Bold. These are static fonts, not a variable axis. The terminal and
 browser proofs use Linux; other rasterizers and line heights may differ.
