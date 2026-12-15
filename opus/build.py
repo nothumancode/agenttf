@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 
 import pathops
 from fontTools import agl
+from fontTools.misc.roundTools import otRound
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.otlLib.builder import buildStatTable
@@ -163,7 +164,8 @@ class Face:
                 finally:
                     pen.set_affine()
                 left = ink_left(mk, top - 150, top + 40)
-                parts.append(mk.transform(1, 0, 0, 1, round(edge + 34 + P.grow * 0.2 - left), 0))
+                mk = mk.transform(1, 0, 0, 1, round(edge + 34 + P.grow * 0.2 - left), 0)
+                parts.append(lift_clear(ink, mk, 30))
                 continue
             if code == 0x0327 and base in "GKLNgklnr":
                 code = 0x0326
@@ -224,8 +226,66 @@ def to_tt(ink):
     ink = pathops.Path(ink)
     ink.simplify(fix_winding=True, keep_starting_points=False, clockwise=True)
     tt = TTGlyphPen(None)
-    ink.draw(ExtremaPen(Cu2QuPen(tt, max_err=0.4)))
+    ink.draw(ExtremaPen(Cu2QuPen(SkipDegenerate(tt), max_err=0.4)))
     return tt.glyph()
+
+
+class SkipDegenerate:
+    """Round to the unit grid and drop what collapses there: segments of no length and
+    one-unit back-and-forth spikes."""
+
+    def __init__(self, out):
+        self.out = out
+        self.start = None
+        self.segs = []
+
+    def moveTo(self, p):
+        self.start = otRound(p[0]), otRound(p[1])
+        self.segs = []
+
+    def lineTo(self, p):
+        self.segs.append([(otRound(p[0]), otRound(p[1]))])
+
+    def qCurveTo(self, *pts):
+        self.segs.append([(otRound(x), otRound(y)) for x, y in pts])
+
+    def _flush(self):
+        segs, start = self.segs, self.start
+        changed = True
+        while changed and segs:
+            changed = False
+            cur, kept = start, []
+            for pts in segs:
+                if all(q == cur for q in pts):
+                    changed = True
+                    continue
+                if all(q == pts[-1] for q in pts[:-1]):
+                    pts = [pts[-1]]
+                kept.append((cur, pts))
+                cur = pts[-1]
+            segs = [pts for _, pts in kept]
+            for i in range(1, len(kept)):
+                (a, first), (b, second) = kept[i - 1], kept[i]
+                small = max(abs(q[0] - a[0]) + abs(q[1] - a[1]) for q in first + second) <= 3
+                if second[-1] == a and small:
+                    del segs[i - 1:i + 1]
+                    changed = True
+                    break
+        if len(segs) < 2:
+            return
+        self.out.moveTo(start)
+        for pts in segs:
+            if len(pts) == 1:
+                self.out.lineTo(pts[0])
+            else:
+                self.out.qCurveTo(*pts)
+        self.out.closePath()
+
+    def closePath(self):
+        self._flush()
+
+    def endPath(self):
+        self._flush()
 
 
 def drawn_styles():
@@ -303,7 +363,7 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
         version=4, usWeightClass=weight, usWidthClass=5, fsType=0, fsSelection=selection, achVendID="NTHC",
         sTypoAscender=top, sTypoDescender=bottom, sTypoLineGap=0,
         usWinAscent=top, usWinDescent=-bottom, sCapHeight=round(P.cap), sxHeight=round(P.xh),
-        yStrikeoutPosition=round(P.xh * 0.5 + 10), yStrikeoutSize=round(P.H * 1.3),
+        yStrikeoutPosition=round(P.xh * 0.5 + 10), yStrikeoutSize=50,
         ySubscriptXSize=650, ySubscriptYSize=600, ySubscriptYOffset=75,
         ySuperscriptXSize=650, ySuperscriptYSize=600, ySuperscriptYOffset=350,
         usDefaultChar=0, usBreakChar=32, usMaxContext=2,
@@ -313,7 +373,7 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
     pan.bFamilyType, pan.bSerifStyle = 2, 13
     pan.bWeight = {300: 4, 400: 5, 500: 6, 700: 8}[weight]
     pan.bProportion, pan.bLetterForm = 3, (9 if italic_ else 2)
-    fb.setupPost(underlinePosition=-150, underlineThickness=round(P.H * 1.3),
+    fb.setupPost(underlinePosition=-150, underlineThickness=50,
                  italicAngle=-P.slant if italic_ else 0)
     fb.setupMaxp()
     prep = newTable("prep")
