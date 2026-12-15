@@ -27,15 +27,9 @@ OUT = HERE.parent / "dist" / "astra"
 COPYRIGHT = "Copyright 2026 The Astra Project Authors (https://github.com/nothumancode/codex-fonts)"
 NAMES = {
     "copyright": COPYRIGHT,
-    "familyName": "Astra",
-    "styleName": "Regular",
-    "uniqueFontIdentifier": "1.000;NTHC;Astra-Regular",
-    "fullName": "Astra Regular",
-    "psName": "Astra-Regular",
-    "version": "Version 1.000",
+    "version": "Version 1.100",
     "manufacturer": "The Astra Project Authors",
-    "description": "An original orbital display typeface, drawn for agenTTF.",
-    "vendorURL": "https://github.com/nothumancode/codex-fonts",
+    "vendorURL": "https://github.com/nothumancode/agenttf",
     "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
     "licenseInfoURL": "https://openfontlicense.org/",
 }
@@ -209,42 +203,29 @@ def make_font(cut, style, weight, italic):
     builder.setupHorizontalMetrics(metrics)
     caret = {"caretSlopeRise": 1000, "caretSlopeRun": round(slope(cut) * 1000)} if italic else {}
     builder.setupHorizontalHeader(ascent=TOP, descent=BOTTOM, **caret)
-    names = NAMES
-    if cut:
-        family = f"Astra {cut}"
-        postscript = f"Astra{cut}-Regular"
-        use = "fixed-cell terminal" if mono else "proportional text"
-        names = {
-            **NAMES, "familyName": family, "fullName": f"{family} Regular", "psName": postscript,
-            "uniqueFontIdentifier": f"1.000;NTHC;{postscript}",
-            "description": f"An original orbital {use} typeface, drawn for agenTTF.",
-        }
-    original = style == "Regular" and cut != "Sans"
+    family = f"Astra {cut}".strip()
+    postscript = f"Astra{cut}-{style}"
+    use = {"": "display", "Sans": "proportional text", "Mono": "fixed-cell terminal"}[cut]
+    typographic = style.replace("Italic", " Italic").strip()
+    legacy = f"{family} {style.removesuffix('Italic')}" if weight in (300, 500) else family
     bold = weight == 700
-    if not original:
-        family = names["familyName"]
-        postscript = f"Astra{cut}-{style}"
-        typographic = style.replace("Italic", " Italic").strip()
-        legacy = f"{family} {style.removesuffix('Italic')}" if weight in (300, 500) else family
-        names = {
-            **names, "familyName": legacy, "styleName": typographic if bold else "Italic" if italic else "Regular",
-            "typographicFamily": family, "typographicSubfamily": typographic,
-            "fullName": f"{family} {typographic}", "psName": postscript,
-            "uniqueFontIdentifier": f"1.100;NTHC;{postscript}", "version": "Version 1.100",
-            "vendorURL": "https://github.com/nothumancode/agenttf",
-        }
-        builder.updateHead(fontRevision=1.100, macStyle=int(bold) | (int(italic) << 1))
-    builder.setupNameTable(names, mac=False)
-    if not original:
-        weight_axis = {"name": style.removesuffix("Italic") or "Regular", "value": weight}
-        if weight == 400:
-            weight_axis.update(flags=2, linkedValue=700)
-        slant_axis = ({"name": "Italic", "value": 1} if italic else
-                      {"name": "Roman", "value": 0, "flags": 2, "linkedValue": 1})
-        buildStatTable(builder.font, [
-            {"tag": "wght", "name": "Weight", "values": [weight_axis]},
-            {"tag": "ital", "name": "Italic", "values": [slant_axis]},
-        ], macNames=False)
+    builder.updateHead(fontRevision=1.100, macStyle=int(bold) | (int(italic) << 1))
+    builder.setupNameTable({
+        **NAMES, "familyName": legacy, "styleName": typographic if bold else "Italic" if italic else "Regular",
+        "typographicFamily": family, "typographicSubfamily": typographic,
+        "fullName": f"{family} {typographic}", "psName": postscript,
+        "uniqueFontIdentifier": f"1.100;NTHC;{postscript}",
+        "description": f"An original orbital {use} typeface, drawn for agenTTF.",
+    }, mac=False)
+    weight_axis = {"name": style.removesuffix("Italic") or "Regular", "value": weight}
+    if weight == 400:
+        weight_axis.update(flags=2, linkedValue=700)
+    slant_axis = ({"name": "Italic", "value": 1} if italic else
+                  {"name": "Roman", "value": 0, "flags": 2, "linkedValue": 1})
+    buildStatTable(builder.font, [
+        {"tag": "wght", "name": "Weight", "values": [weight_axis]},
+        {"tag": "ital", "name": "Italic", "values": [slant_axis]},
+    ], macNames=False)
     selection = 0x80 | (0x20 if bold else 0) | int(italic)
     if not (bold or italic):
         selection |= 0x40

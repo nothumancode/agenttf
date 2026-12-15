@@ -66,10 +66,23 @@ def test_install_kit_is_self_contained_and_reproducible(tmp_path):
 
 
 def test_first_specimen_fonts_are_unchanged():
-    assert sha256(TTF.read_bytes()).hexdigest() == "6631a7e85cad2f00b645a3a77bb1d6bc311b32b09b1c1c5d537ad53b6ef00639"
-    assert sha256(WEB.read_bytes()).hexdigest() == "48632c69ff7074c778501ec03c2857fac38cb950073bb8b437e5b25ca7a377bf"
-    assert sha256(MONO.read_bytes()).hexdigest() == "c1e677e04758690f7f28d7604efe3c281fbcad99185d1d85d25464bc7d18a2c6"
-    assert sha256(MONO.with_suffix(".woff2").read_bytes()).hexdigest() == "6a6c6b0dc3cea121ce170d3e833220619ab2db5bc6039eae5dd256458fa4efb4"
+    """Pin v2.3.0 tables except naming, STAT, head revision and checksum, plus the new containers."""
+    for path, expected in (
+        (TTF, "0f1adca46d4924d8d54a4596f8aae78a1090b64b80c4e01ab19896023942dd5d"),
+        (MONO, "53ebf756a641702d8a61aaab524fbf093412e42c61d2c132834219b468277f3e"),
+    ):
+        digest = sha256()
+        with TTFont(path) as font:
+            for tag in sorted(set(font.reader.keys()) - {"name", "STAT"}):
+                data = font.getTableData(tag)
+                if tag == "head":
+                    data = data[:4] + data[12:]
+                digest.update(tag.encode() + data)
+        assert digest.hexdigest() == expected
+    assert sha256(TTF.read_bytes()).hexdigest() == "dc9913eb2a33ed634cfb4f4cb11e59e79c911e6215b104058306fa975e796f31"
+    assert sha256(WEB.read_bytes()).hexdigest() == "98094d99fb906b23d10b85473fe7fa79040a8f0aaa28c616c3ccbe68e20cb4ae"
+    assert sha256(MONO.read_bytes()).hexdigest() == "8555889eed65658fb8356ac93804a3408cf05645cefb8b1a73cd0072854d5997"
+    assert sha256(MONO.with_suffix(".woff2").read_bytes()).hexdigest() == "a92778a911dd512614c5c17cb8f36bac73218d04aca49908a708f7890c27d0ca"
 
 
 @pytest.mark.parametrize("file", FONTS)
@@ -77,8 +90,6 @@ def test_integrity_and_names(file, tmp_path):
     family = {"Astra": "Astra", "AstraSans": "Astra Sans", "AstraMono": "Astra Mono"}[file.stem.split("-")[0]]
     mono = family == "Astra Mono"
     style, weight, italic = next(row for row in STYLES if row[0] == file.stem.split("-")[1])
-    original = file.with_suffix(".ttf") in (TTF, MONO)
-    version = "1.000" if original else "1.100"
     legacy = family + {300: " Light", 500: " Medium"}.get(weight, "")
     subfamily = style.replace("Italic", " Italic").strip()
     link = {(False, False): "Regular", (True, False): "Bold", (False, True): "Italic",
@@ -89,10 +100,9 @@ def test_integrity_and_names(file, tmp_path):
         name = font["name"].getDebugName
         assert name(0) == (OUT / "OFL.txt").read_text().splitlines()[0]
         assert (name(1), name(2), name(4), name(6)) == (legacy, link, f"{family} {subfamily}", file.stem)
-        assert name(3) == f"{version};NTHC;{file.stem}"
-        assert name(5) == f"Version {version}" and round(font["head"].fontRevision, 3) == float(version)
-        if not original:
-            assert (name(16), name(17)) == (family, subfamily)
+        assert name(3) == f"1.100;NTHC;{file.stem}"
+        assert name(5) == "Version 1.100" and round(font["head"].fontRevision, 3) == 1.100
+        assert (name(16), name(17)) == (family, subfamily)
         assert font["head"].macStyle == (weight == 700) + 2 * italic
         assert "SIL Open Font License" in name(13)
         os2 = font["OS/2"]
@@ -124,16 +134,15 @@ def test_webfont_preserves_desktop_outlines_metrics_and_layout(ttf):
             if tag != "head":
                 assert web.getTableData(tag) == desktop.getTableData(tag), tag
         assert web["head"].unitsPerEm == desktop["head"].unitsPerEm == 1000
-        if ttf not in (TTF, MONO):
-            stat = desktop["STAT"].table
-            assert [a.AxisTag for a in stat.DesignAxisRecord.Axis] == ["wght", "ital"]
-            weight, italic = stat.AxisValueArray.AxisValue
-            assert weight.Value == desktop["OS/2"].usWeightClass
-            assert italic.Value == int(desktop["post"].italicAngle < 0)
-            if not italic.Value:
-                assert italic.Flags == 2 and italic.LinkedValue == 1
-            if weight.Value == 400:
-                assert weight.Flags == 2 and weight.LinkedValue == 700
+        stat = desktop["STAT"].table
+        assert [a.AxisTag for a in stat.DesignAxisRecord.Axis] == ["wght", "ital"]
+        weight, italic = stat.AxisValueArray.AxisValue
+        assert weight.Value == desktop["OS/2"].usWeightClass
+        assert italic.Value == int(desktop["post"].italicAngle < 0)
+        if not italic.Value:
+            assert italic.Flags == 2 and italic.LinkedValue == 1
+        if weight.Value == 400:
+            assert weight.Flags == 2 and weight.LinkedValue == 700
 
 
 @pytest.mark.parametrize("ttf", DESKTOP)
