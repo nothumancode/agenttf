@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Astra eclipse motion check</title>
+<pre id="result">Running eclipse checks…</pre>
+<iframe title="Specimen under test" width="1000" height="800"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function run() {
+    const iframe = document.querySelector("iframe");
+    const loaded = new Promise(resolve => iframe.onload = resolve);
+    iframe.src = "../build/showcase/";
+    await loaded;
+    const view = iframe.contentWindow, doc = iframe.contentDocument;
+    await doc.fonts.ready;
+    const sky = doc.querySelector(".sky.ready"), slider = doc.querySelector("#position");
+    check(sky && slider, "Stage build/showcase/ and check that Astra mounted");
+    const rest = sky.style.cssText;
+    let now = 0, id = 0;
+    const frames = new Map();
+    view.performance.now = () => now;
+    view.requestAnimationFrame = callback => {
+      check(!frames.size, "Two glides were scheduled");
+      frames.set(++id, callback);
+      return id;
+    };
+    view.cancelAnimationFrame = token => frames.delete(token);
+    function step(ms) {
+      now += ms;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(now);
+    }
+    const pointer = type => slider.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7 }));
+    const key = type => slider.dispatchEvent(new KeyboardEvent(type, { key: "ArrowLeft" }));
+    function input(value) {
+      slider.value = value;
+      slider.dispatchEvent(new Event("input"));
+    }
+    function centered() {
+      check(slider.valueAsNumber === 0 && slider.getAttribute("aria-valuetext") === "Center", "Thumb did not center");
+      check(sky.style.cssText === rest && !frames.size, "The eclipse did not settle at the original pose");
+    }
+
+    pointer("pointerdown");
+    input(90);
+    step(1000);
+    check(slider.valueAsNumber === 90 && !frames.size, "Moved while held");
+    pointer("pointerup");
+    pointer("lostpointercapture");
+    if (view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      centered();
+      input(90);
+      centered();
+    } else {
+      check(slider.valueAsNumber === 90, "Jumped on release");
+      step(180);
+      const pose = slider.valueAsNumber;
+      check(pose > 0 && pose < 90 && parseFloat(sky.style.getPropertyValue("--offset")) === pose * .42,
+        "Slider and eclipse should be moving together");
+      pointer("pointerdown");
+      step(1000);
+      check(slider.valueAsNumber === pose && !frames.size, "Re-grab failed to take over the last paint");
+      input(-24);
+      pointer("pointercancel");
+      step(120);
+      check(slider.valueAsNumber < 0 && slider.valueAsNumber > -24, "Cancelled gesture did not glide home");
+      step(680);
+      centered();
+    }
+    await new Promise(resolve => setTimeout(resolve));
+    input(24);
+    slider.dispatchEvent(new Event("change"));
+    step(1000);
+    check(slider.valueAsNumber === 24 && !frames.size, "Unpaired input should stay adjustable until blur");
+    slider.dispatchEvent(new Event("blur"));
+    step(800);
+    centered();
+    key("keydown");
+    input(-2);
+    key("keydown");
+    input(-4);
+    step(1000);
+    check(slider.valueAsNumber === -4 && !frames.size, "Key repeat started a return");
+    key("keyup");
+    step(800);
+    centered();
+  }
+
+  const result = document.querySelector("#result");
+  run().then(() => result.textContent = "PASS — Eclipse release, interruption and keyboard checks")
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

@@ -55,8 +55,11 @@ uses the standalone archive writer. No private fonts are inputs.
 The eclipse is drawn from the outer edge of Astra’s capital O, sampled from
 the loaded font. Light falls away from that edge in a seeded scatter. Drag
 the word or move the keyboard-accessible slider to uncover the hatched
-letter itself. The two orbiting lights are Astra’s asterisks. The light
-field is painted once; dragging moves the layers rather than resampling.
+letter itself. Let go of the artwork, slider or arrow key and the O glides
+back to center. Grab either control to interrupt the return. With reduced
+motion the O centers immediately. The two orbiting lights are Astra’s
+asterisks. The light field is painted once; dragging moves the layers
+rather than resampling.
 The paired observation log below it sets prose in Astra Sans and shell
 output in Astra Mono. Compare the closed O in the Light Astra Sans heading
 and body text with the split O and lens-marked zero in the terminal sample.
@@ -74,13 +77,15 @@ smooth scrolling and transitions; switches and direct controls still work.
 Run `python3 -m unittest discover -s site` for staging and archive checks.
 After building, serve the repository **locally only** with
 `python3 -m http.server 8001 --bind 127.0.0.1`. Open
-`http://127.0.0.1:8001/site/test_signal.html` with and without reduced motion.
-The check uses the staged page and a controlled frame clock to compare
-canvas pixels at the moment of interruption, at rest and between paints.
+`http://127.0.0.1:8001/site/test_signal.html` and
+`http://127.0.0.1:8001/site/test_eclipse.html` with and without reduced motion.
+The checks use the staged page and a controlled frame clock to compare
+signal pixels and eclipse positions at interruption, at rest and between paints.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
-Drag the eclipse and use the slider’s arrow keys. Follow each collection’s
-tester link and switch through all 48 faces with custom text. Check the
+Drag the eclipse and its slider in both directions, release outside the
+control and re-grab mid-return. Hold an arrow key, then release it. Follow
+each collection’s tester link and switch through all 48 faces with custom text. Check the
 actual font in the textarea's rendered text run, not just the CSS family.
 Download both ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.
