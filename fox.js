@@ -270,6 +270,7 @@
     window.addEventListener("blur", reset);
     document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
     motion.addEventListener("change", reset);
+    sheet.closest(".collection").addEventListener("retire", reset);
   }
 
   if (!ctx || !document.fonts || !window.IntersectionObserver || !window.ResizeObserver) return;

@@ -151,7 +151,7 @@
     if (!loaded.length) return;
     context.font = font;
     const width = context.measureText("ASTRA").width;
-    sky.querySelector(".display").style.fontSize = 89 * 500 / width + "cqw";
+    sky.querySelector(".display").style.fontSize = `min(${89 * 500 / width}cqw, 110cqh)`;
     illuminate();
     document.querySelector(".transit").hidden = false;
     sky.classList.add("ready");
@@ -192,6 +192,11 @@
       returnToCenter();
     });
     window.addEventListener("blur", interrupt);
+    sky.closest(".collection").addEventListener("retire", () => {
+      press = null;
+      keys.clear();
+      settle();
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) interrupt();
     });
@@ -200,7 +205,9 @@
     });
   }
 
-  const start = () => mount().catch(() => { document.querySelector(".transit").hidden = true; });
+  sky.setAttribute("aria-busy", "true");
+  const start = () => mount().catch(() => { document.querySelector(".transit").hidden = true; })
+    .finally(() => sky.removeAttribute("aria-busy"));
   if (document.fonts.size) start();
   else window.addEventListener("load", start, { once: true });
 })();

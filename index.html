@@ -10,19 +10,25 @@
   <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
   <script>
-    const priority = {"#opus": ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"], "#tester": ["fonts/Astra-Light.woff2?v=43adb8455c37efd9", "fonts/Astra-Medium.woff2?v=ecc07e04c250fbc2", "fonts/Astra-Bold.woff2?v=1f52d139ba5d202f"], "#fable": ["fonts/Fable-Bold.woff2?v=473a9ad76f53ca40"]};
+    const priority = {"#codex": ["fonts/CodexMono-Bold.woff2?v=927db2ae703a3db4"], "#opus": ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"], "#tester": ["fonts/Astra-Light.woff2?v=43adb8455c37efd9", "fonts/Astra-Medium.woff2?v=ecc07e04c250fbc2", "fonts/Astra-Bold.woff2?v=1f52d139ba5d202f"], "#fable": ["fonts/Fable-Bold.woff2?v=473a9ad76f53ca40"]};
     for (const href of priority[location.hash] || []) {
       const link = document.createElement("link");
       Object.assign(link, { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
       document.head.append(link);
     }
+    const opening = location.hash;
+    document.documentElement.dataset.collection =
+      /^#(codex|mono|serif|specimens)(-|$)/.test(opening) ? "codex" :
+      /^#(opus|quartet|conduct|score)(-|$)/.test(opening) ? "opus" :
+      /^#(fable|find-fox|fox)(-|$)/.test(opening) ? "fable" : "astra";
   </script>
-  <link rel="stylesheet" href="fonts.css?v=c46cad60442c9c72">
-  <link rel="stylesheet" href="screen.css?v=be7c261624307b2f">
-  <script src="eclipse.js?v=dc5e48af6da51a38" defer></script>
-  <script src="matrix.js?v=f4cf1fa2d5a54693" defer></script>
-  <script src="crescendo.js?v=eae381924bfe73a1" defer></script>
-  <script src="fox.js?v=57308a5907333dde" defer></script>
+  <link rel="stylesheet" href="fonts.css?v=d5ac25d501931219">
+  <link rel="stylesheet" href="screen.css?v=1feca532ce11b783">
+  <script src="stage.js?v=53a2eda39869eb3f" defer onerror="delete document.documentElement.dataset.collection"></script>
+  <script src="eclipse.js?v=e05d3cd6ee437ccd" defer></script>
+  <script src="matrix.js?v=d51c287ccb5fc3d0" defer></script>
+  <script src="crescendo.js?v=1491436a3862c2a8" defer></script>
+  <script src="fox.js?v=99e48d8546515e15" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -32,22 +38,23 @@
     <symbol id="replay" viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></symbol>
     <symbol id="crescent" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1a11 11 0 1 0 0 22 5 11 0 0 1 0-22Z"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor"/></symbol>
   </svg>
-  <header class="wrap masthead">
+  <header class="masthead">
     <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-<nav aria-label="Collections from Astra" class="collections">
-  <a href="#astra" aria-current="location">Astra</a>
-  <a href="#codex">Codex</a>
-  <a href="#opus">Opus</a>
-  <a href="#fable">Fable</a>
-</nav>
-<nav aria-label="Tools from Astra" class="tools">
-  <a href="#tester">Type tester</a>
-  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-</nav>
+    <nav aria-label="Collections" class="collections">
+      <a href="#astra">Astra</a>
+      <a href="#codex">Codex</a>
+      <a href="#opus">Opus</a>
+      <a href="#fable">Fable</a>
+    </nav>
+    <nav aria-label="Tools" class="tools">
+      <a href="#tester">Type tester</a>
+      <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+    </nav>
   </header>
   <main>
     <h1 class="sr-only">agenTTF — four type collections</h1>
-    <section id="astra" aria-labelledby="astra-title">
+    <canvas id="ink" hidden aria-hidden="true"></canvas>
+    <section id="astra" class="collection" aria-labelledby="astra-title">
       <div class="sky" aria-hidden="true">
         <div class="eclipse"><canvas></canvas><canvas class="engraving"></canvas></div>
         <div class="orbit"><i>*</i><i>*</i></div>
@@ -72,45 +79,32 @@
           <a class="direct" href="Astra.zip" download aria-label="Download Astra" title="Download Astra"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
         </div>
       </div>
-    </section>
-    <div class="proofs observations">
-      <article id="astra-sans" aria-labelledby="astra-sans-title">
-        <div class="proof-head">
-          <h3 id="astra-sans-title">Astra Sans</h3>
-          <a href="#tester" data-family="astra-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <h4 lang="pt">Onde começa<br> o céu?</h4>
-        <p>At the edge of São João, the last streetlight goes out. For a moment the sky is empty. <em>Then I see one star, then three.</em></p>
-      </article>
-      <section id="astra-mono" aria-labelledby="astra-mono-title">
-        <div class="proof-head">
-          <h3 id="astra-mono-title">Astra Mono</h3>
-          <a href="#tester" data-family="astra-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <h4>03:14:09</h4>
-        <pre aria-label="Night log in Astra Mono"><span>$</span> tail -n 3 orbit.log
+      <div class="proofs observations">
+        <article id="astra-sans" aria-labelledby="astra-sans-title">
+          <div class="proof-head">
+            <h3 id="astra-sans-title">Astra Sans</h3>
+            <a href="#tester" data-family="astra-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4 lang="pt">Onde começa<br> o céu?</h4>
+          <p>At the edge of São João, the last streetlight goes out. For a moment the sky is empty. <em>Then I see one star, then three.</em></p>
+        </article>
+        <section id="astra-mono" aria-labelledby="astra-mono-title">
+          <div class="proof-head">
+            <h3 id="astra-mono-title">Astra Mono</h3>
+            <a href="#tester" data-family="astra-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>03:14:09</h4>
+          <pre aria-label="Night log in Astra Mono"><span>$</span> tail -n 3 orbit.log
 <span>03:14:09</span>  *  Vega      [01]
 <span>03:14:16</span>  *  Altair    [02]
 <span>03:14:21</span>  *  Deneb     [03]
 
 <span>$</span> printf '0O 1Il| rn/m\n'
 0O 1Il| rn/m</pre>
-      </section>
-    </div>
-    <section id="codex" class="paper" aria-labelledby="codex-title">
-      <div class="wrap masthead">
-        <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-<nav aria-label="Collections from Codex" class="collections">
-  <a href="#astra">Astra</a>
-  <a href="#codex" aria-current="location">Codex</a>
-  <a href="#opus">Opus</a>
-  <a href="#fable">Fable</a>
-</nav>
-<nav aria-label="Tools from Codex" class="tools">
-  <a href="#tester">Type tester</a>
-  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-</nav>
+        </section>
       </div>
+    </section>
+    <section id="codex" class="collection paper" aria-labelledby="codex-title">
       <div class="wrap spread">
         <div class="directory">
           <h2 id="codex-title"><img src="codex.svg?v=4acf85f543477bb2" width="72" height="72" alt="">Codex</h2>
@@ -172,20 +166,7 @@
         </article>
       </div>
     </section>
-    <section id="opus" class="paper" aria-labelledby="opus-title">
-      <div class="wrap masthead">
-        <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-<nav aria-label="Collections from Opus" class="collections">
-  <a href="#astra">Astra</a>
-  <a href="#codex">Codex</a>
-  <a href="#opus" aria-current="location">Opus</a>
-  <a href="#fable">Fable</a>
-</nav>
-<nav aria-label="Tools from Opus" class="tools">
-  <a href="#tester">Type tester</a>
-  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-</nav>
-      </div>
+    <section id="opus" class="collection paper" aria-labelledby="opus-title">
       <div class="score">
         <svg class="stave" aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="none">
           <path d="M-5 178 C325 195 550 362 1005 80"/>
@@ -209,59 +190,46 @@
           <a class="direct" href="Opus.zip" download aria-label="Download Opus" title="Download Opus"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
         </div>
       </div>
-    </section>
-    <div id="quartet" class="paper quartet">
-      <section id="opus-mono" aria-labelledby="opus-mono-title">
-        <div class="proof-head">
-          <h3 id="opus-mono-title">Opus Mono</h3>
-          <a href="#tester" data-family="opus-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <pre aria-label="A bar in four-four. The violins, viola and cello pass a melody down and back in eighth notes."><span>4/4    1  &amp;  2  &amp;  3  &amp;  4  &amp;</span>
+      <div id="quartet" class="paper quartet">
+        <section id="opus-mono" aria-labelledby="opus-mono-title">
+          <div class="proof-head">
+            <h3 id="opus-mono-title">Opus Mono</h3>
+            <a href="#tester" data-family="opus-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <pre aria-label="A bar in four-four. The violins, viola and cello pass a melody down and back in eighth notes."><span>4/4    1  &amp;  2  &amp;  3  &amp;  4  &amp;</span>
 Vln I  <b>E5</b> ·  ·  ·  ·  ·  ·  <b>E5</b>
 Vln II ·  <b>C5</b> ·  ·  ·  ·  <b>C5</b> ·
 Viola  ·  ·  <b>A4</b> ·  ·  <b>A4</b> ·  ·
 Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
-      </section>
-      <section id="opus-sans" aria-labelledby="opus-sans-title">
-        <div class="proof-head">
-          <h3 id="opus-sans-title">Opus Sans</h3>
-          <a href="#tester" data-family="opus-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <h4>Open rehearsal <time>19:30</time></h4>
-        <p>Quarteto do Norte · Sala 2, Porto</p>
-        <dl>
-          <div><dt>Entrance</dt><dd>West</dd></div>
-          <div><dt>Level</dt><dd>Balcony</dd></div>
-          <div><dt>Row</dt><dd>M</dd></div>
-          <div><dt>Seats</dt><dd>12–13</dd></div>
-        </dl>
-      </section>
-      <article id="opus-serif" aria-labelledby="opus-serif-title">
-        <div class="proof-head">
-          <h3 id="opus-serif-title">Opus Serif</h3>
-          <a href="#tester" data-family="opus-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <h4>Four bows,<br> <em>one melody.</em></h4>
-        <p>The first violin plays a single note. The second takes the next, a third lower. By the time the tune reaches the cello, the girl in the last row has turned her head.</p>
-        <p><em>On the way back, she knows where to look.</em></p>
-      </article>
-    </div>
-    <section id="fable" aria-labelledby="fable-title">
+        </section>
+        <section id="opus-sans" aria-labelledby="opus-sans-title">
+          <div class="proof-head">
+            <h3 id="opus-sans-title">Opus Sans</h3>
+            <a href="#tester" data-family="opus-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Open rehearsal <time>19:30</time></h4>
+          <p>Quarteto do Norte · Sala 2, Porto</p>
+          <dl>
+            <div><dt>Entrance</dt><dd>West</dd></div>
+            <div><dt>Level</dt><dd>Balcony</dd></div>
+            <div><dt>Row</dt><dd>M</dd></div>
+            <div><dt>Seats</dt><dd>12–13</dd></div>
+          </dl>
+        </section>
+        <article id="opus-serif" aria-labelledby="opus-serif-title">
+          <div class="proof-head">
+            <h3 id="opus-serif-title">Opus Serif</h3>
+            <a href="#tester" data-family="opus-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Four bows,<br> <em>one melody.</em></h4>
+          <p>The first violin plays a single note. The second takes the next, a third lower. By the time the tune reaches the cello, the girl in the last row has turned her head.</p>
+          <p><em>On the way back, she knows where to look.</em></p>
+        </article>
+      </div>
+    </section>
+    <section id="fable" class="collection" aria-labelledby="fable-title">
       <div class="woodcut paper">
         <canvas aria-hidden="true" hidden></canvas>
-        <div class="wrap masthead">
-          <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-<nav aria-label="Collections from Fable" class="collections">
-  <a href="#astra">Astra</a>
-  <a href="#codex">Codex</a>
-  <a href="#opus">Opus</a>
-  <a href="#fable" aria-current="location">Fable</a>
-</nav>
-<nav aria-label="Tools from Fable" class="tools">
-  <a href="#tester">Type tester</a>
-  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-</nav>
-        </div>
         <div class="impression">
           <h2 id="fable-title">fable</h2>
           <button type="button" id="find-fox" hidden aria-describedby="fox-note">Find the fox.</button>
@@ -372,6 +340,6 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=0d52920b9c1bcf77" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=62b3cf1098f24f6b" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>

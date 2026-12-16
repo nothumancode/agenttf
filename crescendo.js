@@ -124,6 +124,10 @@
   async function mount() {
     const cuts = await Promise.all(weights.map(weight => document.fonts.load(`${weight} 64px Opus`, "Opus")));
     if (cuts.some(faces => !faces.length)) return;
+    if (!title.offsetWidth) {
+      observer.observe(title);
+      return;
+    }
     for (const letter of letters) {
       letter.replaceChildren(...weights.map(weight => {
         const layer = document.createElement("span");
@@ -158,6 +162,7 @@
       else select(levels === rest ? 0 : levels[0] + 1);
     });
     motion.addEventListener("change", reset);
+    title.closest(".collection").addEventListener("retire", reset);
     window.addEventListener("blur", reset);
     document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
   }
