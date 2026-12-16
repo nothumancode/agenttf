@@ -8,7 +8,7 @@
     const load = FontFace.prototype.load;
     const gates = new Map();
     window.release = {};
-    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif"]) {
+    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif", "Fable Mono"]) {
       gates.set(family, new Promise(resolve => release[family] = resolve));
     }
     FontFace.prototype.load = async function () {
@@ -57,7 +57,8 @@
       const css = view.getComputedStyle(node);
       return css.fontFamily.split(",")[0].replace(/['"]/g, "") === family && css.fontStyle === slant && css.visibility === "visible";
     });
-    check(previews.length === 4 && doc.fonts.size === 80, "Incomplete build");
+    const families = doc.querySelectorAll("#family option");
+    check(previews.length === 4 && style.options.length === 8 && doc.fonts.size === families.length * 8, "Incomplete build");
     await until(() => nodes.every(node => node.style.fontFamily), "Default proofs did not load");
     check(showing("Astra", "normal"), "Incorrect opening proofs");
     input(sample, "Where 00?");
@@ -80,7 +81,7 @@
     choose("astra-mono");
     view.release["Codex Mono"]();
     view.release["Codex Serif"]();
-    await until(() => [...doc.fonts].filter(face => !face.family.startsWith("Opus")).every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => !/^(Opus|Fable)/.test(face.family)).every(face => face.status === "loaded"),
       "Did not warm the original styles");
     check(showing("Astra Mono", "italic"), "Stale completion overrode a reselected face");
     choose("opus");
@@ -99,15 +100,23 @@
     await until(() => showing("Opus Sans", "italic"), "Selected Opus Sans waited for older requests");
     view.release["Opus Mono"]();
     view.release["Opus Serif"]();
-    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm all 80 styles");
+    await until(() => [...doc.fonts].filter(face => face.family !== "Fable Mono").every(face => face.status === "loaded"),
+      "Pending Fable Mono prevented other styles from warming");
     check(showing("Opus Sans", "italic"), "A late family replaced Opus Sans");
+    choose("fable-mono");
+    check(showing("Opus Sans", "italic"), "Pending Fable Mono replaced a ready proof");
+    choose("fable-serif");
+    await until(() => showing("Fable Serif", "italic"), "Could not bypass a pending Fable selection");
+    view.release["Fable Mono"]();
+    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm the complete roster");
+    check(showing("Fable Serif", "italic"), "Stale Fable Mono overrode Fable Serif");
     check(sample.value === "Still editing" && doc.activeElement === sample && sample.style.fontSize === "55px",
       "Pending edits, focus or size lost");
     check(sample.selectionStart === 2 && sample.selectionEnd === 5, "Pending selection lost");
     check(previews.every(node => node.textContent === sample.value), "Comparison lost pending edits");
     check(nodes.map(node => view.getComputedStyle(node).fontWeight).join() === "700,300,400,500,700",
       "Weights no longer match the selected style and comparison");
-    for (const option of doc.querySelectorAll("#family option")) {
+    for (const option of families) {
       choose(option.value);
       for (const cut of style.options) {
         change(style, cut.value);
@@ -115,7 +124,7 @@
           `Wrong proof for ${option.textContent} ${cut.textContent}`);
       }
     }
-    return "80 loaded faces and selections, pending edits and selection, weight shortcut, Try link, stale completion and reselection";
+    return `${doc.fonts.size} loaded faces and selections, pending edits and selection, weight shortcut, Try link, stale completion and reselection`;
   }
 
   const result = document.querySelector("#result");

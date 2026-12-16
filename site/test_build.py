@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from build import OPUS_STYLES, build
+from build import FABLE_STYLES, OPUS_STYLES, build
 
 
 STYLES = {
@@ -20,6 +20,7 @@ FAMILIES = {
     "astra": "Astra", "astra-sans": "Astra Sans", "astra-mono": "Astra Mono",
     "mono": "Codex Mono", "sans": "Codex Sans", "serif": "Codex Serif",
     "opus": "Opus", "opus-mono": "Opus Mono", "opus-sans": "Opus Sans", "opus-serif": "Opus Serif",
+    "fable": "Fable", "fable-mono": "Fable Mono", "fable-sans": "Fable Sans", "fable-serif": "Fable Serif",
 }
 
 
@@ -30,6 +31,9 @@ class PublicShowcaseTest(unittest.TestCase):
             for name, data in {**files, "SHA256SUMS": checksums.encode()}.items():
                 archive.writestr(name, data)
                 (folder / name).write_bytes(data)
+        if collection == "Fable":
+            digest = sha256((folder / "Fable.zip").read_bytes()).hexdigest()
+            (folder / "Fable.zip.sha256").write_text(f"{digest}  Fable.zip\n")
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -37,10 +41,12 @@ class PublicShowcaseTest(unittest.TestCase):
         self.public = Path(self.temp.name) / "public"
         self.astra = Path(self.temp.name) / "astra"
         self.opus = Path(self.temp.name) / "opus"
+        self.fable = Path(self.temp.name) / "fable"
         self.output = Path(self.temp.name) / "showcase"
         for folder, collection, cuts in [
             (self.astra, "Astra", ("", "Sans", "Mono")),
             (self.opus, "Opus", ("", "Mono", "Sans", "Serif")),
+            (self.fable, "Fable", ("", "Mono", "Sans", "Serif")),
         ]:
             folder.mkdir()
             prefix = collection.lower().encode()
@@ -50,18 +56,25 @@ class PublicShowcaseTest(unittest.TestCase):
                     suffix = (cut + ("" if style == "Regular" else style)).encode()
                     files[f"{collection}{cut}-{style}.woff2"] = b"wOF2" + prefix + suffix
                     files[f"{collection}{cut}-{style}.ttf"] = b"\x00\x01\x00\x00" + prefix + suffix
-            if collection == "Opus":
-                families = [{"key": k, "family": f} for k, f in FAMILIES.items() if k.startswith("opus")]
+            if collection in ("Opus", "Fable"):
+                families = [{"key": k, "family": f} for k, f in FAMILIES.items() if f.startswith(collection)]
                 styles = []
                 for row in families:
                     for style, (weight, slant) in STYLES.items():
-                        stem = f"{row['family'].replace(' ', '')}-{style}"
+                        prefix = row["family"].replace(" ", "")
+                        stem = f"{prefix}-{style}"
                         styles.append({**row, "style": style, "weight": weight, "italic": slant == "italic",
+                                       "postscript": f"{prefix}AgenTTF-{style}",
+                                       "css": {"font-weight": weight, "font-style": slant},
                                        "ttf": f"{stem}.ttf", "woff2": f"{stem}.woff2"})
                 files["manifest.json"] = json.dumps({
-                    "family": "Opus", "version": "1.100", "license": "OFL-1.1", "families": families, "styles": styles,
+                    "family": collection, "version": "1.100" if collection == "Opus" else "1.000",
+                    "license": "OFL-1.1", "families": families, "styles": styles,
                 }).encode()
-                self.opus_files = files
+                if collection == "Opus":
+                    self.opus_files = files
+                else:
+                    self.fable_files = files
             self.write_kit(folder, collection, files)
         (self.public / "ttf").mkdir(parents=True)
         (self.public / "web").mkdir()
@@ -76,7 +89,7 @@ class PublicShowcaseTest(unittest.TestCase):
                 (self.public / "web" / f"{stem}.woff2").write_bytes(b"wOF2" + stem.encode())
 
     def build(self):
-        build(self.public, self.astra, self.opus, self.output)
+        build(self.public, self.astra, self.opus, self.fable, self.output)
 
     def asset_url(self, path):
         return f"{path}?v={sha256((self.output / path).read_bytes()).hexdigest()[:16]}"
@@ -84,13 +97,15 @@ class PublicShowcaseTest(unittest.TestCase):
     def test_only_requested_public_files_and_notice_are_staged(self):
         (self.public / "ttf/private.ttf").write_bytes(b"private")
         (self.public / "web/private.woff2").write_bytes(b"private")
+        (self.fable / "unreleased.woff2").write_bytes(b"private")
         self.output.mkdir()
         (self.output / "stale.zip").touch()
         self.build()
         self.assertFalse((self.output / "stale.zip").exists())
         self.assertEqual(len(list((self.output / "fonts").glob("Codex*"))), 24)
         self.assertEqual(len(list((self.output / "fonts").glob("Opus*"))), 32)
-        self.assertEqual(len(list((self.output / "fonts").iterdir())), 80)
+        self.assertEqual(len(list((self.output / "fonts").glob("Fable*"))), 32)
+        self.assertEqual(len(list((self.output / "fonts").iterdir())), len(STYLES) * len(FAMILIES))
         self.assertFalse((self.output / "fonts/private.woff2").exists())
         self.assertEqual((self.output / "OFL.txt").read_bytes(), b"public notice")
         with ZipFile(self.output / "Codex-typefaces.zip") as archive:
@@ -134,20 +149,41 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn('href="Opus-OFL.txt"', html)
         self.assertEqual(html.count('href="Opus.zip" download'), 2)
         self.assertIn("1.100 · 32 TTFs + 32 WOFF2s", html)
-        self.assertIn("Ten families · 80 styles", html)
-        self.assertIn('content="Try all 80 ', html)
         self.assertNotIn("local(", (self.output / "fonts.css").read_text())
-        for current in ("astra", "codex", "opus"):
+
+    def test_collection_navigation_and_counts(self):
+        self.build()
+        html = (self.output / "index.html").read_text()
+        self.assertIn(f"{len(FAMILIES)} families · {len(FAMILIES) * len(STYLES)} styles", html)
+        self.assertIn(f'content="Try all {len(FAMILIES) * len(STYLES)} ', html)
+        self.assertNotIn("<!--", html)
+        collections = ["astra", "codex", "opus", "fable"]
+        for current in collections:
             nav = re.search(f'aria-label="Collections from {current.title()}"(.*?)</nav>', html, re.S)[1]
-            self.assertEqual(re.findall(r'href="#(.*?)"', nav), ["astra", "codex", "opus"])
+            self.assertEqual(re.findall(r'href="#(.*?)"', nav), collections)
             self.assertEqual(nav.count("aria-current"), 1)
             self.assertIn(f'href="#{current}" aria-current="location"', nav)
+            self.assertEqual(html.count(f'id="{current}"'), 1)
+
+    def test_fable_download_version_checksum_and_notice_match(self):
+        self.build()
+        for name in ("Fable.zip", "Fable.zip.sha256"):
+            self.assertEqual((self.output / name).read_bytes(), (self.fable / name).read_bytes())
+        self.assertEqual((self.output / "Fable-OFL.txt").read_bytes(), b"fable notice")
+        html = (self.output / "index.html").read_text()
+        self.assertIn('href="Fable-OFL.txt"', html)
+        self.assertEqual(html.count('href="Fable.zip" download'), 2)
+        self.assertIn('href="Fable.zip.sha256" download', html)
+        self.assertIn("1.000 · 32 TTFs + 32 WOFF2s", html)
+        for key in ("fable", "fable-mono", "fable-sans", "fable-serif"):
+            self.assertEqual(html.count(f'data-family="{key}"'), 1)
+            self.assertIn(f'id="{key}"', html)
 
     def test_complete_style_roster_and_default(self):
         self.build()
         css = (self.output / "fonts.css").read_text()
         html = (self.output / "index.html").read_text()
-        self.assertEqual(css.count("@font-face"), 80)
+        self.assertEqual(css.count("@font-face"), len(STYLES) * len(FAMILIES))
         menu = re.search(r'<select id="family">(.*?)</select>', html, re.S)[1]
         self.assertEqual(re.findall(r'<option value="([^"]+)">([^<]+)</option>', menu), list(FAMILIES.items()))
         self.assertCountEqual(re.findall(r'data-family="([^"]+)"', html), FAMILIES)
@@ -164,7 +200,8 @@ class PublicShowcaseTest(unittest.TestCase):
                 url = self.asset_url(f"fonts/{filename}")
                 self.assertIn(f'font-family: "{family}"; src: url("{url}") format("woff2"); '
                               f'font-style: {slant}; font-weight: {weight};', css)
-                source = {"Astra": self.astra, "Codex": self.public / "web", "Opus": self.opus}[family.split()[0]]
+                source = {"Astra": self.astra, "Codex": self.public / "web", "Opus": self.opus,
+                          "Fable": self.fable}[family.split()[0]]
                 self.assertEqual((self.output / "fonts" / filename).read_bytes(), (source / filename).read_bytes())
 
     def test_mismatched_opus_roster_is_not_staged(self):
@@ -235,13 +272,17 @@ class PublicShowcaseTest(unittest.TestCase):
         preloads = re.findall(r'rel="preload" href="([^"]+)"', html)
         self.assertEqual(preloads, [self.asset_url(f"fonts/{name}-Regular.woff2") for name in ("Astra", "CodexSans")])
         self.assertTrue(set(preloads).issubset(urls))
-        title = re.search(r'if \(location.hash === "#opus"\) \{\s+for \(const href of (\[.*?\])\)', html)
-        self.assertIsNotNone(title)
-        title_fonts = json.loads(title[1])
-        self.assertCountEqual(title_fonts, [
+        routes = json.loads(re.search(r"const priority = (.*?);", html)[1])
+        self.assertIn("for (const href of priority[location.hash] || [])", html)
+        self.assertCountEqual(routes["#opus"], [
             self.asset_url(f"fonts/Opus-{style}.woff2") for style in ("Light", "Regular", "Medium", "Bold")
         ])
-        self.assertTrue(set(title_fonts).issubset(urls))
+        self.assertCountEqual(routes["#tester"], [
+            self.asset_url(f"fonts/Astra-{style}.woff2") for style in ("Light", "Medium", "Bold")
+        ])
+        self.assertEqual(routes["#fable"], [self.asset_url("fonts/Fable-Bold.woff2")])
+        for fonts in routes.values():
+            self.assertTrue(set(fonts).issubset(urls))
 
         before = self.asset_url("fonts.css")
         (self.public / "web/CodexSans-Regular.woff2").write_bytes(b"wOF2updated")
@@ -289,6 +330,62 @@ class PublicShowcaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CodexSerif-Italic"):
             self.build()
         self.assertEqual((self.output / "index.html").read_text(), "last good build")
+
+    def test_fable_requires_four_distinct_families(self):
+        families = tuple(family for family in FAMILIES.values() if family.startswith("Fable"))
+        for missing in families:
+            with self.subTest(missing=missing), patch("build.FABLE", tuple(f for f in families if f != missing)):
+                with self.assertRaisesRegex(ValueError, "Mono, Sans and Serif"):
+                    self.build()
+        self.fable_files["FableSerif-BoldItalic.ttf"] = self.fable_files["Fable-BoldItalic.ttf"]
+        self.write_kit(self.fable, "Fable", self.fable_files)
+        with self.assertRaisesRegex(ValueError, "Duplicate font"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_missing_or_duplicated_fable_styles_are_not_staged(self):
+        for cuts in (FABLE_STYLES[:-1], FABLE_STYLES + FABLE_STYLES[-1:]):
+            with self.subTest(cuts=cuts), patch("build.FABLE_STYLES", cuts):
+                with self.assertRaisesRegex(ValueError, "identical"):
+                    self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_fable_manifest_must_describe_all_real_cuts(self):
+        for damage in (
+            lambda m: m["families"].pop(),
+            lambda m: m["styles"].pop(),
+            lambda m: m["styles"].append(m["styles"][0]),
+            lambda m: m["styles"][-1].update(postscript="Fable-BoldItalic"),
+            lambda m: m["styles"][8].update(woff2="Fable-Light.woff2"),
+            lambda m: m["styles"][11].update(italic=False),
+            lambda m: m["styles"][24].update(weight=400),
+            lambda m: m["styles"][21]["css"].update({"font-style": "normal"}),
+            lambda m: m.update(license="wrong license"),
+        ):
+            metadata = json.loads(self.fable_files["manifest.json"])
+            damage(metadata)
+            self.write_kit(self.fable, "Fable", {**self.fable_files, "manifest.json": json.dumps(metadata).encode()})
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                self.build()
+            self.assertFalse(self.output.exists())
+
+    def test_mixed_and_unexpected_fable_files_do_not_replace_a_good_stage(self):
+        self.build()
+        original = (self.output / "Fable.zip").read_bytes()
+        for file in ("Fable-Bold.ttf", "FableMono-MediumItalic.woff2", "FableSans-Italic.ttf",
+                     "FableSerif-Light.woff2", "manifest.json", "OFL.txt", "Fable.zip.sha256"):
+            with self.subTest(file=file):
+                path = self.fable / file
+                data = path.read_bytes()
+                path.write_bytes(data + b"stale")
+                with self.assertRaisesRegex(ValueError, file):
+                    self.build()
+                path.write_bytes(data)
+        with ZipFile(self.fable / "Fable.zip", "a") as archive:
+            archive.writestr("unreleased.ttf", b"private")
+        with self.assertRaisesRegex(ValueError, "Unexpected contents"):
+            self.build()
+        self.assertEqual((self.output / "Fable.zip").read_bytes(), original)
 
 
 if __name__ == "__main__":

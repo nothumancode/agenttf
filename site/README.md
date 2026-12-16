@@ -1,15 +1,16 @@
 # agenTTF
 
-Three collections share a static page and an editable proof. The dark side is
+Four collections share a static page and an editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
 terminal, interface and reading proofs. [Opus](../opus/README.md) follows
 with a silent crescendo, a quartet score, a ticket and a short reading.
-The tester keeps your text, style and any explicit size across all ten
-families. Each family has four weights
+[Fable](../fable/README.md) brings the cuts of a woodblock to four
+families. The tester keeps your text, style and
+any explicit size across all fourteen families. Each family has four weights
 (300, 400, 500 and 700) in upright and italic. **Compare weights** sets
-your text at 16 px (40 px for Astra display), with shorter default samples
-on narrow screens. Choose a row to change weight
+your text at 16 px (40 px for the Astra and Fable display faces), with
+shorter default samples on narrow screens. Choose a row to change weight
 without changing slant, or choose any of the eight styles in the menu.
 
 ## Build and view
@@ -21,15 +22,17 @@ mise install
 mise run public
 mise exec -- uv run --frozen python astra/build.py
 mise exec -- uv run --frozen python opus/build.py
+mise exec -- uv run --frozen python fable/build.py
 python3 site/build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 ```
 
-Open `http://127.0.0.1:8000/`. Edit `site/src/` and rerun `python3 site/build.py`
+Open `http://127.0.0.1:8000/`. Edit `site/src/` or the shared navigation
+in `site/masthead.html` and rerun `python3 site/build.py`
 to restage. The stage script uses only the Python standard library. To use
 builds from another checkout, use `--public /path/to/dist/public`,
-`--astra /path/to/dist/astra` or `--opus /path/to/dist/opus`.
-All three builds are required.
+`--astra /path/to/dist/astra`, `--opus /path/to/dist/opus` or
+`--fable /path/to/dist/fable`. All four builds are required.
 
 Serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
@@ -52,25 +55,28 @@ then use smooth scrolling unless reduced motion is preferred.
 | `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono × eight styles | `Astra-OFL.txt` |
 | `Codex-typefaces.zip`, identical to `Codex-Fonts.zip` in a matching release | Mono, Sans and Serif × eight styles | `OFL.txt` |
 | `Opus.zip` from `dist/opus/` | Opus, Opus Mono, Opus Sans and Opus Serif × eight styles | `Opus-OFL.txt` |
+| `Fable.zip` from `dist/fable/` | Fable, Mono, Sans and Serif × eight styles | `Fable-OFL.txt` |
 
-The stage checks the file lists, manifests, all 56 pairs of fonts and
-licenses against the Astra and Opus ZIPs before replacing the previous build.
+The stage checks file lists, manifests, 88 pairs of fonts and licenses
+against the Astra, Opus and Fable ZIPs before replacing the previous build.
+It checks the Fable manifest against the family and style roster and stages
+the verified `Fable.zip.sha256` next to the kit.
 Codex uses the standalone archive writer. Every family must supply all
 eight styles in both formats. The tester menu and CSS share the same roster.
-Only staged URLs are used, never `local()`: an unrelated music font also
-uses the name Opus. No private fonts are inputs.
+Only staged URLs are used, never `local()`: unrelated music and script
+fonts also use the names Opus and Fable. No private fonts are inputs.
 
 ## Loading type
 
 Two preloads put the Astra wordmark and Codex Sans navigation first.
-Only a direct visit to `#opus` also preloads the four upright cuts of the
-title before the browser discovers the proofs below it. Their keyed URLs
-come from the same roster as the stylesheet.
+On a direct `#opus` visit, the four title cuts get their own preloads.
+On `#tester`, the three remaining upright Astra weights get priority;
+on `#fable`, it’s Fable Bold. All use the same keyed URLs as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
-faces first so the opening view gets the bandwidth. This warms all 80
-WOFF2s (2,508,740 bytes cold) without 80 simultaneous
-preloads. The ordinary script at the end of the body
+faces first so the opening view gets the bandwidth. This warms all 112
+WOFF2s (3,167,812 bytes cold) without simultaneously preloading every style.
+The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
 
@@ -81,7 +87,7 @@ On failure the tester reports the unavailable style. Without the CSS
 Font Loading API it uses normal browser font loading. Missing glyphs
 still follow the browser's fallback rules.
 
-## The three instruments
+## The specimens
 
 The eclipse is drawn from the outer edge of Astra’s capital O, sampled from
 the loaded font. Light falls away from that edge in a seeded scatter. Drag
@@ -120,6 +126,24 @@ rehearsal ticket with tabular figures. **Opus Serif** pairs an
 upright headline and a Light Italic line with a reading-size paragraph.
 Each proof has its own link to the same tester.
 
+In `#fable`, activate **Find the fox** or drag across the word. The f
+turns as an impression travels across the paper. The openings in a and e
+meet, the notches in b and l lift into ears, and the space inside b becomes
+the nose. Grab the impression to interrupt or reverse it. Enter or Space
+plays it; Escape restores the word. Reduced motion switches between the
+two stills.
+
+The impression uses the downloaded Fable Bold itself. Canvas sets the
+whole word with normal kerning. The windows in `fox.js` are measured in
+1,000 units per em, inside the black strokes around each opening. Inking
+the glyph and keeping only the uncovered paper gives the five shapes.
+If those glyphs change, recheck the windows against the new outlines.
+
+Below the word, one story runs through the three working families.
+**Fable Mono** lines up the times and counts in the orchard log. In
+**Fable Sans**, expand each sighting at the east gate. **Fable Serif**
+sets the story and gives Mouse the last word in italic.
+
 ## Checks
 
 Run `python3 -m unittest discover -s site` for staging and archive checks.
@@ -133,12 +157,14 @@ Open `http://127.0.0.1:8001/site/test_tester.html` for delayed font loads,
 edits and rapid switches, including out-of-order completion.
 Open `http://127.0.0.1:8001/site/test_crescendo.html` to check the Opus
 cuts at rest, in motion and on interruption with both motion settings.
+Open `http://127.0.0.1:8001/site/test_fox.html` to check the five Fable
+openings, blink, interruption, keyboard operation and static reveal.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
 Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
-through all 80 faces with custom text. Check the actual font in the
-textarea's rendered text run, not just the CSS family.
-Download all three ZIPs, compare them to their build outputs and verify
+through all 112 faces with custom text. Check the actual font in the
+textarea's rendered text run and all four weight previews, not just the CSS family.
+Download all four ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

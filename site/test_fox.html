@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fable impression check</title>
+<pre id="result">Running Fable checks…</pre>
+<iframe title="Specimen under test" width="1120" height="730"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function run() {
+    const iframe = document.querySelector("iframe");
+    const loaded = new Promise(resolve => iframe.onload = resolve);
+    iframe.src = "../build/showcase/#fable";
+    await loaded;
+    const view = iframe.contentWindow, doc = iframe.contentDocument;
+    const sheet = doc.querySelector(".woodcut");
+    const button = doc.querySelector("#find-fox");
+    check(sheet && button, "Stage build/showcase/ first");
+    sheet.scrollIntoView();
+    const deadline = performance.now() + 6000;
+    while (button.hidden) {
+      check(performance.now() < deadline, "Fable did not mount");
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    const title = sheet.querySelector("h2");
+    const canvas = sheet.querySelector("canvas");
+    check(title.textContent === "fable" && !canvas.hidden, "Wrong starting word");
+    const faces = await doc.fonts.load('700 1000px "Fable"', title.textContent);
+    check(faces.length === 1 && faces[0].status === "loaded", "Missing display Bold");
+    const hit = element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return doc.elementFromPoint(x + width / 2, y + height / 2);
+    };
+    check(hit(title) === button, "The word does not reach its button");
+    for (const link of sheet.querySelectorAll("a")) {
+      check(hit(link)?.closest("a") === link, "Covered navigation or actions");
+    }
+    const pixels = () => canvas.toDataURL();
+    const rest = pixels();
+    const frames = new Map();
+    let now = 0, id = 0;
+    view.performance.now = () => now;
+    view.requestAnimationFrame = callback => {
+      check(!frames.size, "Two impressions scheduled at once");
+      frames.set(++id, callback);
+      return id;
+    };
+    view.cancelAnimationFrame = token => frames.delete(token);
+    function step(ms) {
+      now += ms;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(now);
+    }
+    const key = (type, key) => button.dispatchEvent(new view.KeyboardEvent(type, { key }));
+    function fox() {
+      const ctx = canvas.getContext("2d");
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      let white = 0, parts = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] < 128) continue;
+        const stack = [i];
+        let area = 0;
+        while (stack.length) {
+          const j = stack.pop();
+          if (j < 0 || j >= data.length || data[j] < 128) continue;
+          data[j] = 0;
+          area++;
+          stack.push(j - 4, j + 4, j - width * 4, j + width * 4);
+        }
+        if (area > 24) parts++;
+        white += area;
+      }
+      check(white < width * height / 8 && parts === 5, "Expected two eyes, two ears and a nose in the ink");
+      return pixels();
+    }
+    button.click();
+    if (view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const raised = fox();
+      check(button.getAttribute("aria-pressed") === "true" && !frames.size, "Expected an immediate, static reveal");
+      step(2000);
+      check(pixels() === raised, "Unexpected animation in reduced motion");
+      button.click();
+    } else {
+      step(340);
+      const sweep = pixels();
+      check(sweep !== rest, "Ink did not advance");
+      button.click();
+      step(0);
+      check(pixels() === sweep, "Restart jumped");
+      step(870);
+      const raised = fox();
+      step(400);
+      check(pixels() !== raised, "The fox did not blink");
+      step(300);
+      check(pixels() === raised, "Blink did not resolve");
+      step(800);
+      const returning = pixels();
+      check(returning !== raised && returning !== rest, "No return");
+      button.click();
+      step(0);
+      check(pixels() === returning, "Re-grab jumped");
+      step(4000);
+    }
+    check(pixels() === rest && !frames.size, "Did not recover the original word");
+    key("keydown", "ArrowRight");
+    check(pixels() !== rest, "Keyboard did not reach the impression");
+    key("keydown", "Escape");
+    key("keyup", "ArrowRight");
+    check(pixels() === rest && !frames.size, "Escape did not settle the word");
+  }
+  const result = document.querySelector("#result");
+  run().then(() => result.textContent = "PASS — Fable Bold, five openings, interruption, keyboard and resolution")
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>
