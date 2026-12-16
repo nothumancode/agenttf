@@ -4,8 +4,9 @@ Three collections share a static page and an editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
 terminal, interface and reading proofs. [Opus](../opus/README.md) follows
-with a silent crescendo. The tester keeps your text, style and
-any explicit size across all seven families. Each family has four weights
+with a silent crescendo, a quartet score, a ticket and a short reading.
+The tester keeps your text, style and any explicit size across all ten
+families. Each family has four weights
 (300, 400, 500 and 700) in upright and italic. **Compare weights** sets
 your text at 16 px (40 px for Astra display), with shorter default samples
 on narrow screens. Choose a row to change weight
@@ -50,22 +51,26 @@ then use smooth scrolling unless reduced motion is preferred.
 | --- | --- | --- |
 | `Astra.zip` from `dist/astra/` | Astra, Astra Sans and Astra Mono × eight styles | `Astra-OFL.txt` |
 | `Codex-typefaces.zip`, identical to `Codex-Fonts.zip` in a matching release | Mono, Sans and Serif × eight styles | `OFL.txt` |
-| `Opus.zip` from `dist/opus/` | Opus × eight styles | `Opus-OFL.txt` |
+| `Opus.zip` from `dist/opus/` | Opus, Opus Mono, Opus Sans and Opus Serif × eight styles | `Opus-OFL.txt` |
 
-The stage checks the file lists, manifests, all 32 pairs of fonts and
+The stage checks the file lists, manifests, all 56 pairs of fonts and
 licenses against the Astra and Opus ZIPs before replacing the previous build.
 Codex uses the standalone archive writer. Every family must supply all
 eight styles in both formats. The tester menu and CSS share the same roster.
-No private fonts are inputs.
+Only staged URLs are used, never `local()`: an unrelated music font also
+uses the name Opus. No private fonts are inputs.
 
 ## Loading type
 
 Two preloads put the Astra wordmark and Codex Sans navigation first.
+Only a direct visit to `#opus` also preloads the four upright cuts of the
+title before the browser discovers the proofs below it. Their keyed URLs
+come from the same roster as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
-faces first so the opening view gets the bandwidth. This warms all 56
-WOFF2s (2,018,360 bytes on a cold visit) without another URL list or 56
-simultaneous preloads. The ordinary script at the end of the body
+faces first so the opening view gets the bandwidth. This warms all 80
+WOFF2s (2,508,740 bytes cold) without 80 simultaneous
+preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
 
@@ -108,6 +113,13 @@ Vertical touch pans remain available. With reduced motion, each activation
 steps to the next static weight instead. The instrument needs only the
 four upright Opus faces.
 
+Below the original Opus (`#opus`), open `#quartet` and read down the
+columns of **Opus Mono** to follow the notes from the first violin to
+the cello and back. **Opus Sans** sets the time, row and seats on a
+rehearsal ticket with tabular figures. **Opus Serif** pairs an
+upright headline and a Light Italic line with a reading-size paragraph.
+Each proof has its own link to the same tester.
+
 ## Checks
 
 Run `python3 -m unittest discover -s site` for staging and archive checks.
@@ -126,7 +138,7 @@ Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
 Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
-through all 56 faces with custom text. Check the actual font in the
+through all 80 faces with custom text. Check the actual font in the
 textarea's rendered text run, not just the CSS family.
 Download all three ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

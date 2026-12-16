@@ -37,27 +37,30 @@ def italic_pairs():
     return rows
 
 
-def designed(chars, italic):
+def designed(chars, italic, rows=None):
     """The drawn pairs, applied to every accented form of their letters."""
     groups = {}
     for ch in chars:
         groups.setdefault(unicodedata.normalize("NFD", ch)[0], []).append(ch)
     out = {}
-    for left, right, value in (italic_pairs() if italic else upright_pairs()):
+    if rows is None:
+        rows = italic_pairs() if italic else upright_pairs()
+    for left, right, value in rows:
         for a in (c for base in left for c in groups.get(base, [])):
             for b in (c for base in right for c in groups.get(base, [])):
                 out[a, b] = value
     return out
 
 
-def features(cmap, glyphs, grown, italic):
+def features(cmap, glyphs, grown, italic, rows=None, fixed=""):
     """kern: give back what the box took (two class lookups), then the drawn pairs with every
-    pair held at least fit.CLEARANCE units apart (one glyph-pair lookup)."""
+    pair held at least fit.CLEARANCE units apart (one glyph-pair lookup). Characters in fixed
+    (tabular figures) are never kerned, on either side."""
     fitter = Fitter(glyphs)
     name = {chr(code): glyph for code, glyph in cmap.items()}
-    grown = given_back(grown)
-    drawn = designed(glyphs, italic)
-    inked = [ch for ch in glyphs if ch in fitter.left]
+    grown = {ch: sides for ch, sides in given_back(grown).items() if ch not in fixed}
+    drawn = designed(glyphs, italic, rows)
+    inked = [ch for ch in glyphs if ch in fitter.left and ch not in fixed]
     pairs = {}
     for a in inked:
         for b in inked:
@@ -69,7 +72,7 @@ def features(cmap, glyphs, grown, italic):
                     given += ceil(need - total)
             if given:
                 pairs[a, b] = given
-    everything = " ".join(name[ch] for ch in sorted(glyphs))
+    everything = " ".join(name[ch] for ch in sorted(glyphs) if ch not in fixed)
     lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", f"@ALL = [{everything}];"]
     for side, index in (("right", 1), ("left", 0)):
         by = {}

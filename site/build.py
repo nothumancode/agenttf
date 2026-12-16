@@ -28,6 +28,10 @@ def stem(family, style):
     return f"{family.replace(' ', '')}-{style}"
 
 
+def family_key(family):
+    return family.removeprefix("Codex ").lower().replace(" ", "-")
+
+
 def version_assets(stage: Path, text: str) -> str:
     def version(match: re.Match) -> str:
         path = match[1]
@@ -50,20 +54,48 @@ def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *
         names = archive.namelist()
         if len(set(names)) != len(names) or set(names) != {*files, "README.md", "SHA256SUMS"}:
             raise ValueError(f"Unexpected contents in {kit}")
+        digests = {}
         for file, magic in files.items():
             data = (folder / file).read_bytes()
             if not data or not data.startswith(magic) or data != archive.read(file):
                 raise ValueError(f"Invalid or mismatched {name} file: {file}")
-        expected = [f"{sha256(archive.read(file)).hexdigest()}  {file}" for file in (*files, "README.md")]
+            digests[file] = sha256(data).hexdigest()
+        cuts = [digest for file, digest in digests.items() if file.endswith((".ttf", ".woff2"))]
+        if len(set(cuts)) != len(cuts):
+            raise ValueError(f"Duplicate font files in {kit}")
+        digests["README.md"] = sha256(archive.read("README.md")).hexdigest()
+        expected = [f"{digest}  {file}" for file, digest in digests.items()]
         if sorted(archive.read("SHA256SUMS").decode().splitlines()) != sorted(expected):
             raise ValueError(f"Invalid {name} checksum manifest")
     shutil.copyfile(kit, stage / kit.name)
     shutil.copyfile(folder / "OFL.txt", stage / f"{name}-OFL.txt")
 
 
+def opus_version(folder: Path) -> str:
+    metadata = json.loads((folder / "manifest.json").read_bytes())
+    if (metadata.get("family") != "Opus" or metadata.get("license") != "OFL-1.1"
+            or not re.fullmatch(r"\d+\.\d{3}", metadata.get("version", ""))):
+        raise ValueError("Unexpected Opus metadata")
+    families = [(row["family"], row["key"]) for row in metadata.get("families", [])]
+    if sorted(families) != sorted((family, family_key(family)) for family in OPUS):
+        raise ValueError("Unexpected families in Opus manifest")
+    cuts = [(row["family"], row["key"], row["style"], row["weight"], row["italic"], row["ttf"], row["woff2"])
+            for row in metadata.get("styles", [])]
+    expected = [
+        (family, family_key(family), style, weight, italic, f"{stem(family, style)}.ttf", f"{stem(family, style)}.woff2")
+        for family in OPUS for style, weight, italic in OPUS_STYLES
+    ]
+    if sorted(cuts) != sorted(expected):
+        raise ValueError("Unexpected styles in Opus manifest")
+    return metadata["version"]
+
+
 def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
+    if not {"Opus", "Opus Mono", "Opus Sans", "Opus Serif"}.issubset(OPUS):
+        raise ValueError("Opus requires its original face plus Mono, Sans and Serif")
     for cuts in (ASTRA_STYLES, OPUS_STYLES):
-        if {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts} != STYLES:
+        roster = {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts}
+        if len(cuts) != len(STYLES) or roster != STYLES:
             raise ValueError("The type tester requires identical Astra, Codex and Opus styles")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
@@ -76,10 +108,7 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
         stage_kit(astra, stage, "Astra", ASTRA)
         stage_kit(opus, stage, "Opus", OPUS, manifest=True)
-        metadata = json.loads((opus / "manifest.json").read_bytes())
-        if (metadata.get("family") != "Opus" or metadata.get("license") != "OFL-1.1"
-                or not re.fullmatch(r"\d+\.\d{3}", metadata.get("version", ""))):
-            raise ValueError("Unexpected Opus metadata")
+        version = opus_version(opus)
         rules = []
         families = dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web") | dict.fromkeys(OPUS, opus)
         for family, folder in families.items():
@@ -91,7 +120,11 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
                     f'src: url("fonts/{filename}") format("woff2"); '
                     f'font-style: {slant}; font-weight: {weight}; font-display: swap; }}'
                 )
-        options = "".join(
+        family_options = "".join(
+            f'<option value="{family_key(family)}">{family}</option>'
+            for family in families
+        )
+        style_options = "".join(
             f'<option value="{style}" data-weight="{weight}" data-slant="{slant}"'
             f'{" selected" if style == "Regular" else ""}>{style_label(style)}</option>'
             for style, (weight, slant) in STYLES.items()
@@ -99,9 +132,12 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         css = version_assets(stage, "\n".join(rules) + "\n")
         (stage / "fonts.css").write_text(css, encoding="utf-8")
         index = stage / "index.html"
-        html = index.read_text(encoding="utf-8").replace("<!-- style options -->", options)
+        html = index.read_text(encoding="utf-8").replace("<!-- family options -->", family_options)
+        html = html.replace("<!-- style options -->", style_options)
+        title_fonts = [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic]
+        html = html.replace("[/* opus preloads */]", json.dumps(title_fonts))
         html = html.replace("<!-- codex version -->", FONT_VERSION)
-        html = html.replace("<!-- opus version -->", metadata["version"])
+        html = html.replace("<!-- opus version -->", version)
         index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)

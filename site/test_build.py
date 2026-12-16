@@ -1,3 +1,4 @@
+import json
 import re
 import tempfile
 import unittest
@@ -15,9 +16,21 @@ STYLES = {
     "Medium": (500, "normal"), "MediumItalic": (500, "italic"),
     "Bold": (700, "normal"), "BoldItalic": (700, "italic"),
 }
+FAMILIES = {
+    "astra": "Astra", "astra-sans": "Astra Sans", "astra-mono": "Astra Mono",
+    "mono": "Codex Mono", "sans": "Codex Sans", "serif": "Codex Serif",
+    "opus": "Opus", "opus-mono": "Opus Mono", "opus-sans": "Opus Sans", "opus-serif": "Opus Serif",
+}
 
 
 class PublicShowcaseTest(unittest.TestCase):
+    def write_kit(self, folder, collection, files):
+        checksums = "".join(f"{sha256(data).hexdigest()}  {name}\n" for name, data in files.items())
+        with ZipFile(folder / f"{collection}.zip", "w") as archive:
+            for name, data in {**files, "SHA256SUMS": checksums.encode()}.items():
+                archive.writestr(name, data)
+                (folder / name).write_bytes(data)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -25,24 +38,31 @@ class PublicShowcaseTest(unittest.TestCase):
         self.astra = Path(self.temp.name) / "astra"
         self.opus = Path(self.temp.name) / "opus"
         self.output = Path(self.temp.name) / "showcase"
-        for folder, collection, cuts in [(self.astra, "Astra", ("", "Sans", "Mono")), (self.opus, "Opus", ("",))]:
+        for folder, collection, cuts in [
+            (self.astra, "Astra", ("", "Sans", "Mono")),
+            (self.opus, "Opus", ("", "Mono", "Sans", "Serif")),
+        ]:
             folder.mkdir()
             prefix = collection.lower().encode()
             files = {"OFL.txt": prefix + b" notice", "README.md": collection.encode()}
-            if collection == "Opus":
-                files["manifest.json"] = b'{"family":"Opus","version":"1.000","license":"OFL-1.1"}'
             for cut in cuts:
                 for style in STYLES:
                     suffix = (cut + ("" if style == "Regular" else style)).encode()
                     files[f"{collection}{cut}-{style}.woff2"] = b"wOF2" + prefix + suffix
                     files[f"{collection}{cut}-{style}.ttf"] = b"\x00\x01\x00\x00" + prefix + suffix
-            files["SHA256SUMS"] = "".join(
-                f"{sha256(data).hexdigest()}  {name}\n" for name, data in files.items()
-            ).encode()
-            with ZipFile(folder / f"{collection}.zip", "w") as archive:
-                for name, data in files.items():
-                    archive.writestr(name, data)
-                    (folder / name).write_bytes(data)
+            if collection == "Opus":
+                families = [{"key": k, "family": f} for k, f in FAMILIES.items() if k.startswith("opus")]
+                styles = []
+                for row in families:
+                    for style, (weight, slant) in STYLES.items():
+                        stem = f"{row['family'].replace(' ', '')}-{style}"
+                        styles.append({**row, "style": style, "weight": weight, "italic": slant == "italic",
+                                       "ttf": f"{stem}.ttf", "woff2": f"{stem}.woff2"})
+                files["manifest.json"] = json.dumps({
+                    "family": "Opus", "version": "1.100", "license": "OFL-1.1", "families": families, "styles": styles,
+                }).encode()
+                self.opus_files = files
+            self.write_kit(folder, collection, files)
         (self.public / "ttf").mkdir(parents=True)
         (self.public / "web").mkdir()
         (self.public / "licenses").mkdir()
@@ -69,7 +89,8 @@ class PublicShowcaseTest(unittest.TestCase):
         self.build()
         self.assertFalse((self.output / "stale.zip").exists())
         self.assertEqual(len(list((self.output / "fonts").glob("Codex*"))), 24)
-        self.assertEqual(len(list((self.output / "fonts").iterdir())), 56)
+        self.assertEqual(len(list((self.output / "fonts").glob("Opus*"))), 32)
+        self.assertEqual(len(list((self.output / "fonts").iterdir())), 80)
         self.assertFalse((self.output / "fonts/private.woff2").exists())
         self.assertEqual((self.output / "OFL.txt").read_bytes(), b"public notice")
         with ZipFile(self.output / "Codex-typefaces.zip") as archive:
@@ -112,8 +133,9 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn('data-family="opus" href="#tester"', html)
         self.assertIn('href="Opus-OFL.txt"', html)
         self.assertEqual(html.count('href="Opus.zip" download'), 2)
-        self.assertIn("1.000 · 8 TTFs + 8 WOFF2s", html)
-        self.assertIn("Seven families · 56 styles", html)
+        self.assertIn("1.100 · 32 TTFs + 32 WOFF2s", html)
+        self.assertIn("Ten families · 80 styles", html)
+        self.assertIn('content="Try all 80 ', html)
         self.assertNotIn("local(", (self.output / "fonts.css").read_text())
         for current in ("astra", "codex", "opus"):
             nav = re.search(f'aria-label="Collections from {current.title()}"(.*?)</nav>', html, re.S)[1]
@@ -125,12 +147,19 @@ class PublicShowcaseTest(unittest.TestCase):
         self.build()
         css = (self.output / "fonts.css").read_text()
         html = (self.output / "index.html").read_text()
-        self.assertEqual(css.count("@font-face"), 56)
+        self.assertEqual(css.count("@font-face"), 80)
+        menu = re.search(r'<select id="family">(.*?)</select>', html, re.S)[1]
+        self.assertEqual(re.findall(r'<option value="([^"]+)">([^<]+)</option>', menu), list(FAMILIES.items()))
+        self.assertCountEqual(re.findall(r'data-family="([^"]+)"', html), FAMILIES)
+        screen = (self.output / "screen.css").read_text()
+        self.assertIn("font-synthesis: none", screen)
+        for key, family in FAMILIES.items():
+            self.assertIn(f'--{key}: "{family}"', screen)
         self.assertEqual(html.count("data-slant="), 8)
         self.assertIn('value="Regular" data-weight="400" data-slant="normal" selected', html)
         for style, (weight, slant) in STYLES.items():
             self.assertIn(f'value="{style}" data-weight="{weight}" data-slant="{slant}"', html)
-            for family in ("Astra", "Astra Sans", "Astra Mono", "Codex Mono", "Codex Sans", "Codex Serif", "Opus"):
+            for family in FAMILIES.values():
                 filename = f"{family.replace(' ', '')}-{style}.woff2"
                 url = self.asset_url(f"fonts/{filename}")
                 self.assertIn(f'font-family: "{family}"; src: url("{url}") format("woff2"); '
@@ -143,6 +172,34 @@ class PublicShowcaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "identical"):
                 self.build()
         self.assertFalse(self.output.exists())
+
+    def test_original_opus_cannot_stand_in_for_a_missing_family(self):
+        families = tuple(family for family in FAMILIES.values() if family.startswith("Opus"))
+        for missing in families:
+            with self.subTest(missing=missing), patch("build.OPUS", tuple(f for f in families if f != missing)):
+                with self.assertRaisesRegex(ValueError, "Mono, Sans and Serif"):
+                    self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_duplicate_opus_cut_with_valid_checksums_is_not_staged(self):
+        self.opus_files["OpusSerif-BoldItalic.woff2"] = self.opus_files["Opus-BoldItalic.woff2"]
+        self.write_kit(self.opus, "Opus", self.opus_files)
+        with self.assertRaisesRegex(ValueError, "Duplicate font"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_incomplete_or_mislabeled_opus_manifest_is_not_staged(self):
+        for field in ("families", "styles"):
+            with self.subTest(field=field):
+                metadata = json.loads(self.opus_files["manifest.json"])
+                if field == "families":
+                    metadata[field].pop()
+                else:
+                    metadata[field][-1]["woff2"] = "Opus-BoldItalic.woff2"
+                self.write_kit(self.opus, "Opus", {**self.opus_files, "manifest.json": json.dumps(metadata).encode()})
+                with self.assertRaisesRegex(ValueError, field):
+                    self.build()
+                self.assertFalse(self.output.exists())
 
     def test_unmatched_astra_screen_cut_is_not_staged(self):
         for file in ("AstraSans-Regular.ttf", "AstraMono-Regular.woff2", "Astra-Light.ttf", "AstraSans-BoldItalic.woff2"):
@@ -176,8 +233,15 @@ class PublicShowcaseTest(unittest.TestCase):
         urls = re.findall(r'url\("([^"]+)"\)', css)
         self.assertCountEqual(urls, [self.asset_url(f"fonts/{p.name}") for p in (self.output / "fonts").iterdir()])
         preloads = re.findall(r'rel="preload" href="([^"]+)"', html)
-        self.assertTrue(preloads)
+        self.assertEqual(preloads, [self.asset_url(f"fonts/{name}-Regular.woff2") for name in ("Astra", "CodexSans")])
         self.assertTrue(set(preloads).issubset(urls))
+        title = re.search(r'if \(location.hash === "#opus"\) \{\s+for \(const href of (\[.*?\])\)', html)
+        self.assertIsNotNone(title)
+        title_fonts = json.loads(title[1])
+        self.assertCountEqual(title_fonts, [
+            self.asset_url(f"fonts/Opus-{style}.woff2") for style in ("Light", "Regular", "Medium", "Bold")
+        ])
+        self.assertTrue(set(title_fonts).issubset(urls))
 
         before = self.asset_url("fonts.css")
         (self.public / "web/CodexSans-Regular.woff2").write_bytes(b"wOF2updated")
@@ -203,7 +267,8 @@ class PublicShowcaseTest(unittest.TestCase):
 
     def test_mixed_and_unexpected_opus_files_do_not_replace_a_good_stage(self):
         self.build()
-        for file in ("Opus-LightItalic.ttf", "Opus-Medium.woff2", "OFL.txt", "manifest.json"):
+        for file in ("Opus-LightItalic.ttf", "Opus-Medium.woff2", "OpusMono-Regular.ttf",
+                     "OpusSans-Italic.woff2", "OpusSerif-BoldItalic.ttf", "OFL.txt", "manifest.json"):
             with self.subTest(file=file):
                 original = (self.opus / file).read_bytes()
                 (self.opus / file).write_bytes(original + b"stale")

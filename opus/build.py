@@ -1,4 +1,5 @@
-"""Build Opus: eight static styles, desktop TTF and web WOFF2, and the Opus.zip kit."""
+"""Build the Opus family: Opus, Opus Mono, Opus Sans and Opus Serif, eight static styles each,
+desktop TTF and web WOFF2, and the single Opus.zip kit."""
 
 import hashlib
 import json
@@ -35,8 +36,19 @@ from pen import ExtremaPen, Stroke, union
 from styles import FAMILIES, STYLES
 
 OUT = HERE.parent / "dist" / "opus"
-VERSION = "1.000"
+VERSION = "1.100"
 PS_FAMILY = "OpusAgenTTF"
+TOP, BOTTOM = 982, -277
+SPECS = {
+    "Opus": dict(key="opus", role="display", ps="OpusAgenTTF", prefix="Opus", kind=None,
+                 description="Opus: an original phrased text and display typeface, drawn for agenTTF."),
+    "Opus Mono": dict(key="opus-mono", role="mono", ps="OpusMonoAgenTTF", prefix="OpusMono", kind="mono",
+                      description="Opus Mono: the fixed-width coding voice of the original Opus family, drawn for agenTTF."),
+    "Opus Sans": dict(key="opus-sans", role="sans", ps="OpusSansAgenTTF", prefix="OpusSans", kind="sans",
+                      description="Opus Sans: the quiet interface voice of the original Opus family, drawn for agenTTF."),
+    "Opus Serif": dict(key="opus-serif", role="serif", ps="OpusSerifAgenTTF", prefix="OpusSerif", kind="serif",
+                       description="Opus Serif: the reading voice of the original Opus family, drawn for agenTTF."),
+}
 COPYRIGHT = "Copyright 2026 The Opus Project Authors (https://github.com/nothumancode/agenttf)"
 NAMES = {
     "copyright": COPYRIGHT,
@@ -289,11 +301,27 @@ class SkipDegenerate:
 
 
 def drawn_styles():
-    """Each style's glyphs, boxed, with how much the box widened each side."""
+    """Each Opus style's glyphs, boxed, with how much the box widened each side."""
     chars = repertoire()
     out = {}
     for style, weight, it in STYLES:
         out[style] = boxed(Face(weight, it).draw(chars))
+    return out
+
+
+def drawn_voice(kind):
+    """Each style of one practical voice. Mono keeps its cells and is never boxed or kerned."""
+    import cells
+    import siblings
+    chars = repertoire()
+    out = {}
+    for style, weight, it in STYLES:
+        glyphs = siblings.Sibling(kind, weight, it).draw(chars)
+        if kind == "mono":
+            glyphs.update(cells.draw(weight, it))
+            out[style] = (glyphs, {ch: (0, 0) for ch in glyphs})
+        else:
+            out[style] = boxed(glyphs)
     return out
 
 
@@ -307,22 +335,39 @@ def vertical_metrics(all_glyphs):
     return int(top) + 12, int(bottom) - 12
 
 
-def make_font(style, weight, italic_, glyphs, grown, top, bottom):
-    P = Params(weight, italic_)
-    family = FAMILIES[0]
-    cmap = {ord(ch): glyph_name(ord(ch)) for ch in glyphs}
-    names = [".notdef"] + [cmap[code] for code in sorted(cmap)]
+def notdef_glyph(width):
     notdef = pathops.Path()
-    for rect in ((60, 0, 440, 690), (110, 50, 390, 640)):
+    x0, x1 = (60, 440) if width == 500 else (110, 490)
+    for rect in ((x0, 0, x1, 690), (x0 + 50, 50, x1 - 50, 640)):
         sub = pen._polygon([complex(rect[0], rect[1]), complex(rect[2], rect[1]), complex(rect[2], rect[3]),
                             complex(rect[0], rect[3])])
         notdef = pathops.op(notdef, sub, pathops.PathOp.XOR)
-    outlines = {".notdef": to_tt(notdef)}
-    metrics = {".notdef": (500, 60)}
+    return notdef
+
+
+def make_font(style, weight, italic_, glyphs, grown, top, bottom, family="Opus"):
+    spec = SPECS[family]
+    kind = spec["kind"]
+    if kind is None:
+        P = Params(weight, italic_)
+    else:
+        from voices import Voice
+        P = Voice(kind, weight, italic_)
+    mono = kind == "mono"
+    cmap = {ord(ch): glyph_name(ord(ch)) for ch in glyphs}
+    names = [".notdef"] + [cmap[code] for code in sorted(cmap)]
+    notdef_w = P.cell if mono else 500
+    outlines = {".notdef": to_tt(notdef_glyph(notdef_w))}
+    metrics = {".notdef": (notdef_w, 60 if not mono else 110)}
+    cell_names = set()
     for ch, (advance, ink) in glyphs.items():
         name = cmap[ord(ch)]
         tt = to_tt(ink)
         tt.recalcBounds(None)
+        if mono and 0x2500 <= ord(ch) < 0x25A0:
+            import cells
+            cells.hint(tt, P.cell, weight, rails=ord(ch) < 0x2580)
+            cell_names.add(name)
         outlines[name] = tt
         metrics[name] = (advance, getattr(tt, "xMin", 0))
     fb = FontBuilder(1000, isTTF=True)
@@ -335,7 +380,7 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
     typographic = style.replace("Italic", " Italic").strip()
     bold = weight == 700
     legacy = f"{family} {style.removesuffix('Italic')}" if weight in (300, 500) else family
-    ps = f"{PS_FAMILY}-{style}"
+    ps = f"{spec['ps']}-{style}"
     fb.updateHead(fontRevision=float(VERSION), macStyle=int(bold) | (int(italic_) << 1),
                   created=3880051200, modified=3880051200)
     fb.font.recalcTimestamp = False
@@ -345,7 +390,7 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
         "typographicFamily": family, "typographicSubfamily": typographic,
         "fullName": f"{family} {typographic}", "psName": ps,
         "uniqueFontIdentifier": f"{VERSION};NTHC;{ps}",
-        "description": "Opus: an original phrased text and display typeface, drawn for agenTTF.",
+        "description": spec["description"],
     }, mac=False)
     weight_axis = {"name": style.removesuffix("Italic") or "Regular", "value": weight}
     if weight == 400:
@@ -366,14 +411,15 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
         yStrikeoutPosition=round(P.xh * 0.5 + 10), yStrikeoutSize=50,
         ySubscriptXSize=650, ySubscriptYSize=600, ySubscriptYOffset=75,
         ySuperscriptXSize=650, ySuperscriptYSize=600, ySuperscriptYOffset=350,
-        usDefaultChar=0, usBreakChar=32, usMaxContext=2,
+        usDefaultChar=0, usBreakChar=32, usMaxContext=2 if not mono else 0,
     )
     os2 = fb.font["OS/2"]
     pan = os2.panose
-    pan.bFamilyType, pan.bSerifStyle = 2, 13
+    pan.bFamilyType = 2
+    pan.bSerifStyle = {None: 13, "mono": 11, "sans": 11, "serif": 2}[kind]
     pan.bWeight = {300: 4, 400: 5, 500: 6, 700: 8}[weight]
-    pan.bProportion, pan.bLetterForm = 3, (9 if italic_ else 2)
-    fb.setupPost(underlinePosition=-150, underlineThickness=50,
+    pan.bProportion, pan.bLetterForm = (9 if mono else 3), (9 if italic_ else 2)
+    fb.setupPost(underlinePosition=-150, underlineThickness=50, isFixedPitch=int(mono),
                  italicAngle=-P.slant if italic_ else 0)
     fb.setupMaxp()
     prep = newTable("prep")
@@ -384,11 +430,21 @@ def make_font(style, weight, italic_, glyphs, grown, top, bottom):
     gasp.version = 1
     gasp.gaspRange = {0xFFFF: 0x000F}
     fb.font["gasp"] = gasp
-    fea, _ = features(cmap, glyphs, grown, italic_)
-    addOpenTypeFeaturesFromString(fb.font, fea)
+    if not mono:
+        rows, fixed = None, ""
+        if kind is not None:
+            import siblings
+            rows, fixed = siblings.pairs(kind, italic_), siblings.TABULAR.get(kind, "")
+        fea, _ = features(cmap, glyphs, grown, italic_, rows, fixed)
+        addOpenTypeFeaturesFromString(fb.font, fea)
     os2.recalcUnicodeRanges(fb.font)
     os2.ulCodePageRange1, os2.ulCodePageRange2 = code_pages(set(glyphs)), 0
     fb.font["maxp"].maxStackElements = 1
+    if cell_names:
+        prep.program.fromAssembly(["PUSHW[] 511", "SCANCTRL[]", "PUSHB[] 4", "SCANTYPE[]", "PUSHB[] 4 3", "INSTCTRL[]"])
+        fb.font["maxp"].maxStackElements = 2
+        fb.font["maxp"].maxSizeOfInstructions = max(
+            len(outlines[name].program.getBytecode()) for name in cell_names)
     return fb.font
 
 
@@ -402,27 +458,52 @@ def code_pages(chars):
     return bits
 
 
-def build(output=OUT):
+def family_files(family):
+    return [f"{SPECS[family]['prefix']}-{style}" for style, _, _ in STYLES]
+
+
+def build(output=OUT, families=FAMILIES):
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
-    drawn = drawn_styles()
-    top, bottom = vertical_metrics(drawn)
     files = []
-    manifest = {"family": FAMILIES[0], "version": VERSION, "license": "OFL-1.1", "styles": []}
-    for style, weight, it in STYLES:
-        font = make_font(style, weight, it, *drawn[style], top, bottom)
-        ttf = output / f"Opus-{style}.ttf"
-        font.save(ttf)
-        web = TTFont(ttf, recalcTimestamp=False)
-        web.flavor = "woff2"
-        web.save(ttf.with_suffix(".woff2"))
-        files.extend((ttf.name, ttf.with_suffix(".woff2").name))
-        manifest["styles"].append({
-            "style": style, "weight": weight, "italic": it, "css": {"font-weight": weight,
-                                                                    "font-style": "italic" if it else "normal"},
-            "postscript": f"{PS_FAMILY}-{style}", "ttf": ttf.name, "woff2": ttf.with_suffix(".woff2").name,
-        })
-    manifest["characters"] = len(drawn["Regular"][0])
+    manifest = {"family": "Opus", "version": VERSION, "license": "OFL-1.1", "families": [], "styles": []}
+    common = None
+    for family in families:
+        spec = SPECS[family]
+        if spec["kind"] is None:
+            drawn = drawn_styles()
+            top, bottom = vertical_metrics(drawn)
+        else:
+            drawn = drawn_voice(spec["kind"])
+            top, bottom = TOP, BOTTOM
+            text = {style: ({ch: g for ch, g in glyphs.items() if ord(ch) < 0x2500}, grown)
+                    for style, (glyphs, grown) in drawn.items()}
+            reach = vertical_metrics(text)
+            if reach[0] > TOP or reach[1] < BOTTOM:
+                raise ValueError(f"{family} reaches {reach} outside {TOP}/{BOTTOM}")
+        if (top, bottom) != (TOP, BOTTOM):
+            raise ValueError(f"{family} vertical metrics {top}/{bottom} differ from {TOP}/{BOTTOM}")
+        for style, weight, it in STYLES:
+            font = make_font(style, weight, it, *drawn[style], top, bottom, family=family)
+            ttf = output / f"{spec['prefix']}-{style}.ttf"
+            font.save(ttf)
+            web = TTFont(ttf, recalcTimestamp=False)
+            web.flavor = "woff2"
+            web.save(ttf.with_suffix(".woff2"))
+            files.extend((ttf.name, ttf.with_suffix(".woff2").name))
+            manifest["styles"].append({
+                "family": family, "key": spec["key"], "style": style, "weight": weight, "italic": it,
+                "css": {"font-weight": weight, "font-style": "italic" if it else "normal"},
+                "postscript": f"{spec['ps']}-{style}", "ttf": ttf.name, "woff2": ttf.with_suffix(".woff2").name,
+            })
+        chars = set(drawn["Regular"][0])
+        common = chars if common is None else common & chars
+        entry = {"key": spec["key"], "family": family, "role": spec["role"], "postscript": spec["ps"],
+                 "prefix": spec["prefix"], "fixed_pitch": spec["kind"] == "mono", "characters": len(chars)}
+        if spec["kind"] == "mono":
+            entry["advance"] = 600
+        manifest["families"].append(entry)
+    manifest["characters"] = len(common)
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for name in ("OFL.txt", "README.md"):
         shutil.copyfile(HERE / name, output / name)
@@ -443,4 +524,4 @@ def build(output=OUT):
 
 if __name__ == "__main__":
     build()
-    print(f"Built Opus (8 styles) in {OUT}")
+    print(f"Built the Opus family ({len(FAMILIES)} families, {len(FAMILIES) * len(STYLES)} styles) in {OUT}")

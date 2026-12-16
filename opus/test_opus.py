@@ -19,17 +19,53 @@ from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "dist" / "opus"
+VERSION = "1.100"
 STYLES = (
     ("Light", 300, False), ("LightItalic", 300, True), ("Regular", 400, False), ("Italic", 400, True),
     ("Medium", 500, False), ("MediumItalic", 500, True), ("Bold", 700, False), ("BoldItalic", 700, True),
 )
-DESKTOP = [OUT / f"Opus-{style}.ttf" for style, _, _ in STYLES]
+# family, file prefix, PostScript family, role, (x-height, cap height)
+FAMILIES = (
+    ("Opus", "Opus", "OpusAgenTTF", "display", (500, 690)),
+    ("Opus Mono", "OpusMono", "OpusMonoAgenTTF", "mono", (530, 690)),
+    ("Opus Sans", "OpusSans", "OpusSansAgenTTF", "sans", (530, 700)),
+    ("Opus Serif", "OpusSerif", "OpusSerifAgenTTF", "serif", (490, 680)),
+)
+SPEC = {prefix: (family, ps, role, heights) for family, prefix, ps, role, heights in FAMILIES}
+BY_FAMILY = {prefix: [OUT / f"{prefix}-{style}.ttf" for style, _, _ in STYLES] for _, prefix, *_ in FAMILIES}
+DESKTOP = [ttf for files in BY_FAMILY.values() for ttf in files]
 FONTS = [file for ttf in DESKTOP for file in (ttf, ttf.with_suffix(".woff2"))]
-ROMAN, ITALIC = DESKTOP[0::2], DESKTOP[1::2]
+MONO = BY_FAMILY["OpusMono"]
+PROPORTIONAL = [ttf for ttf in DESKTOP if ttf not in MONO]
 SOURCES = ("build.py", "common.py", "fit.py", "italic.py", "kern.py", "kit.py", "marks.py", "params.py", "pen.py",
-           "roman.py", "styles.py", "OFL.txt", "README.md")
+           "roman.py", "styles.py", "accents.py", "capitals.py", "cells.py", "cursive.py", "extras.py", "letters.py",
+           "siblings.py", "signs.py", "strokes.py", "voices.py", "OFL.txt", "README.md")
 CLEARANCE = 20
+CELL = 600
+TOP, BOTTOM = 982, -277
+BOXES = range(0x2500, 0x25A0)
 SAMPLE = "OPUS Opus agenTTF São João, Órbita — opções, ação; Ærøskøbing, Œuvre, naïve, Ðakovo, Łódź, Žluťoučký kůň"
+TURKISH = "Iğdır, İstanbul, Şişli, Çağrı, ılık, Öğün"
+# The released 1.000 Opus cuts: every table but head and name byte for byte, head without its
+# revision and checksum, and name without IDs 3 and 5 (see preserved()).
+RELEASED = {
+    "Light": "2c8e3fe000b33ba692d9627a2f91a6045fa692812c6bd62be2cc19ceb69f7eb0",
+    "LightItalic": "56cf43621a5ea85653015d5e9301e2d8ec6fa9af150aa2c02db08110628cbf3d",
+    "Regular": "bec900f01021b36f1ae989d0d9927d5395843ff2a4d409a9d7ffda1cb0400029",
+    "Italic": "38e1dfb92bafe8bcc0b63c60c0166bd1d5769d321d6c9d7b8e90280c3bd58c78",
+    "Medium": "a6711d0dcd8214b67653db7ff888a463f45209bafc709f4107c44d5de2670f7e",
+    "MediumItalic": "16b9902aed54f91543e386e9be22cdb8d76653ca7f1fc85494152d5f8d78817b",
+    "Bold": "a2ada7dc9d655fc6a6dbaa868ccb35a4956b7edc085f90549adaedfec781fa18",
+    "BoldItalic": "35dc331eeaba3f988a9f014fc71a66b622eec361b3f66b1c8da44fa36747ec58",
+}
+
+
+def prefix_of(file):
+    return file.stem.split("-")[0]
+
+
+def style_of(file):
+    return next(row for row in STYLES if row[0] == file.stem.split("-")[1])
 
 
 def shape(font, text, kern=True):
@@ -41,15 +77,32 @@ def shape(font, text, kern=True):
             for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True)]
 
 
-def outlines(ttf):
+def outlines(ttf, boxes=False):
     with TTFont(ttf) as tt:
         glyphs = tt.getGlyphSet()
         out = {}
         for cp, name in tt.getBestCmap().items():
+            if cp in BOXES and not boxes:
+                continue
             ink = pathops.Path()
             glyphs[name].draw(ink.getPen())
             out[chr(cp)] = (ink, tt["hmtx"][name][0])
         return out
+
+
+def preserved(path):
+    digest = sha256()
+    with TTFont(path) as font:
+        for tag in sorted(font.reader.keys()):
+            if tag not in ("head", "name"):
+                digest.update(tag.encode() + font.reader[tag])
+        fields = {k: v for k, v in vars(font["head"]).items()
+                  if k not in ("fontRevision", "checkSumAdjustment", "tableTag")}
+        digest.update(repr(sorted(fields.items())).encode())
+        names = sorted((r.platformID, r.platEncID, r.langID, r.nameID, r.toUnicode())
+                       for r in font["name"].names if r.nameID not in (3, 5))
+        digest.update(repr(names).encode())
+    return digest.hexdigest()
 
 
 def test_kit_is_self_contained_and_reproducible(tmp_path):
@@ -64,11 +117,18 @@ def test_kit_is_self_contained_and_reproducible(tmp_path):
         assert kit.read("OFL.txt") == (HERE / "OFL.txt").read_bytes()
         assert kit.read("README.md") == (HERE / "README.md").read_bytes()
         manifest = json.loads(kit.read("manifest.json"))
-    assert (manifest["family"], manifest["version"], manifest["license"]) == ("Opus", "1.000", "OFL-1.1")
-    assert [(row["style"], row["weight"], row["italic"]) for row in manifest["styles"]] == list(STYLES)
+    assert (manifest["family"], manifest["version"], manifest["license"]) == ("Opus", VERSION, "OFL-1.1")
+    assert [(row["family"], row["prefix"], row["postscript"], row["role"]) for row in manifest["families"]] == [
+        (family, prefix, ps, role) for family, prefix, ps, role, _ in FAMILIES]
+    assert [row["fixed_pitch"] for row in manifest["families"]] == [False, True, False, False]
+    assert manifest["characters"] == 322
+    assert [(row["family"], row["style"], row["weight"], row["italic"]) for row in manifest["styles"]] == [
+        (family, *row) for family, *_ in FAMILIES for row in STYLES]
     for row in manifest["styles"]:
+        prefix = next(p for f, p, *_ in FAMILIES if f == row["family"])
         assert row["css"] == {"font-weight": row["weight"], "font-style": "italic" if row["italic"] else "normal"}
-        assert (row["ttf"], row["woff2"]) == (f"Opus-{row['style']}.ttf", f"Opus-{row['style']}.woff2")
+        assert (row["ttf"], row["woff2"]) == (f"{prefix}-{row['style']}.ttf", f"{prefix}-{row['style']}.woff2")
+        assert row["postscript"] == f"{SPEC[prefix][1]}-{row['style']}"
     digest = sha256((OUT / "Opus.zip").read_bytes()).hexdigest()
     assert (OUT / "Opus.zip.sha256").read_text() == f"{digest}  Opus.zip\n"
 
@@ -82,10 +142,17 @@ def test_kit_is_self_contained_and_reproducible(tmp_path):
     assert (tmp_path / "dist/opus/Opus.zip").read_bytes() == (OUT / "Opus.zip").read_bytes()
 
 
+@pytest.mark.parametrize("ttf", BY_FAMILY["Opus"], ids=lambda f: f.stem)
+def test_original_opus_is_unchanged_but_for_its_version(ttf):
+    """The display Opus keeps its 1.000 drawing, spacing, kerning and names; only the version moves."""
+    assert preserved(ttf) == RELEASED[style_of(ttf)[0]]
+
+
 @pytest.mark.parametrize("file", FONTS, ids=lambda f: f.name)
 def test_integrity_and_names(file, tmp_path):
-    style, weight, italic = next(row for row in STYLES if row[0] == file.stem.split("-")[1])
-    legacy = "Opus" + {300: " Light", 500: " Medium"}.get(weight, "")
+    family, ps, role, heights = SPEC[prefix_of(file)]
+    style, weight, italic = style_of(file)
+    legacy = family + {300: " Light", 500: " Medium"}.get(weight, "")
     subfamily = style.replace("Italic", " Italic").strip()
     link = {(False, False): "Regular", (True, False): "Bold", (False, True): "Italic",
             (True, True): "Bold Italic"}[weight == 700, italic]
@@ -94,34 +161,46 @@ def test_integrity_and_names(file, tmp_path):
     with TTFont(clean) as font:
         name = font["name"].getDebugName
         assert name(0) == (HERE / "OFL.txt").read_text().splitlines()[0]
-        assert (name(1), name(2), name(4), name(6)) == (legacy, link, f"Opus {subfamily}", f"OpusAgenTTF-{style}")
-        assert (name(3), name(5)) == (f"1.000;NTHC;OpusAgenTTF-{style}", "Version 1.000")
-        assert (name(16), name(17)) == ("Opus", subfamily)
+        assert (name(1), name(2), name(4), name(6)) == (legacy, link, f"{family} {subfamily}", f"{ps}-{style}")
+        assert (name(3), name(5)) == (f"{VERSION};NTHC;{ps}-{style}", f"Version {VERSION}")
+        assert (name(16), name(17)) == (family, subfamily)
         assert "SIL Open Font License" in name(13) and name(14) == "https://openfontlicense.org/"
-        assert round(font["head"].fontRevision, 3) == 1.0
+        assert round(font["head"].fontRevision, 3) == float(VERSION)
         assert font["head"].macStyle == (weight == 700) + 2 * italic
         os2 = font["OS/2"]
         assert os2.fsType == 0 and os2.usWeightClass == weight and os2.usWidthClass == 5
         assert os2.fsSelection == {"Regular": 0xC0, "Italic": 0x81, "Bold": 0xA0, "Bold Italic": 0xA1}[link]
         assert os2.ulCodePageRange1 & 1 and os2.ulCodePageRange1 & 2
         assert os2.usWinAscent >= font["head"].yMax and os2.usWinDescent >= -font["head"].yMin
-        assert (os2.sxHeight, os2.sCapHeight) == (500, 690)
+        assert (os2.sxHeight, os2.sCapHeight) == heights
         angle = 9 if italic else 0
         assert font["post"].italicAngle == -angle
         assert font["hhea"].caretSlopeRun == round(tan(radians(angle)) * font["hhea"].caretSlopeRise)
-        assert font["hmtx"]["M"][0] > font["hmtx"]["i"][0]
+        assert font["post"].isFixedPitch == (role == "mono")
+        if role != "mono":
+            assert font["hmtx"]["M"][0] > font["hmtx"]["i"][0]
 
 
-def test_vertical_metrics_match_across_styles():
+def test_postscript_names_are_unique_and_never_bare_opus():
+    seen = set()
+    for ttf in DESKTOP:
+        with TTFont(ttf) as font:
+            ps = font["name"].getDebugName(6)
+            ids = {font["name"].getDebugName(3), ps}
+        assert ps.split("-")[0].endswith("AgenTTF") and ps not in seen
+        seen.add(ps)
+        assert all("Opus-" not in value for value in ids)
+    assert len(seen) == 32
+
+
+def test_vertical_metrics_match_across_every_family_and_style():
     rows = set()
     for ttf in DESKTOP:
         with TTFont(ttf) as font:
             os2, hhea = font["OS/2"], font["hhea"]
             rows.add((hhea.ascent, hhea.descent, hhea.lineGap, os2.sTypoAscender, os2.sTypoDescender,
                       os2.sTypoLineGap, os2.usWinAscent, os2.usWinDescent, font["head"].unitsPerEm))
-    assert len(rows) == 1
-    ascent, descent, gap, *_ = rows.pop()
-    assert gap == 0 and 1.15 <= (ascent - descent) / 1000 <= 1.3
+    assert rows == {(TOP, BOTTOM, 0, TOP, BOTTOM, 0, TOP, -BOTTOM, 1000)}
 
 
 @pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
@@ -141,22 +220,24 @@ def test_webfont_preserves_desktop_outlines_metrics_and_layout(ttf):
             assert italic.Flags == 2 and italic.LinkedValue == 1
         if weight.Value == 400:
             assert weight.Flags == 2 and weight.LinkedValue == 700
-    assert ttf.with_suffix(".woff2").stat().st_size < 32_000
+    assert ttf.with_suffix(".woff2").stat().st_size < 40_000
 
 
 @pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
 def test_repertoire_and_shaping(ttf):
-    with TTFont(ttf) as font, TTFont(DESKTOP[2]) as regular:
+    with TTFont(ttf) as font, TTFont(BY_FAMILY[prefix_of(ttf)][2]) as regular, TTFont(BY_FAMILY["Opus"][2]) as opus:
         cmap = font.getBestCmap()
         western = bytes(range(32, 256)).decode("cp1252", errors="ignore")
         central = bytes(range(32, 256)).decode("cp1250", errors="ignore")
-        required = set(western + central + SAMPLE + "←↑→↓−") - {"\x7f", "\xad"}
+        required = set(western + central + SAMPLE + TURKISH + "←↑→↓−") - {"\x7f", "\xad"}
         assert required <= set(map(chr, cmap))
-        assert len(cmap) == len(set(cmap.values())) == 322
+        text = {cp: name for cp, name in cmap.items() if cp not in BOXES}
+        assert set(text) == set(opus.getBestCmap()) and len(text) == len(set(text.values())) == 322
+        assert set(cmap) - set(text) == (set(BOXES) if ttf in MONO else set())
         assert cmap == regular.getBestCmap()
         assert font.getGlyphOrder()[0] == ".notdef" and "GSUB" not in font
         native = freetype.Face(str(ttf))
-        assert native.postscript_name == f"OpusAgenTTF-{ttf.stem.split('-')[1]}".encode()
+        assert native.postscript_name == f"{SPEC[prefix_of(ttf)][1]}-{style_of(ttf)[0]}".encode()
         native.set_pixel_sizes(0, 42)
         hb_font = hb.Font(hb.Face(ttf.read_bytes()))
         for cp, name in cmap.items():
@@ -166,8 +247,9 @@ def test_repertoire_and_shaping(ttf):
             native.load_char(char, freetype.FT_LOAD_RENDER)
             assert any(native.glyph.bitmap.buffer), name
             assert shape(hb_font, char) == [(font.getGlyphID(name), font["hmtx"][name][0])], char
-        assert shape(hb_font, SAMPLE) == shape(hb_font, unicodedata.normalize("NFD", SAMPLE))
-        assert all(gid for gid, _ in shape(hb_font, SAMPLE))
+        for sample in (SAMPLE, TURKISH):
+            assert shape(hb_font, sample) == shape(hb_font, unicodedata.normalize("NFD", sample))
+            assert all(gid for gid, _ in shape(hb_font, sample))
 
 
 @pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
@@ -181,10 +263,11 @@ def test_outlines_stay_in_their_box_and_have_no_slivers(ttf):
             glyph = tt["glyf"][tt.getBestCmap()[ord(char)]]
             assert 0 <= glyph.xMin < glyph.xMax <= advance, char
             assert all(abs(part.area) > 1500 for part in ink.contours), char
-            assert -300 < glyph.yMin and glyph.yMax < 1000, char
+            assert BOTTOM <= glyph.yMin and glyph.yMax <= TOP, char
 
 
-@pytest.mark.parametrize("family", [ROMAN, ITALIC], ids=["roman", "italic"])
+@pytest.mark.parametrize("family", [files[i::2] for files in BY_FAMILY.values() for i in (0, 1)],
+                         ids=[f"{p}-{s}" for p in BY_FAMILY for s in ("roman", "italic")])
 def test_weights_progress_with_the_same_construction(family):
     """Every glyph gains ink from Light to Bold and keeps its counters (same contour count)."""
     drawn = [outlines(ttf) for ttf in family]
@@ -199,7 +282,8 @@ def test_weights_progress_with_the_same_construction(family):
         assert len(list(drawn[0][char][0].contours)) == 2
 
 
-def test_light_is_airy_but_visible():
+@pytest.mark.parametrize("prefix", list(BY_FAMILY))
+def test_light_is_airy_but_visible(prefix):
     """H stems in a one-unit strip under the bar: Light keeps about four fifths of Regular."""
     strip = pathops.Path()
     strip.moveTo(0, 200)
@@ -212,13 +296,14 @@ def test_light_is_airy_but_visible():
         ink = outlines(ttf)["H"][0]
         return pathops.op(ink, strip, pathops.PathOp.INTERSECTION).area / 2
 
-    for faces in (ROMAN, ITALIC):
+    files = BY_FAMILY[prefix]
+    for faces in (files[0::2], files[1::2]):
         light, regular, medium, bold = map(stem, faces)
         assert light < regular < medium < bold
         assert light >= 62 and 0.74 < light / regular < 0.9 and bold / regular > 1.45
 
 
-@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+@pytest.mark.parametrize("ttf", PROPORTIONAL, ids=lambda f: f.stem)
 def test_spacing_in_a_shaper(ttf):
     font = hb.Font(hb.Face(ttf.read_bytes()))
 
@@ -229,10 +314,123 @@ def test_spacing_in_a_shaper(ttf):
     assert adjustment("To") <= adjustment("Tô") and adjustment("To") < 0
     assert adjustment("HH") == adjustment("oo") == 0
     assert adjustment("qj") > -120
-    if ttf in ITALIC:
-        assert adjustment("of") < -100 and adjustment("nj") < -100
+    if prefix_of(ttf) == "Opus":
+        if style_of(ttf)[2]:
+            assert adjustment("of") < -100 and adjustment("nj") < -100
+        else:
+            assert adjustment("nn") == 0
     else:
-        assert adjustment("nn") == 0
+        assert adjustment("nn") == adjustment("ll") == adjustment("mn") == 0
+    if prefix_of(ttf) == "OpusSans":
+        figures = "0123456789"
+        assert len({shape(font, figure)[0][1] for figure in figures}) == 1
+        with TTFont(ttf) as tt:
+            others = [chr(cp) for cp in tt.getBestCmap() if not chr(cp).isspace()]
+        assert all(adjustment(a + b) == adjustment(b + a) == 0 for a in figures for b in others)
+
+
+@pytest.mark.parametrize("ttf", MONO, ids=lambda f: f.stem)
+def test_mono_keeps_one_cell(ttf):
+    """Every glyph, space and .notdef included, is one 600-unit cell, unkerned, with its ink inside."""
+    with TTFont(ttf) as font:
+        assert {advance for advance, _ in font["hmtx"].metrics.values()} == {CELL}
+        assert font["hhea"].advanceWidthMax == CELL and font["OS/2"].xAvgCharWidth == CELL
+        assert font["OS/2"].panose.bProportion == 9 and font["post"].isFixedPitch == 1
+        assert not {"GPOS", "GSUB", "kern"} & set(font.keys())
+        for name in font.getGlyphOrder():
+            glyph = font["glyf"][name]
+            if glyph.numberOfContours:
+                assert 0 <= glyph.xMin and glyph.xMax <= CELL, name
+    font = hb.Font(hb.Face(ttf.read_bytes()))
+    assert {advance for _, advance in shape(font, SAMPLE + " {[(0O1lI|rn m)]} <=> -> != ~=")} == {CELL}
+
+
+@pytest.mark.parametrize("ttf", MONO, ids=lambda f: f.stem)
+def test_mono_cells_join_into_continuous_rails(ttf):
+    """Box and block glyphs reach the cell edges, and hinted they tile without seams."""
+    with TTFont(ttf) as font:
+        cmap = font.getBestCmap()
+        for cp in BOXES:
+            glyph = font["glyf"][cmap[cp]]
+            for x, y in glyph.coordinates:
+                assert (abs(x) > 3 or x == 0) and (abs(x - CELL) > 3 or x == CELL), (hex(cp), x)
+                assert (abs(y - TOP) > 3 or y == TOP) and (abs(y - BOTTOM) > 3 or y == BOTTOM), (hex(cp), y)
+        for cp, edges in ((0x2500, "lr"), (0x2502, "tb"), (0x253C, "lrtb"), (0x2550, "lr"), (0x2551, "tb"),
+                          (0x2588, "lrtb"), (0x2580, "lrt"), (0x2584, "lrb"), (0x258C, "ltb"), (0x2590, "rtb")):
+            glyph = font["glyf"][cmap[cp]]
+            reach = {"l": glyph.xMin == 0, "r": glyph.xMax == CELL, "t": glyph.yMax == TOP, "b": glyph.yMin == BOTTOM}
+            assert all(reach[edge] for edge in edges), (hex(cp), reach)
+    face = freetype.Face(str(ttf))
+    for size in range(11, 25):
+        face.set_pixel_sizes(0, size)
+        ascent, descent = face.size.ascender >> 6, -(face.size.descender >> 6)
+        for mode in (freetype.FT_LOAD_TARGET_NORMAL, freetype.FT_LOAD_TARGET_MONO):
+            for char in "█─═━▀▄│║┃▌▐":
+                face.load_char(char, freetype.FT_LOAD_RENDER | mode)
+                glyph, bitmap = face.glyph, face.glyph.bitmap
+                cell = glyph.advance.x >> 6
+                if mode == freetype.FT_LOAD_TARGET_MONO:
+                    rows = [bytes(bitmap.buffer[r * bitmap.pitch:(r + 1) * bitmap.pitch]) for r in range(bitmap.rows)]
+                    ink = [[bool(row[c // 8] & (0x80 >> c % 8)) * 255 for c in range(bitmap.width)] for row in rows]
+                else:
+                    ink = [bitmap.buffer[r * bitmap.pitch:r * bitmap.pitch + bitmap.width] for r in range(bitmap.rows)]
+                if char in "█─═━▀▄":
+                    assert (glyph.bitmap_left, bitmap.width) == (0, cell), (char, size, mode)
+                    assert all(row[0] == row[cell // 2] == row[-1] for row in ink), (char, size, mode)
+                if char in "█│║┃▌▐":
+                    assert (glyph.bitmap_top, bitmap.rows) == (ascent, ascent + descent), (char, size, mode)
+                    assert [max(row) for row in ink] == [max(ink[bitmap.rows // 2])] * bitmap.rows, (char, size, mode)
+
+
+RAIL = {"LIGHT": "─│", "SINGLE": "─│", "HEAVY": "━┃", "DOUBLE": "═║"}
+JOINS = ("┌┐└┘├┤┬┴┼╭╮╯╰┏┓┗┛┣┫┳┻╋╔╗╚╝╠╣╦╩╬╒╓╕╖╘╙╛╜╞╟╡╢╤╥╧╨╪╫┍┎┑┒┕┖┙┚┝┞┟┠┡┢┥┦┧┨┩┪┭┮┯┰┱┲┵┶┷┸┹┺┽┾┿"
+         "╀╁╂╃╄╅╆╇╈╉╊")
+
+
+def arms(char):
+    """Which cell edges a box glyph's arms reach, and the rail style of each."""
+    words = unicodedata.name(char).replace("BOX DRAWINGS ", "").replace("ARC ", "").split(" AND ")
+    edges = {"LEFT": "l", "RIGHT": "r", "UP": "t", "DOWN": "b", "HORIZONTAL": "lr", "VERTICAL": "tb"}
+    out, style = {}, None
+    for part in words:
+        style = next((w for w in part.split() if w in RAIL), style)
+        for word in part.split():
+            for edge in edges.get(word, ""):
+                out[edge] = style
+    return {edge: (style or "LIGHT") for edge, style in out.items()}
+
+
+@pytest.mark.parametrize("ttf", MONO, ids=lambda f: f.stem)
+def test_mono_junctions_meet_their_rails(ttf):
+    """Hinted, every junction's arm lands on the same pixels as the plain rule it continues."""
+    face = freetype.Face(str(ttf))
+    for size in range(11, 21):
+        face.set_pixel_sizes(0, size)
+        ascent, height = face.size.ascender >> 6, (face.size.ascender - face.size.descender) >> 6
+        for mode, slack in ((freetype.FT_LOAD_TARGET_NORMAL, 8), (freetype.FT_LOAD_TARGET_MONO, 0)):
+            def cell(char):
+                face.load_char(char, freetype.FT_LOAD_RENDER | mode)
+                glyph, bitmap = face.glyph, face.glyph.bitmap
+                grid = [[0] * (glyph.advance.x >> 6) for _ in range(height)]
+                for r in range(bitmap.rows):
+                    for c in range(bitmap.width):
+                        if mode == freetype.FT_LOAD_TARGET_MONO:
+                            value = 255 * bool(bitmap.buffer[r * bitmap.pitch + c // 8] & (0x80 >> c % 8))
+                        else:
+                            value = bitmap.buffer[r * bitmap.pitch + c]
+                        grid[ascent - glyph.bitmap_top + r][glyph.bitmap_left + c] = value
+                return grid
+
+            def edge(grid, side):
+                return {"l": [row[0] for row in grid], "r": [row[-1] for row in grid], "t": grid[0], "b": grid[-1]}[side]
+
+            rails = {char: cell(char) for pair in RAIL.values() for char in pair}
+            for char in JOINS:
+                grid = cell(char)
+                for side, style in arms(char).items():
+                    rule = rails[RAIL[style][side in "tb"]]
+                    pairs = zip(edge(grid, side), edge(rule, side), strict=True)
+                    assert all(abs(a - b) <= slack for a, b in pairs), (char, side, size, mode)
 
 
 @pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
@@ -252,7 +450,7 @@ def test_native_reading_sizes(ttf):
             assert len(prints) == len(group), (group, size)
 
 
-@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+@pytest.mark.parametrize("ttf", PROPORTIONAL, ids=lambda f: f.stem)
 def test_pair_clearance(ttf):
     """Every pair, kerned, keeps CLEARANCE units of white between the two letters."""
     font = hb.Font(hb.Face(ttf.read_bytes()))

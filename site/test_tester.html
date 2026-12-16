@@ -8,7 +8,7 @@
     const load = FontFace.prototype.load;
     const gates = new Map();
     window.release = {};
-    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus"]) {
+    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif"]) {
       gates.set(family, new Promise(resolve => release[family] = resolve));
     }
     FontFace.prototype.load = async function () {
@@ -55,9 +55,9 @@
     };
     const showing = (family, slant) => nodes.every(node => {
       const css = view.getComputedStyle(node);
-      return css.fontFamily.includes(family) && css.fontStyle === slant && css.visibility === "visible";
+      return css.fontFamily.split(",")[0].replace(/['"]/g, "") === family && css.fontStyle === slant && css.visibility === "visible";
     });
-    check(previews.length === 4 && doc.fonts.size === 56, "Incomplete build");
+    check(previews.length === 4 && doc.fonts.size === 80, "Incomplete build");
     await until(() => nodes.every(node => node.style.fontFamily), "Default proofs did not load");
     check(showing("Astra", "normal"), "Incorrect opening proofs");
     input(sample, "Where 00?");
@@ -80,7 +80,7 @@
     choose("astra-mono");
     view.release["Codex Mono"]();
     view.release["Codex Serif"]();
-    await until(() => [...doc.fonts].filter(face => face.family !== "Opus").every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => !face.family.startsWith("Opus")).every(face => face.status === "loaded"),
       "Did not warm the original styles");
     check(showing("Astra Mono", "italic"), "Stale completion overrode a reselected face");
     choose("opus");
@@ -89,14 +89,33 @@
       "A pending Opus Bold Italic replaced a ready proof");
     view.release.Opus();
     await until(() => showing("Opus", "italic"), "Did not select Opus Bold Italic");
-    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm all 56 styles");
+    choose("opus-mono");
+    check(showing("Opus", "italic"), "A pending family replaced the original Opus");
+    choose("opus-serif");
+    const ready = nodes.map(node => node.style.fontFamily);
+    choose("opus-sans");
+    check(nodes.every((node, i) => node.style.fontFamily === ready[i]), "A pending Sans cut replaced a ready proof");
+    view.release["Opus Sans"]();
+    await until(() => showing("Opus Sans", "italic"), "Selected Opus Sans waited for older requests");
+    view.release["Opus Mono"]();
+    view.release["Opus Serif"]();
+    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm all 80 styles");
+    check(showing("Opus Sans", "italic"), "A late family replaced Opus Sans");
     check(sample.value === "Still editing" && doc.activeElement === sample && sample.style.fontSize === "55px",
       "Pending edits, focus or size lost");
     check(sample.selectionStart === 2 && sample.selectionEnd === 5, "Pending selection lost");
     check(previews.every(node => node.textContent === sample.value), "Comparison lost pending edits");
     check(nodes.map(node => view.getComputedStyle(node).fontWeight).join() === "700,300,400,500,700",
       "Weights no longer match the selected style and comparison");
-    return "56 loaded faces, pending edits and selection, weight shortcut, Try link, stale completion and reselection";
+    for (const option of doc.querySelectorAll("#family option")) {
+      choose(option.value);
+      for (const cut of style.options) {
+        change(style, cut.value);
+        check(showing(option.textContent, cut.dataset.slant) && view.getComputedStyle(sample).fontWeight === cut.dataset.weight,
+          `Wrong proof for ${option.textContent} ${cut.textContent}`);
+      }
+    }
+    return "80 loaded faces and selections, pending edits and selection, weight shortcut, Try link, stale completion and reselection";
   }
 
   const result = document.querySelector("#result");

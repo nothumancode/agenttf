@@ -4,11 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all 56 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <meta name="description" content="Try all 80 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
   <title>agenTTF — Astra, Codex &amp; Opus</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    if (location.hash === "#opus") {
+      for (const href of [/* opus preloads */]) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "font";
+        link.crossOrigin = "anonymous";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
+  </script>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="screen.css">
   <script src="eclipse.js" defer></script>
@@ -198,22 +210,50 @@
         </div>
       </div>
     </section>
+    <div id="quartet" class="paper quartet">
+      <section id="opus-mono" aria-labelledby="opus-mono-title">
+        <div class="proof-head">
+          <h3 id="opus-mono-title">Opus Mono</h3>
+          <a href="#tester" data-family="opus-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <pre aria-label="A bar in four-four. The violins, viola and cello pass a melody down and back in eighth notes."><span>4/4    1  &amp;  2  &amp;  3  &amp;  4  &amp;</span>
+Vln I  <b>E5</b> ·  ·  ·  ·  ·  ·  <b>E5</b>
+Vln II ·  <b>C5</b> ·  ·  ·  ·  <b>C5</b> ·
+Viola  ·  ·  <b>A4</b> ·  ·  <b>A4</b> ·  ·
+Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
+      </section>
+      <section id="opus-sans" aria-labelledby="opus-sans-title">
+        <div class="proof-head">
+          <h3 id="opus-sans-title">Opus Sans</h3>
+          <a href="#tester" data-family="opus-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4>Open rehearsal <time>19:30</time></h4>
+        <p>Quarteto do Norte · Sala 2, Porto</p>
+        <dl>
+          <div><dt>Entrance</dt><dd>West</dd></div>
+          <div><dt>Level</dt><dd>Balcony</dd></div>
+          <div><dt>Row</dt><dd>M</dd></div>
+          <div><dt>Seats</dt><dd>12–13</dd></div>
+        </dl>
+      </section>
+      <article id="opus-serif" aria-labelledby="opus-serif-title">
+        <div class="proof-head">
+          <h3 id="opus-serif-title">Opus Serif</h3>
+          <a href="#tester" data-family="opus-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4>Four bows,<br> <em>one melody.</em></h4>
+        <p>The first violin plays a single note. The second takes the next, a third lower. By the time the tune reaches the cello, the girl in the last row has turned her head.</p>
+        <p><em>On the way back, she knows where to look.</em></p>
+      </article>
+    </div>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>Seven families · 56 styles</p>
+          <p>Ten families · 80 styles</p>
         </div>
         <div class="settings" hidden>
-          <div><label for="family">Typeface</label><select id="family">
-            <option value="astra">Astra</option>
-            <option value="astra-sans">Astra Sans</option>
-            <option value="astra-mono">Astra Mono</option>
-            <option value="mono">Codex Mono</option>
-            <option value="sans">Codex Sans</option>
-            <option value="serif">Codex Serif</option>
-            <option value="opus">Opus</option>
-          </select></div>
+          <div><label for="family">Typeface</label><select id="family"><!-- family options --></select></div>
           <div><label for="style">Style</label><select id="style"><!-- style options --></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
@@ -246,10 +286,10 @@
       </div>
       <div class="release">
         <h3 class="opus">Opus</h3>
-        <p>Upright and italic<br><!-- opus version --> · 8 TTFs + 8 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
+        <p>Opus, Mono, Sans and Serif<br><!-- opus version --> · 32 TTFs + 32 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Opus.zip" download>Download Opus <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For fixed-width text choose Astra Mono, Codex Mono or Opus Mono. The public kits have no Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
