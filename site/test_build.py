@@ -158,11 +158,13 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn(f'content="Try all {len(FAMILIES) * len(STYLES)} ', html)
         self.assertNotIn("<!--", html)
         collections = ["astra", "codex", "opus", "fable"]
+        self.assertEqual(html.count('class="masthead"'), 1)
+        self.assertEqual(html.count('class="collections"'), 1)
+        nav = re.search(r'<nav aria-label="Collections"(.*?)</nav>', html, re.S)[1]
+        self.assertEqual(re.findall(r'href="#(.*?)"', nav), collections)
+        self.assertIn(f'src="{self.asset_url("stage.js")}"', html)
         for current in collections:
-            nav = re.search(f'aria-label="Collections from {current.title()}"(.*?)</nav>', html, re.S)[1]
-            self.assertEqual(re.findall(r'href="#(.*?)"', nav), collections)
-            self.assertEqual(nav.count("aria-current"), 1)
-            self.assertIn(f'href="#{current}" aria-current="location"', nav)
+            self.assertEqual(html.count(f'href="#{current}"'), 1)
             self.assertEqual(html.count(f'id="{current}"'), 1)
 
     def test_fable_download_version_checksum_and_notice_match(self):
@@ -281,6 +283,7 @@ class PublicShowcaseTest(unittest.TestCase):
             self.asset_url(f"fonts/Astra-{style}.woff2") for style in ("Light", "Medium", "Bold")
         ])
         self.assertEqual(routes["#fable"], [self.asset_url("fonts/Fable-Bold.woff2")])
+        self.assertEqual(routes["#codex"], [self.asset_url("fonts/CodexMono-Bold.woff2")])
         for fonts in routes.values():
             self.assertTrue(set(fonts).issubset(urls))
 

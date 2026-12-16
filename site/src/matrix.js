@@ -236,6 +236,9 @@
       replay();
     });
     motion.addEventListener("change", settle);
+    chamber.closest(".collection").addEventListener("retire", () => {
+      if (frame !== null) settle();
+    });
     document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); });
   }
 
@@ -245,7 +248,8 @@
     if (!entry.contentRect.width || !entry.contentRect.height) return;
     if (!requestedFace) {
       requestedFace = true;
-      mount().catch(() => { fallback.hidden = false; });
+      chamber.setAttribute("aria-busy", "true");
+      mount().catch(() => { fallback.hidden = false; }).finally(() => chamber.removeAttribute("aria-busy"));
     } else if (layouts && (width !== canvas.clientWidth || height !== canvas.clientHeight)) {
       if (typeset()) settle();
     }

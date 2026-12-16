@@ -197,12 +197,12 @@
   }
 
   for (const link of document.querySelectorAll("[data-family]")) {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
       family.value = link.dataset.family;
       setFace();
     });
   }
-  document.addEventListener("click", () => document.documentElement.classList.add("smooth"), { once: true });
   family.addEventListener("change", setFace);
   style.addEventListener("change", setFace);
   size.addEventListener("input", () => {
