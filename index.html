@@ -4,28 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all 80 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
-  <title>agenTTF — Astra, Codex &amp; Opus</title>
+  <meta name="description" content="Try all 112 styles of Astra, Codex, Opus and Fable from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <title>agenTTF — Astra, Codex, Opus &amp; Fable</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
   <script>
-    if (location.hash === "#opus") {
-      for (const href of ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"]) {
-        const link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "font";
-        link.crossOrigin = "anonymous";
-        link.href = href;
-        document.head.append(link);
-      }
+    const priority = {"#opus": ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"], "#tester": ["fonts/Astra-Light.woff2?v=43adb8455c37efd9", "fonts/Astra-Medium.woff2?v=ecc07e04c250fbc2", "fonts/Astra-Bold.woff2?v=1f52d139ba5d202f"], "#fable": ["fonts/Fable-Bold.woff2?v=473a9ad76f53ca40"]};
+    for (const href of priority[location.hash] || []) {
+      const link = document.createElement("link");
+      Object.assign(link, { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
+      document.head.append(link);
     }
   </script>
-  <link rel="stylesheet" href="fonts.css?v=420417e4cb22f01b">
-  <link rel="stylesheet" href="screen.css?v=8b1bd076af29cc07">
+  <link rel="stylesheet" href="fonts.css?v=c46cad60442c9c72">
+  <link rel="stylesheet" href="screen.css?v=be7c261624307b2f">
   <script src="eclipse.js?v=dc5e48af6da51a38" defer></script>
   <script src="matrix.js?v=f4cf1fa2d5a54693" defer></script>
   <script src="crescendo.js?v=eae381924bfe73a1" defer></script>
+  <script src="fox.js?v=57308a5907333dde" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -37,18 +34,19 @@
   </svg>
   <header class="wrap masthead">
     <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-    <nav aria-label="Collections from Astra" class="collections">
-      <a href="#astra" aria-current="location">Astra</a>
-      <a href="#codex">Codex</a>
-      <a href="#opus">Opus</a>
-    </nav>
-    <nav aria-label="Tools from Astra" class="tools">
-      <a href="#tester">Type tester</a>
-      <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-    </nav>
+<nav aria-label="Collections from Astra" class="collections">
+  <a href="#astra" aria-current="location">Astra</a>
+  <a href="#codex">Codex</a>
+  <a href="#opus">Opus</a>
+  <a href="#fable">Fable</a>
+</nav>
+<nav aria-label="Tools from Astra" class="tools">
+  <a href="#tester">Type tester</a>
+  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+</nav>
   </header>
   <main>
-    <h1 class="sr-only">agenTTF — three type collections</h1>
+    <h1 class="sr-only">agenTTF — four type collections</h1>
     <section id="astra" aria-labelledby="astra-title">
       <div class="sky" aria-hidden="true">
         <div class="eclipse"><canvas></canvas><canvas class="engraving"></canvas></div>
@@ -102,15 +100,16 @@
     <section id="codex" class="paper" aria-labelledby="codex-title">
       <div class="wrap masthead">
         <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-        <nav aria-label="Collections from Codex" class="collections">
-          <a href="#astra">Astra</a>
-          <a href="#codex" aria-current="location">Codex</a>
-          <a href="#opus">Opus</a>
-        </nav>
-        <nav aria-label="Tools from Codex" class="tools">
-          <a href="#tester">Type tester</a>
-          <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-        </nav>
+<nav aria-label="Collections from Codex" class="collections">
+  <a href="#astra">Astra</a>
+  <a href="#codex" aria-current="location">Codex</a>
+  <a href="#opus">Opus</a>
+  <a href="#fable">Fable</a>
+</nav>
+<nav aria-label="Tools from Codex" class="tools">
+  <a href="#tester">Type tester</a>
+  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+</nav>
       </div>
       <div class="wrap spread">
         <div class="directory">
@@ -176,15 +175,16 @@
     <section id="opus" class="paper" aria-labelledby="opus-title">
       <div class="wrap masthead">
         <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
-        <nav aria-label="Collections from Opus" class="collections">
-          <a href="#astra">Astra</a>
-          <a href="#codex">Codex</a>
-          <a href="#opus" aria-current="location">Opus</a>
-        </nav>
-        <nav aria-label="Tools from Opus" class="tools">
-          <a href="#tester">Type tester</a>
-          <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
-        </nav>
+<nav aria-label="Collections from Opus" class="collections">
+  <a href="#astra">Astra</a>
+  <a href="#codex">Codex</a>
+  <a href="#opus" aria-current="location">Opus</a>
+  <a href="#fable">Fable</a>
+</nav>
+<nav aria-label="Tools from Opus" class="tools">
+  <a href="#tester">Type tester</a>
+  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+</nav>
       </div>
       <div class="score">
         <svg class="stave" aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="none">
@@ -246,14 +246,85 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         <p><em>On the way back, she knows where to look.</em></p>
       </article>
     </div>
+    <section id="fable" aria-labelledby="fable-title">
+      <div class="woodcut paper">
+        <canvas aria-hidden="true" hidden></canvas>
+        <div class="wrap masthead">
+          <a class="brand" href="#top" aria-label="agenTTF, back to top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
+<nav aria-label="Collections from Fable" class="collections">
+  <a href="#astra">Astra</a>
+  <a href="#codex">Codex</a>
+  <a href="#opus">Opus</a>
+  <a href="#fable" aria-current="location">Fable</a>
+</nav>
+<nav aria-label="Tools from Fable" class="tools">
+  <a href="#tester">Type tester</a>
+  <a href="#install" aria-label="Downloads"><span>Downloads</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+</nav>
+        </div>
+        <div class="impression">
+          <h2 id="fable-title">fable</h2>
+          <button type="button" id="find-fox" hidden aria-describedby="fox-note">Find the fox.</button>
+          <p class="sr-only" id="fox-note">Activate or drag across the word. The f curls like a tail. The spaces in a and e become eyes, the cuts in b and l become ears, and the space inside b becomes a nose.</p>
+        </div>
+        <div class="wrap colophon">
+          <p><span>Fable</span> Display · Bold</p>
+          <div class="actions">
+            <a class="try" data-family="fable" href="#tester">Try Fable <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="direct" href="Fable.zip" download aria-label="Download Fable" title="Download Fable"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="orchard">
+        <section id="fable-mono" aria-labelledby="fable-mono-title">
+          <div class="proof-head">
+            <h3 id="fable-mono-title">Fable Mono</h3>
+            <a href="#tester" data-family="fable-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <pre aria-label="Orchard log. All sixteen paw prints have been swept away."><b>$</b> tail -5 orchard.log
+
+<span>time   tree   prints  swept</span>
+05:41  pear       04     04
+05:42  plum       08     08
+05:43  apple      12     12
+05:44  cherry     16     <b>16</b></pre>
+        </section>
+        <section id="fable-sans" aria-labelledby="fable-sans-title">
+          <div class="proof-head">
+            <h3 id="fable-sans-title">Fable Sans</h3>
+            <a href="#tester" data-family="fable-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>East gate <span>2 sightings</span></h4>
+          <details>
+            <summary><time>05:43</time> First visitor</summary>
+            <p>A mouse settles under the latch.</p>
+          </details>
+          <details>
+            <summary><time>05:44</time> Second visitor</summary>
+            <p>A fox arrives with snow on her tail.</p>
+          </details>
+        </section>
+        <article id="fable-serif" aria-labelledby="fable-serif-title">
+          <div class="proof-head">
+            <h3 id="fable-serif-title">Fable Serif</h3>
+            <a href="#tester" data-family="fable-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Fox and the <em>first snow.</em></h4>
+          <p>At dawn Fox slipped through the orchard. Every four steps she turned and brushed the snow smooth with her tail.</p>
+          <p>At the far gate Mouse was waiting.</p>
+          <p>“How did you find me?” asked Fox.</p>
+          <p><em>“I followed the only path without footprints.”</em></p>
+        </article>
+      </div>
+    </section>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>Ten families · 80 styles</p>
+          <p>14 families · 112 styles</p>
         </div>
         <div class="settings" hidden>
-          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="astra-sans">Astra Sans</option><option value="astra-mono">Astra Mono</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option><option value="opus">Opus</option><option value="opus-mono">Opus Mono</option><option value="opus-sans">Opus Sans</option><option value="opus-serif">Opus Serif</option></select></div>
+          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="astra-sans">Astra Sans</option><option value="astra-mono">Astra Mono</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option><option value="opus">Opus</option><option value="opus-mono">Opus Mono</option><option value="opus-sans">Opus Sans</option><option value="opus-serif">Opus Serif</option><option value="fable">Fable</option><option value="fable-mono">Fable Mono</option><option value="fable-sans">Fable Sans</option><option value="fable-serif">Fable Serif</option></select></div>
           <div><label for="style">Style</label><select id="style"><option value="Light" data-weight="300" data-slant="normal">Light</option><option value="LightItalic" data-weight="300" data-slant="italic">Light Italic</option><option value="Regular" data-weight="400" data-slant="normal" selected>Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
@@ -289,13 +360,18 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         <p>Opus, Mono, Sans and Serif<br>1.100 · 32 TTFs + 32 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Opus.zip" download>Download Opus <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For fixed-width text choose Astra Mono, Codex Mono or Opus Mono. The public kits have no Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <div class="release">
+        <h3 class="fable">Fable</h3>
+        <p>Fable, Mono, Sans and Serif<br>1.000 · 32 TTFs + 32 WOFF2s<br><a href="Fable-OFL.txt">SIL Open Font License</a> · <a href="Fable.zip.sha256" download>SHA-256</a></p>
+        <a class="try" href="Fable.zip" download>Download Fable <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <p>All four kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose a Mono family. These kits don’t include Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=cd0bf7beeb593502" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=0d52920b9c1bcf77" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>

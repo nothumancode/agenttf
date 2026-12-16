@@ -70,6 +70,30 @@
       detail: "Switch from upright to italic to see the two storeys of the g in girl become one.",
       size: 22,
     },
+    fable: {
+      text: "fable",
+      comparison: "fable",
+      detail: "Look at the white shapes inside the a and e, then at the tops of the b and l.",
+      size: Math.max(48, Math.min(96, Math.round(window.innerWidth / 12))),
+    },
+    "fable-mono": {
+      text: "$ tail -2 orchard.log\n05:43  apple     12\n05:44  cherry    16",
+      comparison: "05:43  apple",
+      detail: "Compare the two rows. A space, a zero and a lowercase l each take one cell.",
+      size: 18,
+    },
+    "fable-sans": {
+      text: "East gate\n2 sightings before sunrise",
+      comparison: "East gate",
+      detail: "Compare the openings of the e and a in “East gate” at label size.",
+      size: 18,
+    },
+    "fable-serif": {
+      text: "At the far gate Mouse was waiting. “How did you find me?” asked Fox.",
+      comparison: "The far gate",
+      detail: "Compare the rhythm of the upright and italic in the same line of prose.",
+      size: 20,
+    },
   };
   let edited = false;
   let resized = false;
@@ -123,7 +147,7 @@
     const selected = style.selectedOptions[0];
     const label = name + " " + selected.textContent;
     const isItalic = selected.dataset.slant === "italic";
-    const px = key === "astra" ? 40 : 16;
+    const px = key === "astra" || key === "fable" ? 40 : 16;
 
     async function show(element, option) {
       const { weight, slant } = option.dataset;
