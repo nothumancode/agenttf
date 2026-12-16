@@ -1,11 +1,9 @@
 """Punctuation, signs and the letters outside the alphabet."""
 
-from math import cos, radians, sin, tan
-
 from .figures import FIG
 from .geom import C, direction
-from .glyph import G, ROMAN, roman
-from .lower import bowl, ring, tailpen, vee
+from .glyph import ROMAN, G, roman
+from .lower import bowl, ring, vee
 from .pen import Sk, both, minus, oval, poly, rect, shape, union
 from .upper import arm, capring, cbowl, cstem, width
 
@@ -26,12 +24,26 @@ def comma(K, x, top=None, r=None):
     top = 2 * r if top is None else top
     drop = K.xh * 0.25 + r * 0.3
     if K.display:
-        head = poly([C(x - r, top), C(x + r, top), C(x + r, top - r * 1.2), C(x - r * 0.8, top - 2 * r - drop * 0.9),
-                     C(x - r * 0.2, top - r * 1.75), C(x - r, top - r * 1.75)])
+        head = poly(
+            [
+                C(x - r, top),
+                C(x + r, top),
+                C(x + r, top - r * 1.2),
+                C(x - r * 0.8, top - 2 * r - drop * 0.9),
+                C(x - r * 0.2, top - r * 1.75),
+                C(x - r, top - r * 1.75),
+            ]
+        )
         return K.lean(head)
     head = oval(x, top - r, r, r)
-    tail = poly([C(x - r * 0.3, top - 2 * r + r * 0.18), C(x + r * 0.98, top - r * 1.2), C(x + r * 0.5, top - 2 * r - drop * 0.45),
-                 C(x - r * 0.85, top - 2 * r - drop * 0.9)])
+    tail = poly(
+        [
+            C(x - r * 0.3, top - 2 * r + r * 0.18),
+            C(x + r * 0.98, top - r * 1.2),
+            C(x + r * 0.5, top - 2 * r - drop * 0.45),
+            C(x - r * 0.85, top - 2 * r - drop * 0.9),
+        ]
+    )
     return K.lean(union([head, tail]))
 
 
@@ -87,15 +99,23 @@ def _quotes(K, ch):
     r = R(K) * 0.94
     top = K.cap + K.cap * 0.03
     gap = 2 * r + K.S * 0.5 + K.xh * 0.03
-    drop = K.xh * 0.25 + r * 0.3
     if ch in "'\"′″":
         h = K.cap * (0.30 if ch in "'\"" else 0.34)
         t = K.S * (1.0 if not K.mono else 1.1)
         lean_ = 0.0 if ch in "'\"" else h * 0.42
 
         def tick(x):
-            return K.lean(poly([C(x - t * 0.5 + lean_ * 0.5, top), C(x + t * 0.5 + lean_ * 0.5, top),
-                                C(x + t * 0.20 - lean_ * 0.5, top - h), C(x - t * 0.20 - lean_ * 0.5, top - h)]))
+            return K.lean(
+                poly(
+                    [
+                        C(x - t * 0.5 + lean_ * 0.5, top),
+                        C(x + t * 0.5 + lean_ * 0.5, top),
+                        C(x + t * 0.20 - lean_ * 0.5, top - h),
+                        C(x - t * 0.20 - lean_ * 0.5, top - h),
+                    ]
+                )
+            )
+
         step = t * 1.0 + K.xh * 0.12
         parts = [tick(0)] if ch in "'′" else [tick(0), tick(step)]
         return G(*parts, zone=(K.cap * 0.6, K.cap), sb=(0.8, 0.8))
@@ -112,7 +132,6 @@ def _bang(K, ch):
     S, H, cap = K.SC, K.HC, K.cap
     r = R(K)
     flip = ch in "¡¿"
-    up = _U(K)
     if ch in "!¡":
         gap = r * 2 + cap * 0.085
         body = poly([C(-S * 0.56, cap), C(S * 0.56, cap), C(S * 0.26, gap), C(-S * 0.26, gap)])
@@ -125,17 +144,12 @@ def _bang(K, ch):
         sk.to(w - S * 0.5, cap * 0.745, -90, k=0.60).to(w * 0.50, cap * 0.40, 250, t0=1.0, t1=1.2)
         sk.line(w * 0.50 - 2, r * 2 + cap * 0.10)
         tail = (K.tail, cap * 0.2, -1) if K.tail else None
-        hook = up.stroke(sk, K.pen(S=S * 0.96, H=H, flare0=tail), start=("tip", 20) if K.display else None, end=0)
+        hook = K.stroke(sk, K.pen(S=S * 0.96, H=H, flare0=tail), start=("tip", 20) if K.display else None, end=0)
+        hook = hook.transform(1, 0, -K.shear, 1, K.shear * K.pivot, 0)
         ink = union([hook, oval(w * 0.50, r - K.ov * 0.3, r, r, 0.60 if K.display else 0.5523)])
     if flip:
-        ink = ink.transform(-1, 0, 0, -1, w0 * 2, K.xh + K.xh * 0.02 - (K.desc * 0 + 0) + (cap - K.xh) * 0 )
-        ink = ink.transform(1, 0, 0, 1, 0, -(cap - K.xh) * 0.0 - (cap - (K.xh - K.desc * 0.9)) * 0)
-        ink = ink.transform(1, 0, 0, 1, 0, cap - K.xh - (cap - (K.xh - K.desc)) - K.desc * 0.08)
-    return G(K.lean(ink), zone=(0, K.xh) if not flip else (0, K.xh), sb=(1.0, 1.0))
-
-
-def stroke_plain(K, sk, S, H=None, **kw):
-    return K.stroke(sk, K.pen(S=S, H=H if H is not None else S * K.H / K.S), **kw)
+        ink = ink.transform(-1, 0, 0, -1, w0 * 2, K.xh)
+    return G(K.lean(ink), zone=(0, K.xh), sb=(1.0, 1.0))
 
 
 @roman("(", ")", "[", "]", "{", "}")
@@ -148,7 +162,7 @@ def _brackets(K, ch):
     if ch in "()":
         w = cap * (0.30 if not K.mono else 0.36)
         sk = Sk(w, top, 228).to(S * 0.5, mid, -90, t0=0.9, t1=1.0).to(w, bot, -48, t0=1.0, t1=0.9)
-        ink = up.stroke(sk, K.pen(S=S * 0.96, H=H * 0.9, power=1.0) if False else K.pen(S=S * 0.96, H=H * 0.84), start=0, end=0)
+        ink = up.stroke(sk, K.pen(S=S * 0.96, H=H * 0.84), start=0, end=0)
     elif ch in "[]":
         w = cap * (0.27 if not K.mono else 0.36)
         t = H * (0.9 if not K.serif else 1.0)
@@ -163,6 +177,7 @@ def _brackets(K, ch):
             sk = Sk(S * 0.06, mid, 0).to(xs, mid + sign * r * 1.25, 90 * sign, k=0.62).line(xs, end - sign * r * 1.15)
             sk.to(w, end - sign * H * 0.42, 0, k=0.62)
             return up.stroke(sk, K.pen(S=S * 0.90, H=H * 0.86))
+
         ink = union([half(1), half(-1)])
     if mirror:
         ink = ink.transform(-1, 0, 0, 1, w, 0)
@@ -179,7 +194,12 @@ def _slashes(K, ch):
             return G(K.lean(rect(-t / 2, bot, t / 2, top)), zone=(0, cap), soft=False)
         mid = (top + bot) / 2
         g = cap * 0.07
-        return G(K.lean(rect(-t / 2, bot, t / 2, mid - g)), K.lean(rect(-t / 2, mid + g, t / 2, top)), zone=(0, cap), soft=False)
+        return G(
+            K.lean(rect(-t / 2, bot, t / 2, mid - g)),
+            K.lean(rect(-t / 2, mid + g, t / 2, top)),
+            zone=(0, cap),
+            soft=False,
+        )
     w = cap * (0.44 if not K.mono else 0.56)
     ink = K.diag(0, bot, w, top, S * 0.92) if ch == "/" else K.diag(0, top, w, bot, S * 0.92)
     return G(ink, zone=(0, cap), sb=(0.5, 0.5))
@@ -187,11 +207,11 @@ def _slashes(K, ch):
 
 @roman("-", "–", "—", "_", "−", "+", "=", "±", "×", "÷", "<", ">", "¬", "~", "^", "≠", "≤", "≥", "≈", "∞")
 def _dashes(K, ch):
-    S, H, cap, xh = K.S, K.H, K.cap, K.xh
+    _S, H, cap, xh = K.S, K.H, K.cap, K.xh
     t = H * (0.96 if not K.serif else 1.12)
     ax = K.axis
     mw = K.figw * 0.98 if not K.mono else 440
-    opts = dict(zone=(0, cap), sb=(0.9, 0.9), soft=False, knife=False)
+    opts = {"zone": (0, cap), "sb": (0.9, 0.9), "soft": False, "knife": False}
     if K.sans:
         opts["adv"] = round(K.figw + 2 * K.base * 0.86)
     if ch == "-":
@@ -201,7 +221,12 @@ def _dashes(K, ch):
     if ch in "–—":
         w = (500 if ch == "–" else 880) if not K.mono else (520 if ch == "–" else 600)
         y = xh * 0.5 + K.ov if not K.mono else ax
-        g = G(K.lean(rect(0, y - t / 2, w, y + t / 2)), zone=(0, xh), sb=(0.4, 0.4) if ch == "–" else (0.0, 0.0), soft=False)
+        g = G(
+            K.lean(rect(0, y - t / 2, w, y + t / 2)),
+            zone=(0, xh),
+            sb=(0.4, 0.4) if ch == "–" else (0.0, 0.0),
+            soft=False,
+        )
         if ch == "—" and not K.mono:
             g.adv, g.lsb = w, 0
         return g
@@ -222,31 +247,71 @@ def _dashes(K, ch):
         slash = K.diag(mw * 0.30, ax - gap * 2.7, mw * 0.70, ax + gap * 2.7, t * 0.95)
         return G(bar(ax + gap), bar(ax - gap), slash, **opts)
     if ch == "≈":
+
         def wave(y):
-            sk = Sk(0, y - t * 0.5, 58).to(mw * 0.27, y + t * 0.62, 0, t0=0.9).to(mw * 0.73, y - t * 0.62, 0, t0=1.1, t1=1.1)
+            sk = (
+                Sk(0, y - t * 0.5, 58)
+                .to(mw * 0.27, y + t * 0.62, 0, t0=0.9)
+                .to(mw * 0.73, y - t * 0.62, 0, t0=1.1, t1=1.1)
+            )
             sk.to(mw, y + t * 0.5, 58, t1=0.9)
             return K.stroke(sk, K.pen(S=t * 0.94, even=True))
+
         return G(wave(ax + gap), wave(ax - gap), **{**opts, "soft": True})
     if ch == "±":
         up = ax + cap * 0.10
-        return G(bar(up), K.lean(rect(mw / 2 - t / 2, up - mw * 0.40, mw / 2 + t / 2, up + mw * 0.40)), bar(ax - mw * 0.5 + t * 0.2), **opts)
+        return G(
+            bar(up),
+            K.lean(rect(mw / 2 - t / 2, up - mw * 0.40, mw / 2 + t / 2, up + mw * 0.40)),
+            bar(ax - mw * 0.5 + t * 0.2),
+            **opts,
+        )
     if ch == "×":
         d = mw * 0.40
         cx = mw / 2
-        a = K.lean(poly([C(cx - d - t * 0.36, ax - d + t * 0.36), C(cx - d + t * 0.36, ax - d - t * 0.36), C(cx + d + t * 0.36, ax + d - t * 0.36), C(cx + d - t * 0.36, ax + d + t * 0.36)]))
-        b = K.lean(poly([C(cx - d - t * 0.36, ax + d - t * 0.36), C(cx - d + t * 0.36, ax + d + t * 0.36), C(cx + d + t * 0.36, ax - d + t * 0.36), C(cx + d - t * 0.36, ax - d - t * 0.36)]))
+        a = K.lean(
+            poly(
+                [
+                    C(cx - d - t * 0.36, ax - d + t * 0.36),
+                    C(cx - d + t * 0.36, ax - d - t * 0.36),
+                    C(cx + d + t * 0.36, ax + d - t * 0.36),
+                    C(cx + d - t * 0.36, ax + d + t * 0.36),
+                ]
+            )
+        )
+        b = K.lean(
+            poly(
+                [
+                    C(cx - d - t * 0.36, ax + d - t * 0.36),
+                    C(cx - d + t * 0.36, ax + d + t * 0.36),
+                    C(cx + d + t * 0.36, ax - d + t * 0.36),
+                    C(cx + d - t * 0.36, ax - d - t * 0.36),
+                ]
+            )
+        )
         return G(a, b, **opts)
     if ch == "÷":
         r = R(K) * 0.9
-        return G(bar(ax), rdot(K, mw / 2, ax + gap + r * 1.1, r), rdot(K, mw / 2, ax - gap - r * 1.1, r), **{**opts, "soft": True})
+        return G(
+            bar(ax),
+            rdot(K, mw / 2, ax + gap + r * 1.1, r),
+            rdot(K, mw / 2, ax - gap - r * 1.1, r),
+            **{**opts, "soft": True},
+        )
     if ch in "<>≤≥":
         d = mw * (0.40 if ch in "<>" else 0.34)
         lift = 0 if ch in "<>" else cap * 0.085
         tt = t * 1.02
         run = abs(C(mw, d))
         hw = tt * run / d
-        pts = [C(mw, ax + d + lift), C(0, ax + lift), C(mw, ax - d + lift), C(mw, ax - d + lift + tt * run / mw),
-               C(hw, ax + lift), C(mw, ax + d + lift - tt * run / mw)]
+        pts = [
+            C(mw, ax + d + lift),
+            C(0, ax + lift),
+            C(mw, ax - d + lift),
+            C(mw, ax - d + lift + tt * run / mw),
+            C(hw, ax + lift),
+            C(mw, ax + d + lift - tt * run / mw),
+        ]
         if ch in ">≥":
             pts = [C(mw - z.real, z.imag) for z in reversed(pts)]
         parts = [K.lean(poly(pts))]
@@ -256,7 +321,11 @@ def _dashes(K, ch):
     if ch == "¬":
         return G(bar(ax), K.lean(rect(mw - t, ax - cap * 0.2, mw, ax)), **opts)
     if ch == "~":
-        sk = Sk(0, ax - t * 0.9, 60).to(mw * 0.27, ax + t * 0.85, 0, t0=0.9).to(mw * 0.73, ax - t * 0.85, 0, t0=1.1, t1=1.1)
+        sk = (
+            Sk(0, ax - t * 0.9, 60)
+            .to(mw * 0.27, ax + t * 0.85, 0, t0=0.9)
+            .to(mw * 0.73, ax - t * 0.85, 0, t0=1.1, t1=1.1)
+        )
         sk.to(mw, ax + t * 0.9, 60, t1=0.9)
         return G(K.stroke(sk, K.pen(S=t * 1.02, even=True)), **{**opts, "soft": True})
     if ch == "^":
@@ -265,13 +334,33 @@ def _dashes(K, ch):
         run = abs(C(w, h))
         hw, drop = tt * run / h, tt * run / w
         y0 = cap - h
-        return G(K.lean(poly([C(mw / 2 - w, y0), C(mw / 2, cap), C(mw / 2 + w, y0), C(mw / 2 + w - hw, y0), C(mw / 2, cap - drop),
-                              C(mw / 2 - w + hw, y0)])), **opts)
+        return G(
+            K.lean(
+                poly(
+                    [
+                        C(mw / 2 - w, y0),
+                        C(mw / 2, cap),
+                        C(mw / 2 + w, y0),
+                        C(mw / 2 + w - hw, y0),
+                        C(mw / 2, cap - drop),
+                        C(mw / 2 - w + hw, y0),
+                    ]
+                )
+            ),
+            **opts,
+        )
     # infinity
     w = mw * (1.5 if not K.mono else 1.16)
     r = cap * 0.17
-    sk = Sk(w / 2, ax, 48).to(w * 0.78, ax + r, 0, t0=1.0).to(w - t * 0.5, ax, -90, k=0.6).to(w * 0.78, ax - r, 180, k=0.6)
-    sk.to(w / 2, ax, 132).to(w * 0.22, ax + r, 180).to(t * 0.5, ax, -90, k=0.6).to(w * 0.22, ax - r, 0, k=0.6).to(w / 2, ax, 48)
+    sk = (
+        Sk(w / 2, ax, 48)
+        .to(w * 0.78, ax + r, 0, t0=1.0)
+        .to(w - t * 0.5, ax, -90, k=0.6)
+        .to(w * 0.78, ax - r, 180, k=0.6)
+    )
+    sk.to(w / 2, ax, 132).to(w * 0.22, ax + r, 180).to(t * 0.5, ax, -90, k=0.6).to(w * 0.22, ax - r, 0, k=0.6).to(
+        w / 2, ax, 48
+    )
     o = dict(opts)
     o.pop("adv", None)
     o["soft"] = True
@@ -290,8 +379,16 @@ def _signs(K, ch):
         for i in range(5):
             a = direction(90 + i * 72)
             n = a * 1j
-            arms.append(poly([C(0, cy) + a * r + n * t * 0.52, C(0, cy) + a * r - n * t * 0.52, C(0, cy) - a * r * 0.12 - n * t * 0.16,
-                              C(0, cy) - a * r * 0.12 + n * t * 0.16]))
+            arms.append(
+                poly(
+                    [
+                        C(0, cy) + a * r + n * t * 0.52,
+                        C(0, cy) + a * r - n * t * 0.52,
+                        C(0, cy) - a * r * 0.12 - n * t * 0.16,
+                        C(0, cy) - a * r * 0.12 + n * t * 0.16,
+                    ]
+                )
+            )
         return G(K.lean(union(arms)), zone=(cap * 0.4, cap), sb=(0.7, 0.7), knife=False)
     if ch == "#":
         w = K.figw * 1.06 if not K.mono else 470
@@ -308,12 +405,22 @@ def _signs(K, ch):
 
         def zero(cx, y0):
             return ring(K, cx, d * (1.0 if not K.mono else 0.56), y0, y0 + d, S=t, H=th, sq=0.58)
+
         if K.mono:
-            dd = d * 0.56
-            parts = [zero(dd / 2, cap - d), zero(w - dd / 2, 0), K.diag(S * 0.2, 0, w - S * 0.2, cap, t * 0.9)]
-            if ch == "‰":
-                parts = [zero(dd / 2, cap - d), zero(w * 0.56 - dd * 0.0, 0), zero(w - dd / 2 + 6, 0),
-                         K.diag(S * 0.1, 0, w * 0.62, cap, t * 0.9)]
+
+            def counter(x, y, rx):
+                thickness = 24 + 0.245 * S
+                return minus(oval(x, y, rx, 115, 0.60), oval(x, y, rx - thickness, 115 - thickness, 0.60))
+
+            if ch == "%":
+                parts = [counter(109, cap - 115, 109), counter(411, 115, 109), K.diag(47, 0, 473, cap, t * 0.9)]
+            else:
+                parts = [
+                    counter(86, cap - 115, 86),
+                    counter(257, 115, 86),
+                    counter(457, 115, 86),
+                    K.diag(0, 0, 361, cap, t * 0.78),
+                ]
             return G(*parts, zone=(0, cap), knife=False)
         parts = [zero(d / 2, cap - d), zero(w - d / 2, 0), K.diag(w * 0.24, 0, w * 0.76, cap, t * 0.92)]
         if ch == "‰":
@@ -321,7 +428,9 @@ def _signs(K, ch):
         return G(*parts, zone=(0, cap), knife=False)
     if ch == "°":
         d = cap * 0.36
-        return G(ring(K, d / 2, d, cap - d, cap, S=S * 0.66, H=H * 0.74, sq=0.5523), zone=(cap * 0.5, cap), sb=(0.7, 0.7))
+        return G(
+            ring(K, d / 2, d, cap - d, cap, S=S * 0.66, H=H * 0.74, sq=0.5523), zone=(cap * 0.5, cap), sb=(0.7, 0.7)
+        )
     t = S * 0.9
     top, bot = cap + cap * 0.03, -cap * 0.2
     wb = cap * 0.19 + t * 0.5
@@ -336,10 +445,12 @@ def _signs(K, ch):
 @roman("&")
 def _amp(K, ch):
     S, H, cap, ov = K.SC, K.HC, K.cap, K.ov
-    w = cap * (0.90 if not K.mono else 0.0) + (0 if not K.mono else 500) + (S - K.SC / K.grow) * 0.6
+    w = (500 if K.mono else cap * 0.90) + (S - K.SC / K.grow) * 0.6
     h = cap
     sk = Sk(w - S * 0.3, 0, 132).to(w * 0.20, h * 0.795, 92, t0=1.9, t1=0.9).to(w * 0.385, h + ov - H / 2, 0, k=0.6)
-    sk.to(w * 0.57, h * 0.815, -90, k=0.6).to(S * 0.52, h * 0.265, -92, t0=1.1, t1=1.2).to(w * 0.40, -ov + H / 2, 0, k=0.6)
+    sk.to(w * 0.57, h * 0.815, -90, k=0.6).to(S * 0.52, h * 0.265, -92, t0=1.1, t1=1.2).to(
+        w * 0.40, -ov + H / 2, 0, k=0.6
+    )
     sk.to(w * 0.875, h * 0.47, 64, t0=1.0, t1=1.3)
     return G(K.stroke(sk, K.pen(S=S * 0.94, H=H)), zone=(0, cap), knife=False)
 
@@ -355,8 +466,14 @@ def _at(K, ch):
     ri_x, ri_y = rx * (0.40 if not K.mono else 0.34), ry * 0.40
     xi = cx + ri_x + t * 0.1
     inner = ring(K, cx - t * 0.2, 2 * ri_x + t * 0.6, cy - ri_y, cy + ri_y, S=t, H=th, sq=0.58)
-    sk = Sk(xi, cy + ri_y, -90).line(xi, cy - ri_y * 0.62).to(xi + (cx + rx - t / 2 - xi) * 0.5, cy - ri_y - th * 0.2, 0, k=0.6)
-    sk.to(cx + rx - t / 2, cy + ry * 0.10, 90, k=0.6).to(cx, cy + ry - th / 2, 180, k=0.60).to(cx - rx + t / 2, cy, -90, k=0.60)
+    sk = (
+        Sk(xi, cy + ri_y, -90)
+        .line(xi, cy - ri_y * 0.62)
+        .to(xi + (cx + rx - t / 2 - xi) * 0.5, cy - ri_y - th * 0.2, 0, k=0.6)
+    )
+    sk.to(cx + rx - t / 2, cy + ry * 0.10, 90, k=0.6).to(cx, cy + ry - th / 2, 180, k=0.60).to(
+        cx - rx + t / 2, cy, -90, k=0.60
+    )
     sk.to(cx, cy - ry + th / 2, 0, k=0.60).to(cx + rx * 0.70, cy - ry * 0.74, 34, t1=1.0)
     return G(inner, K.stroke(sk, K.pen(S=t, H=th)), zone=(0, cap), knife=False)
 
@@ -364,27 +481,37 @@ def _at(K, ch):
 @roman("$", "¢", "£", "¥", "€", "¤", "ƒ")
 def _money(K, ch):
     S, H, cap, xh, ov = K.SC, K.HC, K.cap, K.xh, K.ov
-    opts = dict(zone=(0, cap))
+    opts = {"zone": (0, cap)}
     if K.sans:
         opts["adv"] = round(K.figw + 2 * K.base * 0.86)
     if ch == "$":
         g = ROMAN["S"](K, "S")
         w = width(K, "S")
         t = S * 0.74
-        bar = [K.lean(rect(w / 2 - t / 2, cap - H * 0.5, w / 2 + t / 2, cap + cap * 0.105)),
-               K.lean(rect(w / 2 - t / 2, -cap * 0.105, w / 2 + t / 2, H * 0.5))]
+        bar = [
+            K.lean(rect(w / 2 - t / 2, cap - H * 0.5, w / 2 + t / 2, cap + cap * 0.105)),
+            K.lean(rect(w / 2 - t / 2, -cap * 0.105, w / 2 + t / 2, H * 0.5)),
+        ]
         return G(*g.parts, *bar, **opts)
     if ch == "¢":
         g = ROMAN["c"](K, "c")
         w = K.co * (0.96 if not K.mono else 1.06) + K.S * 1.72
         t = K.S * 0.74
         x = w * 0.52
-        bar = [K.lean(rect(x - t / 2, xh - K.H * 0.5, x + t / 2, xh + cap * 0.11)), K.lean(rect(x - t / 2, -cap * 0.11, x + t / 2, K.H * 0.5))]
+        bar = [
+            K.lean(rect(x - t / 2, xh - K.H * 0.5, x + t / 2, xh + cap * 0.11)),
+            K.lean(rect(x - t / 2, -cap * 0.11, x + t / 2, K.H * 0.5)),
+        ]
         return G(*g.parts, *bar, **{**opts, "zone": (0, xh)})
     if ch == "£":
         w = K.figw * 1.08
         xs = w * 0.36
-        sk = Sk(w * 0.92, cap * 0.80, 126).to(w * 0.63, cap + ov - H / 2, 180, t0=0.9).to(xs, cap * 0.70, -90, k=0.6).line(xs, H * 0.5)
+        sk = (
+            Sk(w * 0.92, cap * 0.80, 126)
+            .to(w * 0.63, cap + ov - H / 2, 180, t0=0.9)
+            .to(xs, cap * 0.70, -90, k=0.6)
+            .line(xs, H * 0.5)
+        )
         tail = (K.tail, cap * 0.2, -1) if K.tail else None
         hook = K.stroke(sk, K.pen(S=S * 0.96, H=H, flare0=tail), start=("tip", 20) if K.display else None)
         return G(hook, K.bar(0, w, H / 2, H), K.bar(w * 0.04, w * 0.74, cap * 0.44, H * 0.94), **opts)
@@ -392,18 +519,33 @@ def _money(K, ch):
         w = width(K, "Y") * (0.94 if not K.mono else 1.0)
         yj = cap * 0.44
         tl = tr = S * 0.9
-        ink, apex, xm = vee(K, 0, w, cap, yj - S * 0.3, tl, tr, S * 0.9)
+        ink, _apex, xm = vee(K, 0, w, cap, yj - S * 0.3, tl, tr, S * 0.9)
         stem_ = K.stem(xm, 0, yj, S, 0, 0)
         bw = w * 0.36
-        return G(ink, stem_, K.bar(xm - bw, xm + bw, cap * 0.40, H * 0.9), K.bar(xm - bw, xm + bw, cap * 0.215, H * 0.9), **opts, knife=False)
+        return G(
+            ink,
+            stem_,
+            K.bar(xm - bw, xm + bw, cap * 0.40, H * 0.9),
+            K.bar(xm - bw, xm + bw, cap * 0.215, H * 0.9),
+            **opts,
+            knife=False,
+        )
     if ch == "€":
         w = K.figw * 1.14 if not K.mono else 470
         cx = w * 0.56
         yt, yb = cap + ov - H / 2, -ov + H / 2
-        sk = Sk(w - S * 0.3, cap * 0.80, 136).to(cx + S * 0.1, yt, 180, t0=0.95).to(w * 0.12 + S * 0.5, cap * 0.5, -90, k=0.6)
+        sk = (
+            Sk(w - S * 0.3, cap * 0.80, 136)
+            .to(cx + S * 0.1, yt, 180, t0=0.95)
+            .to(w * 0.12 + S * 0.5, cap * 0.5, -90, k=0.6)
+        )
         sk.to(cx + S * 0.14, yb, 0, k=0.6).to(w - S * 0.22, cap * 0.20, 46)
-        c = K.stroke(sk, K.pen(S=S * 0.98, H=H), start=("tip", 22) if K.display else (90 if K.mono else None),
-                     end=("tip", 20) if K.display else (90 if K.mono else None))
+        c = K.stroke(
+            sk,
+            K.pen(S=S * 0.98, H=H),
+            start=("tip", 22) if K.display else (90 if K.mono else None),
+            end=("tip", 20) if K.display else (90 if K.mono else None),
+        )
         bars = [K.bar(0, w * 0.68, cap * 0.585, H * 0.86), K.bar(0, w * 0.62, cap * 0.415, H * 0.86)]
         return G(c, *bars, **opts)
     if ch == "¤":
@@ -422,26 +564,38 @@ def _money(K, ch):
     # florin
     s, h = K.S, K.H
     x0 = xh * 0.46
-    lean_ = 0.14 if not K.italic else 0.0
     sk = Sk(x0 + xh * 0.56, K.asc - xh * 0.13, 118).to(x0 + xh * 0.30, K.asc + ov - h / 2, 180, t0=0.9)
-    sk.to(x0 + xh * 0.06, K.asc - xh * 0.34, -98, k=0.6).line(x0 - xh * 0.10, K.desc + xh * 0.30)
-    sk.to(x0 - xh * 0.34, K.desc - ov + h / 2, 180, d0=-98, t0=0.9).to(x0 - xh * 0.56, K.desc + xh * 0.10, 122)
-    return G(K.stroke(sk, K.pen(S=s, H=h)), K.bar(x0 - xh * 0.30, x0 + xh * 0.38, xh - h * 0.5, h), zone=(0, xh))
+    sk.to(x0, K.asc - xh * 0.34, -90, k=0.6).line(x0, K.desc + xh * 0.30)
+    sk.to(x0 - xh * 0.30, K.desc - ov + h / 2, 180, k=0.6).to(x0 - xh * 0.54, K.desc + xh * 0.10, 122)
+    hook = K.stroke(sk, K.pen(S=s, H=h)).transform(skewX=0.1, translateX=-0.05 * xh)
+    return G(hook, K.bar(x0 - xh * 0.30, x0 + xh * 0.38, xh - h * 0.5, h), zone=(0, xh))
 
 
 @roman("§", "¶", "©", "®", "™", "ª", "º", "¹", "²", "³", "¼", "½", "¾", "µ")
 def _marks(K, ch):
-    S, H, cap, xh, ov = K.SC, K.HC, K.cap, K.xh, K.ov
+    S, H, cap, xh, _ov = K.SC, K.HC, K.cap, K.xh, K.ov
     if ch == "§":
         w = K.figw * 0.92
         t, th = S * 0.86, H * 0.9
         top, bot = cap + cap * 0.02, -cap * 0.20
         hh = top - bot
         cx = w / 2
-        a = Sk(w - S * 0.42, top - hh * 0.115, 122).to(cx, top - th / 2, 180, t0=0.9).to(t * 0.56, top - hh * 0.165, -90, k=0.58)
-        a.to(cx, top - hh * 0.345, -22, t0=0.9, t1=1.0).to(w - t * 0.52, bot + hh * 0.40, -90, t0=1.0, t1=0.9).to(cx, bot + hh * 0.285, 180, k=0.58)
-        b = Sk(S * 0.42, bot + hh * 0.115, -58).to(cx, bot + th / 2, 0, t0=0.9).to(w - t * 0.56, bot + hh * 0.165, 90, k=0.58)
-        b.to(cx, bot + hh * 0.345, 158, t0=0.9, t1=1.0).to(t * 0.52, top - hh * 0.40, 90, t0=1.0, t1=0.9).to(cx, top - hh * 0.285, 0, k=0.58)
+        a = (
+            Sk(w - S * 0.42, top - hh * 0.115, 122)
+            .to(cx, top - th / 2, 180, t0=0.9)
+            .to(t * 0.56, top - hh * 0.165, -90, k=0.58)
+        )
+        a.to(cx, top - hh * 0.345, -22, t0=0.9, t1=1.0).to(w - t * 0.52, bot + hh * 0.40, -90, t0=1.0, t1=0.9).to(
+            cx, bot + hh * 0.285, 180, k=0.58
+        )
+        b = (
+            Sk(S * 0.42, bot + hh * 0.115, -58)
+            .to(cx, bot + th / 2, 0, t0=0.9)
+            .to(w - t * 0.56, bot + hh * 0.165, 90, k=0.58)
+        )
+        b.to(cx, bot + hh * 0.345, 158, t0=0.9, t1=1.0).to(t * 0.52, top - hh * 0.40, 90, t0=1.0, t1=0.9).to(
+            cx, top - hh * 0.285, 0, k=0.58
+        )
         pen_ = K.pen(S=t, even=True, thin0=(th / t, hh * 0.2))
         return G(K.stroke(a, pen_), K.stroke(b, pen_), zone=(0, cap), knife=False)
     if ch == "¶":
@@ -451,21 +605,37 @@ def _marks(K, ch):
         x1, x2 = w * 0.56, w - t / 2
         ym = cap * 0.40
         r = (top - ym) / 2
-        belly = shape([C(x1, top), ("c", C(x1 - r * 2.2 * 0.6, top), C(x1 - r * 2.2, top - r * 0.5), C(x1 - r * 2.2, top - r)),
-                       ("c", C(x1 - r * 2.2, ym + r * 0.5), C(x1 - r * 2.2 * 0.6, ym), C(x1, ym))])
-        return G(K.lean(union([belly, rect(x1 - t / 2, bot, x1 + t / 2, top), rect(x2 - t / 2, bot, x2 + t / 2, top),
-                               rect(x1, top - H * 0.9, x2, top)])), zone=(0, cap), knife=False)
+        belly = shape(
+            [
+                C(x1, top),
+                ("c", C(x1 - r * 0.75, top), C(x1 - r * 1.2, top - r * 0.5), C(x1 - r * 1.2, top - r)),
+                ("c", C(x1 - r * 1.2, ym + r * 0.5), C(x1 - r * 0.75, ym), C(x1, ym)),
+            ]
+        )
+        return G(
+            K.lean(
+                union(
+                    [
+                        belly,
+                        rect(x1 - t / 2, bot, x1 + t / 2, top),
+                        rect(x2 - t / 2, bot, x2 + t / 2, top),
+                        rect(x1, top - H * 0.9, x2, top),
+                    ]
+                )
+            ),
+            zone=(0, cap),
+            knife=False,
+        )
     if ch in "©®":
         d = cap * 1.04 if not K.mono else 540
         t = S * 0.50
-        k = K.small(0.50 if not K.mono else 0.44, 0.56)
-        o = ring(K, d / 2, d, cap - d * (0.98 if not K.mono else 1.2), cap + (0 if not K.mono else -d * 0.2) + 0, S=t, H=t * 0.94, sq=0.5523)
+        k = K.small(0.46 if not K.mono else 0.36, 0.50 if not K.mono else 0.44)
         y0, y1 = (0.0, cap) if not K.mono else (cap * 0.5 - d * 0.5, cap * 0.5 + d * 0.5)
         o = ring(K, d / 2, d, y0, y1, S=t, H=t * 0.94, sq=0.5523)
         g = ROMAN["C" if ch == "©" else "R"](k, "C" if ch == "©" else "R")
         inner = union(g.parts)
         b = inner.bounds
-        dx = d / 2 - (b[0] + b[2]) / 2 + K.shear * 0
+        dx = d / 2 - (b[0] + b[2]) / 2 + K.shear * (cap / 2 - K.pivot)
         dy = (y0 + y1) / 2 - (b[1] + b[3]) / 2
         return G(o, inner.transform(1, 0, 0, 1, dx, dy), zone=(0, cap), knife=False)
     if ch == "™":
@@ -476,8 +646,13 @@ def _marks(K, ch):
         mb = m_ink.bounds
         lift = cap - k.cap
         gap = cap * 0.045
-        return G(t_ink.transform(1, 0, 0, 1, -tb[0], lift), m_ink.transform(1, 0, 0, 1, tb[2] - tb[0] + gap - mb[0], lift),
-                 zone=(cap * 0.5, cap), sb=(0.7, 0.7), knife=False)
+        return G(
+            t_ink.transform(1, 0, 0, 1, -tb[0], lift),
+            m_ink.transform(1, 0, 0, 1, tb[2] - tb[0] + gap - mb[0], lift),
+            zone=(cap * 0.5, cap),
+            sb=(0.7, 0.7),
+            knife=False,
+        )
     if ch in "ªº":
         k = K.small(0.64, 0.74)
         g = ROMAN["a" if ch == "ª" else "o"](k, "a" if ch == "ª" else "o")
@@ -489,17 +664,23 @@ def _marks(K, ch):
         ink = union(g.parts)
         return G(ink.transform(1, 0, 0, 1, 0, cap - k.cap), zone=(cap * 0.4, cap), sb=(0.7, 0.7), knife=False)
     if ch in "¼½¾":
-        k = K.small(0.56 if not K.mono else 0.47, 0.70 if not K.mono else 0.60)
+        k = K.small(0.49 if not K.mono else 0.43, 0.50 if not K.mono else 0.45)
         num = union(FIG[{"¼": "1", "½": "1", "¾": "3"}[ch]](k).parts)
         den = union(FIG[{"¼": "4", "½": "2", "¾": "4"}[ch]](k).parts)
         nb, db = num.bounds, den.bounds
-        gap = cap * (0.14 if not K.mono else -0.02)
-        x1 = nb[2] - nb[0] + gap
-        total = x1 + db[2] - db[0]
-        bar = K.diag(total * 0.30, -cap * 0.02, total * 0.70, cap * 1.02, K.H * 0.80)
-        return G(num.transform(1, 0, 0, 1, -nb[0], cap - k.cap), den.transform(1, 0, 0, 1, x1 - db[0], 0), bar, zone=(0, cap), knife=False)
+        width = cap * (0.85 if not K.mono else 0.78)
+        bar = K.diag(width * 0.24, -cap * 0.02, width * 0.76, cap * 1.02, K.H * 0.62)
+        num_x = width * 0.19 - (nb[0] + nb[2]) / 2 + K.shear * cap * 0.25
+        den_x = width * 0.81 - (db[0] + db[2]) / 2 - K.shear * cap * 0.25
+        return G(
+            num.transform(translateX=num_x, translateY=cap - k.cap),
+            den.transform(translateX=den_x),
+            bar,
+            zone=(0, cap),
+            knife=False,
+        )
     # micro
-    s, h = K.S, K.H
+    s, _h = K.S, K.H
     g = ROMAN["u"](K, "u")
     return G(*g.parts, K.stem(0, K.desc, xh * 0.3, s, 0, 0), zone=(0, xh))
 
@@ -518,10 +699,18 @@ def _arrows(K, ch):
         hw = tt * run / h
 
         def one(x):
-            pts = [C(x + w, y + h), C(x + w + hw, y + h), C(x + hw, y), C(x + w + hw, y - h), C(x + w, y - h), C(x, y)]
+            pts = [
+                C(x + w, y + h),
+                C(x + w + hw, y + h),
+                C(x + hw, y),
+                C(x + w + hw, y - h),
+                C(x + w, y - h),
+                C(x, y),
+            ]
             if ch in "›»":
                 pts = [C(2 * x + w + hw - z.real, z.imag) for z in reversed(pts)]
             return K.lean(poly(pts))
+
         parts = [one(0)] if ch in "‹›" else [one(0), one(w + hw * 0.5 + xh * 0.10)]
         return G(*parts, zone=(0, xh), sb=(0.8, 0.8), knife=False)
     L = cap * 0.86 if not K.mono else 500
@@ -529,14 +718,37 @@ def _arrows(K, ch):
     tt = t * 1.02
     run = abs(C(hd, hd))
     shaft = rect(tt * 0.6, -tt / 2, L, tt / 2)
-    head = poly([C(hd + tt * 0.75, hd), C(0, 0), C(hd + tt * 0.75, -hd), C(hd + tt * 0.75, -hd + tt * 1.5), C(tt * 2.0, 0), C(hd + tt * 0.75, hd - tt * 1.5)])
+    head = poly(
+        [
+            C(hd + tt * 0.75, hd),
+            C(0, 0),
+            C(hd + tt * 0.75, -hd),
+            C(hd + tt * 0.75, -hd + tt * 1.5),
+            C(tt * 2.0, 0),
+            C(hd + tt * 0.75, hd - tt * 1.5),
+        ]
+    )
     arrow = union([shaft, head])
     if ch == "→":
         arrow = arrow.transform(-1, 0, 0, 1, L, 0)
     if ch in "←→":
         return G(K.lean(arrow.transform(1, 0, 0, 1, 0, ax)), zone=(0, cap), sb=(0.8, 0.8), knife=False, soft=False)
     Lv = cap * 0.92
-    v = union([rect(-tt / 2, tt * 0.6, tt / 2, Lv), poly([C(hd, hd + tt * 0.75), C(0, 0), C(-hd, hd + tt * 0.75), C(-hd + tt * 1.5, hd + tt * 0.75), C(0, tt * 2.0), C(hd - tt * 1.5, hd + tt * 0.75)])])
+    v = union(
+        [
+            rect(-tt / 2, tt * 0.6, tt / 2, Lv),
+            poly(
+                [
+                    C(hd, hd + tt * 0.75),
+                    C(0, 0),
+                    C(-hd, hd + tt * 0.75),
+                    C(-hd + tt * 1.5, hd + tt * 0.75),
+                    C(0, tt * 2.0),
+                    C(hd - tt * 1.5, hd + tt * 0.75),
+                ]
+            ),
+        ]
+    )
     if ch == "↑":
         v = v.transform(1, 0, 0, -1, 0, Lv)
     return G(K.lean(v.transform(1, 0, 0, 1, 0, ax - Lv / 2)), zone=(0, cap), sb=(0.8, 0.8), knife=False, soft=False)
@@ -550,13 +762,15 @@ def _letters(K, ch):
         w = K.cn * 1.04 + S * 1.5 if not K.mono else K.cn + S * 2 + 30
         xm = w * 0.50
         sk = Sk(x0, 0).line(x0, K.asc - xh * 0.34).to(xm - S * 0.1, K.asc + ov - H / 2, 0, k=K.sq)
-        sk.to(w - S * 0.5 - w * 0.10, K.asc - xh * 0.27, -90, k=K.sq).to(xm + S * 0.05, xh * 0.86, 200, t0=1.0, t1=1.0)
+        sk.to(w - S * 0.5 - w * 0.10, K.asc - xh * 0.27, -90, k=K.sq).to(
+            xm + S * 0.05, xh * 0.86, 200, t0=1.0, t1=1.0
+        )
         top = K.stroke(sk, K.pen(flare0=(K.flare, xh * 0.3) if K.flare else None))
-        lo = Sk(xm + S * 0.05, xh * 0.86, 0).to(w - S * 0.5, xh * 0.42, -90, k=K.sq).to(xm + S * 0.1, -ov + H / 2, 180, k=K.sq)
+        lo = Sk(xm, xh * 0.86, 0).to(w - S * 0.5, xh * 0.42, -90, k=K.sq).to(xm + S * 0.1, -ov + H / 2, 180, k=K.sq)
         lo.to(x0 + S * 1.0, xh * 0.10, 152)
         parts = [top, K.stroke(lo, K.pen())]
         if K.serif:
-            parts.append(K.foot(x0, 0, None, K.serif_l * 0.5))
+            parts.append(K.foot(x0, 0, None, 0))
         return G(*parts)
     if ch in "æœ":
         left = ROMAN["a" if ch == "æ" else "o"](K, "a" if ch == "æ" else "o")
@@ -564,12 +778,12 @@ def _letters(K, ch):
         a = union(left.parts)
         e = union(right.parts)
         ab = a.bounds
-        shift = (ab[2] - K.shear * 0) - S * (0.96 if ch == "æ" else 0.86)
+        shift = ab[2] - S * (0.96 if ch == "æ" else 0.86)
         if K.mono:
             a = a.transform(0.74, 0, 0, 1, 0, 0)
             e = e.transform(0.74, 0, 0, 1, 0, 0)
             shift = a.bounds[2] - S * 0.8
-        return G(a, e.transform(1, 0, 0, 1, shift - e.bounds[0] * 0, 0), knife=not K.mono)
+        return G(a, e.transform(translateX=shift), knife=not K.mono)
     if ch in "øØ":
         g = ROMAN["o" if ch == "ø" else "O"](K, "o")
         ink = union(g.parts)
@@ -602,8 +816,16 @@ def _letters(K, ch):
         g = ROMAN["l"](K, "l")
         y = K.asc * 0.52
         d = S * (0.95 if not K.mono else 1.2)
-        slash = K.lean(poly([C(-d - S * 0.3, y - d * 0.66 - H * 0.42), C(-d - S * 0.3, y - d * 0.66 + H * 0.42), C(d + S * 0.3, y + d * 0.66 + H * 0.42),
-                             C(d + S * 0.3, y + d * 0.66 - H * 0.42)]))
+        slash = K.lean(
+            poly(
+                [
+                    C(-d - S * 0.3, y - d * 0.66 - H * 0.42),
+                    C(-d - S * 0.3, y - d * 0.66 + H * 0.42),
+                    C(d + S * 0.3, y + d * 0.66 + H * 0.42),
+                    C(d + S * 0.3, y + d * 0.66 - H * 0.42),
+                ]
+            )
+        )
         return G(*g.parts, slash, cut=g.cut, knife=False)
     S, H = K.SC, K.HC
     if ch == "Ł":
@@ -611,8 +833,16 @@ def _letters(K, ch):
         y = cap * 0.50
         d = S * 1.0
         x0 = S / 2
-        slash = K.lean(poly([C(x0 - d - S * 0.3, y - d * 0.6 - H * 0.42), C(x0 - d - S * 0.3, y - d * 0.6 + H * 0.42),
-                             C(x0 + d + S * 0.5, y + d * 0.6 + H * 0.42), C(x0 + d + S * 0.5, y + d * 0.6 - H * 0.42)]))
+        slash = K.lean(
+            poly(
+                [
+                    C(x0 - d - S * 0.3, y - d * 0.6 - H * 0.42),
+                    C(x0 - d - S * 0.3, y - d * 0.6 + H * 0.42),
+                    C(x0 + d + S * 0.5, y + d * 0.6 + H * 0.42),
+                    C(x0 + d + S * 0.5, y + d * 0.6 - H * 0.42),
+                ]
+            )
+        )
         return G(*g.parts, slash, knife=False)
     if ch in "ÐĐ":
         g = ROMAN["D"](K, "D")
@@ -633,19 +863,28 @@ def _letters(K, ch):
             o = capring(K, wo * 0.9, wo * 1.8)
             o = both(o, K.lean(rect(-50, -100, wo * 0.9, cap + 100)))
             x0 = wo * 0.9
-        e_parts = [K.stem(x0, 0, cap, S, 0, 0), arm(K, x0, x0 + we - S / 2, cap, "top"),
-                   arm(K, x0, x0 + we - S / 2 - cap * 0.075, cap * 0.52, "mid", H * 0.96), arm(K, x0, x0 + we - S / 2 + cap * 0.02, 0, "bot")]
+        e_parts = [
+            K.stem(x0, 0, cap, S, 0, 0),
+            arm(K, x0, x0 + we - S / 2, cap, "top"),
+            arm(K, x0, x0 + we - S / 2 - cap * 0.075, cap * 0.52, "mid", H * 0.96),
+            arm(K, x0, x0 + we - S / 2 + cap * 0.02, 0, "bot"),
+        ]
         return G(o, *e_parts, knife=False)
     # AE
-    wa = width(K, "A") * (0.62 if not K.mono else 0.5)
+    wa = width(K, "A") * (0.62 if not K.mono else 0.60)
     we = width(K, "E") * (1.0 if not K.mono else 0.62)
     x0 = wa
-    t = K.HC * 1.25 if K.serif else S * 0.90
+    t = K.HC * 1.25 if K.serif else S * (0.70 if K.mono else 0.9)
     leg = K.diag(t * 0.5, 0, x0 - S * 0.1, cap, t)
     leg = both(leg, K.lean(rect(-200, 0, x0, cap)))
-    parts = [leg, K.stem(x0, 0, cap, S, 0, 0), arm(K, x0, x0 + we - S / 2, cap, "top"),
-             arm(K, x0, x0 + we - S / 2 - cap * 0.075, cap * 0.52, "mid", H * 0.96), arm(K, x0, x0 + we - S / 2 + cap * 0.02, 0, "bot"),
-             K.bar(wa * 0.30, x0, cap * 0.27 + H / 2, H * 0.96)]
+    parts = [
+        leg,
+        K.stem(x0, 0, cap, S, 0, 0),
+        arm(K, x0, x0 + we - S / 2, cap, "top"),
+        arm(K, x0, x0 + we - S / 2 - cap * 0.075, cap * 0.52, "mid", H * 0.96),
+        arm(K, x0, x0 + we - S / 2 + cap * 0.02, 0, "bot"),
+        K.bar(wa * 0.30, x0, cap * 0.27 + H / 2, H * 0.96),
+    ]
     if K.serif:
         parts.append(K.foot(t * 0.6, 0, K.serif_l * 0.8, K.serif_l * 0.8, t * 1.1))
     return G(*parts, top=x0 + we * 0.2, knife=False)

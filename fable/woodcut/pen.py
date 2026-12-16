@@ -1,14 +1,29 @@
 """Shapes and strokes. A stroke is a skeleton swept by a width that depends on its
 direction and on how far it is from either end; its sides are fitted, not flattened."""
 
+import itertools
 from cmath import phase
-from math import cos, degrees, radians, sin, tan
+from math import cos, degrees, radians, sin
 
 import pathops
 from pathops import Path, PathOp
 
-from .geom import (C, EPS, cross, cubic, deriv, direction, dot, fit, hobby, length, part, point, quarter, split,
-                   tangent, unit)
+from .geom import (
+    EPS,
+    C,
+    cross,
+    cubic,
+    direction,
+    dot,
+    fit,
+    hobby,
+    length,
+    point,
+    quarter,
+    split,
+    tangent,
+    unit,
+)
 
 BIG = 4000.0
 
@@ -127,13 +142,19 @@ def halfplane(p, deg, keep):
 
 def oval(cx, cy, rx, ry, k=0.5523, turn=0.0):
     """A superellipse; k above 0.5523 squares it."""
-    pts = [C(rx, 0), ("c", C(rx, ry * k), C(rx * k, ry), C(0, ry)), ("c", C(-rx * k, ry), C(-rx, ry * k), C(-rx, 0)),
-           ("c", C(-rx, -ry * k), C(-rx * k, -ry), C(0, -ry)), ("c", C(rx * k, -ry), C(rx, -ry * k), C(rx, 0))]
+    pts = [
+        C(rx, 0),
+        ("c", C(rx, ry * k), C(rx * k, ry), C(0, ry)),
+        ("c", C(-rx * k, ry), C(-rx, ry * k), C(-rx, 0)),
+        ("c", C(-rx, -ry * k), C(-rx * k, -ry), C(0, -ry)),
+        ("c", C(rx * k, -ry), C(rx, -ry * k), C(rx, 0)),
+    ]
     spin = direction(turn)
     centre = C(cx, cy)
 
     def place(z):
         return centre + z * spin
+
     return shape([place(n) if not isinstance(n, tuple) else ("c", *(place(z) for z in n[1:])) for n in pts])
 
 
@@ -197,7 +218,9 @@ class Stroke:
         if self.start is not None:
             a = segs[0][0]
             t = tangent(segs[0], 0)
-            ext, cutter = self._cut(a, -t, self._tip(self.start, -t, self._turn(False), False), self._full(t, 0, total))
+            ext, cutter = self._cut(
+                a, -t, self._tip(self.start, -t, self._turn(False), False), self._full(t, 0, total)
+            )
             run.append(((a - t * ext, a), -ext, True))
             cutters.append(cutter)
         acc = 0.0
@@ -234,6 +257,16 @@ class Stroke:
             left, right = _bridge(left), _bridge(right)
             outer, inner = (left, right) if abs(_area(left)) > abs(_area(right)) else (right, left)
             ink = minus(path_of([outer]), path_of([inner]))
+        elif (
+            (self.start is None or isinstance(self.start, tuple))
+            and self.end is not None
+            and len(segs) > 1
+            and all(dot(tangent(a, 1), tangent(b, 0)) > 0.9999 for a, b in itertools.pairwise(segs))
+        ):
+            left, right = _bridge(left), _bridge(right)
+            back = [tuple(reversed(s)) for s in reversed(right)]
+            ink = path_of([left + [(left[-1][-1], back[0][0])] + back])
+            ink.simplify(fix_winding=True, keep_starting_points=False, clockwise=True)
         else:
             ink = union(pieces)
         for cutter in cutters:
@@ -299,7 +332,7 @@ class Stroke:
             s += abs(p - last)
             last = p
             pts.append(at(t, s))
-        scale = ln / (s - s0) if s - s0 > EPS else 1.0
+        ln / (s - s0) if s - s0 > EPS else 1.0
         h = 0.004
         t_start = unit(at(h, s0 + ln * h) - at(0.0, s0))
         t_end = unit(at(1.0, s0 + ln) - at(1 - h, s0 + ln * (1 - h)))

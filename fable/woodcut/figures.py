@@ -3,13 +3,13 @@
 from .geom import C
 from .glyph import G, roman
 from .lower import ring
-from .pen import Sk, both, poly, rect, union
+from .pen import Sk, both, poly, rect
 
 
 def fig_meta(K):
     """Sans figures share one advance; Mono has its cell; Fable and Serif fit each figure."""
     if K.sans:
-        return dict(adv=round(K.figw + 2 * K.base * 0.86))
+        return {"adv": round(K.figw + 2 * K.base * 0.86)}
     return {}
 
 
@@ -19,8 +19,8 @@ def zero(K):
     parts = [ring(K, w / 2, w, 0, cap, S=S, H=H, sq=0.60)]
     if K.mono:
         # the chip: a blade from upper right to a point at lower left
-        a, b = C(w * 0.5 + (w - 2 * S) * 0.20, cap * 0.71), C(w * 0.5 - (w - 2 * S) * 0.22, cap * 0.27)
-        n = (b - a) * 1j / abs(b - a) * S * 0.56
+        a, b = C(w * 0.5 + (w - 2 * S) * 0.155, cap * 0.69), C(w * 0.5 - (w - 2 * S) * 0.215, cap * 0.29)
+        n = (b - a) * 1j / abs(b - a) * min(S * 0.59, 49)
         parts.append(K.lean(poly([a + n, a - n, b])))
     return G(*parts, **fig_meta(K))
 
@@ -47,7 +47,12 @@ def two(K):
     sk = Sk(w * 0.10 + S * 0.2, cap * 0.775, 62).to(w * 0.50, cap + ov - H / 2, 0, t0=0.95)
     sk.to(w - S * 0.54, cap * 0.715, -90, k=0.60).to(S * 0.42, H * 0.86, 222, t0=0.85, t1=1.5)
     tail = (K.tail, cap * 0.24, 1) if K.tail else None
-    ink = K.stroke(sk, K.pen(S=S * 0.98, H=H, flare0=tail), start=("tip", 20) if K.display else (("tip", 6) if K.serif else None), end=0)
+    ink = K.stroke(
+        sk,
+        K.pen(S=S * 0.98, H=H, flare0=tail),
+        start=("tip", 20) if K.display else (("tip", 6) if K.serif else None),
+        end=0,
+    )
     base = K.bar(S * 0.06, w, H / 2, H)
     parts = [ink, base]
     if K.serif:
@@ -62,12 +67,18 @@ def three(K):
     tail = (K.tail, cap * 0.22) if K.tail else None
     top = Sk(w * 0.12 + S * 0.1, cap * 0.80, 56).to(w * 0.48, cap + ov - H / 2, 0, t0=0.95)
     top.to(w - S * 0.5 - w * 0.05, cap * 0.755, -90, k=0.60).to(w * 0.40, ym, 180, k=0.62)
-    a = K.stroke(top, K.pen(S=S * 0.94, H=H, flare0=tail + (1,) if tail else None),
-                 start=("tip", 20) if K.display else (("tip", 6) if K.serif else None))
+    a = K.stroke(
+        top,
+        K.pen(S=S * 0.94, H=H, flare0=tail + (1,) if tail else None),
+        start=("tip", 20) if K.display else (("tip", 6) if K.serif else None),
+    )
     bot = Sk(w * 0.40, ym, 0).to(w - S * 0.5, cap * 0.265, -90, k=0.62).to(w * 0.46, -ov + H / 2, 180, k=0.60)
     bot.to(w * 0.05 + S * 0.1, cap * 0.21, 128, t1=1.0)
-    b = K.stroke(bot, K.pen(S=S, H=H, flare1=tail + (1,) if tail else None),
-                 end=("tip", 20) if K.display else (("tip", 6) if K.serif else None))
+    b = K.stroke(
+        bot,
+        K.pen(S=S, H=H, flare1=tail + (1,) if tail else None),
+        end=("tip", 20) if K.display else (("tip", 6) if K.serif else None),
+    )
     return G(a, b, **fig_meta(K))
 
 
@@ -95,12 +106,19 @@ def five(K):
     top = K.bar(x1 - S * 0.2, w - w * 0.04, cap - H / 2, H)
     tail = (K.tail, cap * 0.22, 1) if K.tail else None
     sk = Sk(x1 - S * 0.25, yj - cap * 0.09, 48).to(w * 0.50, cap * 0.635 - H / 2, 0, t0=1.0)
-    sk.to(w - S * 0.5, cap * 0.31, -90, k=0.62).to(w * 0.46, -ov + H / 2, 180, k=0.60).to(w * 0.05 + S * 0.1, cap * 0.20, 130)
-    bowl = K.stroke(sk, K.pen(S=S, H=H, thin0=(0.6, cap * 0.2), flare1=tail),
-                    end=("tip", 20) if K.display else (("tip", 6) if K.serif else None))
+    sk.to(w - S * 0.5, cap * 0.31, -90, k=0.62).to(w * 0.46, -ov + H / 2, 180, k=0.60).to(
+        w * 0.05 + S * 0.1, cap * 0.20, 130
+    )
+    bowl = K.stroke(
+        sk,
+        K.pen(S=S, H=H, thin0=(0.6, cap * 0.2), flare1=tail),
+        end=("tip", 20) if K.display else (("tip", 6) if K.serif else None),
+    )
     parts = [neck, top, bowl]
     if K.serif:
-        parts.append(K.lean(poly([C(w * 0.96, cap), C(w * 0.96, cap - H * 2.4), C(w * 0.96 - H * 0.9, cap - H * 0.9)])))
+        parts.append(
+            K.lean(poly([C(w * 0.96, cap), C(w * 0.96, cap - H * 2.4), C(w * 0.96 - H * 0.9, cap - H * 0.9)]))
+        )
     return G(*parts, **fig_meta(K))
 
 
@@ -116,6 +134,7 @@ def six(K, flip=False):
 
     def A(a):
         return a + 180 if flip else a
+
     yt, yb = cap + ov - H / 2, -ov + H / 2
     hb = cap * 0.63
     sk = Sk(X(w * 0.86), Y(cap * 0.845), A(140)).to(X(w * 0.56), Y(yt), A(180), t0=0.95)
@@ -123,8 +142,11 @@ def six(K, flip=False):
     sk.to(X(w - S * 0.5), Y(hb * 0.5 - cap * 0.01), A(90), k=0.60).to(X(w * 0.5), Y(hb - H / 2), A(180), k=0.60)
     sk.to(X(S * 0.62), Y(cap * 0.36), A(238), t1=1.0)
     tail = (K.tail, cap * 0.2, -1) if K.tail else None
-    ink = K.stroke(sk, K.pen(S=S * 0.98, H=H, flare0=tail, thin1=(0.6, cap * 0.2)),
-                   start=("tip", 20) if K.display else (("tip", 6) if K.serif else None))
+    ink = K.stroke(
+        sk,
+        K.pen(S=S * 0.98, H=H, flare0=tail, thin1=(0.6, cap * 0.2)),
+        start=("tip", 20) if K.display else (("tip", 6) if K.serif else None),
+    )
     return G(ink, **fig_meta(K))
 
 
@@ -137,7 +159,9 @@ def seven(K):
     diag_ = both(diag_, K.lean(rect(-200, 0, w, cap)))
     parts = [top, diag_]
     if K.serif:
-        parts.append(K.lean(poly([C(S * 0.04, cap), C(S * 0.04, cap - H * 2.5), C(S * 0.04 + H * 0.9, cap - H * 0.9)])))
+        parts.append(
+            K.lean(poly([C(S * 0.04, cap), C(S * 0.04, cap - H * 2.5), C(S * 0.04 + H * 0.9, cap - H * 0.9)]))
+        )
     return G(*parts, **fig_meta(K))
 
 
@@ -150,8 +174,18 @@ def eight(K):
     return G(top, bot, **fig_meta(K))
 
 
-FIG = {"0": zero, "1": one, "2": two, "3": three, "4": four, "5": five, "6": six, "7": seven, "8": eight,
-       "9": lambda K: six(K, True)}
+FIG = {
+    "0": zero,
+    "1": one,
+    "2": two,
+    "3": three,
+    "4": four,
+    "5": five,
+    "6": six,
+    "7": seven,
+    "8": eight,
+    "9": lambda K: six(K, True),
+}
 
 
 @roman(*"0123456789")

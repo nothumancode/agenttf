@@ -4,12 +4,60 @@ thicken into one knife cut."""
 from .geom import C
 from .glyph import G, roman
 from .lower import ring, vee
-from .pen import Sk, both, minus, poly, rect, shape, union
+from .pen import Sk, both, poly, rect, shape, union
 
-PROP = dict(H=0.74, O=1.02, E=0.56, F=0.54, L=0.53, T=0.76, B=0.61, P=0.58, R=0.64, D=0.77, C=0.86, G=0.90,
-            S=0.60, U=0.72, J=0.42, A=0.86, V=0.84, W=1.22, M=0.96, N=0.78, K=0.70, X=0.76, Y=0.78, Z=0.70)
-MONO = dict(H=432, O=462, E=392, F=384, L=384, T=464, B=424, P=414, R=436, D=442, C=442, G=452, S=412, U=432,
-            J=380, A=494, V=486, W=524, M=504, N=432, K=456, X=474, Y=486, Z=402)
+PROP = {
+    "H": 0.74,
+    "O": 1.02,
+    "E": 0.56,
+    "F": 0.54,
+    "L": 0.53,
+    "T": 0.76,
+    "B": 0.61,
+    "P": 0.58,
+    "R": 0.64,
+    "D": 0.77,
+    "C": 0.86,
+    "G": 0.90,
+    "S": 0.60,
+    "U": 0.72,
+    "J": 0.42,
+    "A": 0.86,
+    "V": 0.84,
+    "W": 1.22,
+    "M": 0.96,
+    "N": 0.78,
+    "K": 0.70,
+    "X": 0.76,
+    "Y": 0.78,
+    "Z": 0.70,
+}
+MONO = {
+    "H": 432,
+    "O": 462,
+    "E": 392,
+    "F": 384,
+    "L": 384,
+    "T": 464,
+    "B": 424,
+    "P": 414,
+    "R": 436,
+    "D": 442,
+    "C": 442,
+    "G": 452,
+    "S": 412,
+    "U": 432,
+    "J": 380,
+    "A": 494,
+    "V": 486,
+    "W": 524,
+    "M": 504,
+    "N": 432,
+    "K": 456,
+    "X": 474,
+    "Y": 486,
+    "Z": 402,
+}
 FAMILY_WIDTH = {"display": 1.0, "sans": 0.955, "serif": 0.99}
 
 
@@ -19,7 +67,7 @@ def width(K, key):
     if K.mono:
         return MONO[key] + 0.3 * more
     wide = 1.7 if key in "MW" else 1.0
-    return PROP[key] * K.cap * FAMILY_WIDTH[K.family] + wide * 0.9 * more + (K.serif_l * 0.0 if K.serif else 0)
+    return PROP[key] * K.cap * FAMILY_WIDTH.get(K.family, 1.0) + wide * 0.9 * more
 
 
 def cstem(K, x, y0=0.0, y1=None, head=True, foot=True, w=None):
@@ -44,13 +92,37 @@ def arm(K, x0, x1, y, kind, h=None):
     span = x1 - x0
     if K.display:
         if kind == "mid":
-            return K.lean(shape([
-                C(x0, y + h * 0.48), ("c", C(x0 + span * 0.4, y + h * 0.48), C(x1 - span * 0.3, y + h * 0.50), C(x1 + S * 0.03, y + h * 0.68)),
-                C(x1 - S * 0.03, y - h * 0.68), ("c", C(x1 - span * 0.3, y - h * 0.50), C(x0 + span * 0.4, y - h * 0.48), C(x0, y - h * 0.48))]))
+            return K.lean(
+                shape(
+                    [
+                        C(x0, y + h * 0.48),
+                        (
+                            "c",
+                            C(x0 + span * 0.4, y + h * 0.48),
+                            C(x1 - span * 0.3, y + h * 0.50),
+                            C(x1 + S * 0.03, y + h * 0.68),
+                        ),
+                        C(x1 - S * 0.03, y - h * 0.68),
+                        (
+                            "c",
+                            C(x1 - span * 0.3, y - h * 0.50),
+                            C(x0 + span * 0.4, y - h * 0.48),
+                            C(x0, y - h * 0.48),
+                        ),
+                    ]
+                )
+            )
         d = -1 if kind == "top" else 1
-        return K.lean(shape([
-            C(x0, y), C(x1 + S * 0.06, y), C(x1 - S * 0.02, y + d * h * 1.34),
-            ("c", C(x1 - span * 0.3, y + d * h * 1.02), C(x0 + span * 0.42, y + d * h), C(x0, y + d * h))]))
+        return K.lean(
+            shape(
+                [
+                    C(x0, y),
+                    C(x1 + S * 0.06, y),
+                    C(x1 - S * 0.02, y + d * h * 1.34),
+                    ("c", C(x1 - span * 0.3, y + d * h * 1.02), C(x0 + span * 0.42, y + d * h), C(x0, y + d * h)),
+                ]
+            )
+        )
     if kind == "mid":
         bar = rect(x0, y - h / 2, x1, y + h / 2)
     elif kind == "top":
@@ -62,14 +134,27 @@ def arm(K, x0, x1, y, kind, h=None):
     # the Serif's beak: a vertical cut end, bracketed back into the arm
     if kind == "mid":
         bl, bw = cap * 0.105, S * 0.62
-        beak = shape([C(x1, y + bl), C(x1, y - bl), ("c", C(x1 - bw * 0.2, y - h * 0.9), C(x1 - bw * 0.6, y - h / 2), C(x1 - bw, y - h / 2)),
-                      C(x1 - bw, y + h / 2), ("c", C(x1 - bw * 0.6, y + h / 2), C(x1 - bw * 0.2, y + h * 0.9), C(x1, y + bl))])
+        beak = shape(
+            [
+                C(x1, y + bl),
+                C(x1, y - bl),
+                ("c", C(x1 - bw * 0.2, y - h * 0.9), C(x1 - bw * 0.6, y - h / 2), C(x1 - bw, y - h / 2)),
+                C(x1 - bw, y + h / 2),
+                ("c", C(x1 - bw * 0.6, y + h / 2), C(x1 - bw * 0.2, y + h * 0.9), C(x1, y + bl)),
+            ]
+        )
     else:
         d = -1 if kind == "top" else 1
         bl, bw = cap * (0.235 if kind == "top" else 0.27), S * 0.95
-        beak = shape([C(x1 + S * 0.04, y), C(x1 + S * 0.04, y + d * bl), C(x1 + S * 0.04 - S * 0.16, y + d * bl),
-                      ("c", C(x1 - S * 0.20, y + d * h * 1.5), C(x1 - bw * 0.62, y + d * h), C(x1 - bw, y + d * h)),
-                      C(x1 - bw, y)])
+        beak = shape(
+            [
+                C(x1 + S * 0.04, y),
+                C(x1 + S * 0.04, y + d * bl),
+                C(x1 + S * 0.04 - S * 0.16, y + d * bl),
+                ("c", C(x1 - S * 0.20, y + d * h * 1.5), C(x1 - bw * 0.62, y + d * h), C(x1 - bw, y + d * h)),
+                C(x1 - bw, y),
+            ]
+        )
     return K.lean(union([bar, beak]))
 
 
@@ -98,7 +183,9 @@ def _E(K, ch):
     parts = [cstem(K, x0)]
     if ch in "EF":
         parts.append(arm(K, x0, w, cap, "top"))
-        parts.append(arm(K, x0, w - cap * (0.09 if ch == "F" else 0.075), cap * (0.50 if ch == "F" else 0.52), "mid", H * 0.96))
+        parts.append(
+            arm(K, x0, w - cap * (0.09 if ch == "F" else 0.075), cap * (0.50 if ch == "F" else 0.52), "mid", H * 0.96)
+        )
     if ch in "EL":
         parts.append(arm(K, x0, w + cap * (0.02 if ch == "E" else 0.0), 0, "bot"))
     return G(*parts)
@@ -106,14 +193,10 @@ def _E(K, ch):
 
 @roman("T")
 def _T(K, ch):
-    S, H, cap = K.SC, K.HC, K.cap
+    _S, _H, cap = K.SC, K.HC, K.cap
     w = width(K, "T")
     right = arm(K, w / 2, w, cap, "top")
-    left = right.transform(-1, 0, 0, 1, w + 2 * K.shear * (cap - K.pivot), 0) if not K.shear else None
-    if left is None:
-        up = K
-        left = arm(_Upright(K), w / 2, w, cap, "top").transform(-1, 0, 0, 1, w, 0)
-        left = K.lean(left)
+    left = K.lean(arm(_Upright(K), w / 2, w, cap, "top").transform(-1, 0, 0, 1, w, 0))
     return G(cstem(K, w / 2, head=False), left, right)
 
 
@@ -133,7 +216,7 @@ class _Upright:
 
 @roman("O", "Q")
 def _O(K, ch):
-    S, H, cap = K.SC, K.HC, K.cap
+    S, _H, cap = K.SC, K.HC, K.cap
     w = width(K, "O")
     parts = [capring(K, w / 2, w)]
     if ch == "Q":
@@ -153,14 +236,23 @@ def _C(K, ch):
     else:
         sk = Sk(w - S * 0.34, cap * 0.79, 134).to(cx + S * 0.08, yt, 180, t0=0.95)
     sk.to(S * 0.51, cap * 0.5, -90, k=K.sq).to(cx + S * 0.14, yb, 0, k=K.sq)
-    pen_args = dict(S=S * 1.02, H=H)
+    pen_args = {"S": S * 1.02, "H": H}
     if ch == "C":
         sk.to(w - S * (0.22 if not K.serif else 0.14), cap * 0.205, 46 if not K.serif else 42)
         if K.display:
-            ink = K.stroke(sk, K.pen(flare0=(K.tail, cap * 0.26, -1), flare1=(K.tail * 0.7, cap * 0.22, -1), **pen_args),
-                           start=("tip", 24), end=("tip", 20))
+            ink = K.stroke(
+                sk,
+                K.pen(flare0=(K.tail, cap * 0.26, -1), flare1=(K.tail * 0.7, cap * 0.22, -1), **pen_args),
+                start=("tip", 24),
+                end=("tip", 20),
+            )
         elif K.serif:
-            ink = K.stroke(sk, K.pen(flare0=(K.tail, cap * 0.24, -1), thin1=(0.86, cap * 0.22), **pen_args), start=("tip", 6), end=90)
+            ink = K.stroke(
+                sk,
+                K.pen(flare0=(K.tail, cap * 0.24, -1), thin1=(0.86, cap * 0.22), **pen_args),
+                start=("tip", 6),
+                end=90,
+            )
         else:
             ink = K.stroke(sk, K.pen(**pen_args), start=90 if K.mono else None, end=90 if K.mono else None)
         return G(ink)
@@ -198,8 +290,11 @@ def _D(K, ch):
         return G(cstem(K, x0), cbowl(K, x0, w, 0, cap, 0.22, S * 1.02))
     if ch == "B":
         ym = cap * 0.535
-        return G(cstem(K, x0), cbowl(K, x0, w - cap * 0.045, ym - H / 2, cap, 0.30, S * 0.96),
-                 cbowl(K, x0, w, 0, ym + H / 2, 0.28, S * 1.02))
+        return G(
+            cstem(K, x0),
+            cbowl(K, x0, w - cap * 0.045, ym - H / 2, cap, 0.30, S * 0.96),
+            cbowl(K, x0, w, 0, ym + H / 2, 0.28, S * 1.02),
+        )
     ym = cap * (0.455 if ch == "P" else 0.475)
     parts = [cstem(K, x0), cbowl(K, x0, w if ch == "P" else w - cap * 0.03, ym - H / 2, cap, 0.28)]
     if ch == "R":
@@ -231,11 +326,23 @@ def _S(K, ch):
     if K.display:
         ink = K.stroke(sk, K.pen(S=ws, even=True, thin0=tip, thin1=tip), start=("tip", 22), end=("tip", 22))
     elif ser:
-        ink = K.stroke(sk, K.pen(S=ws, even=True, thin0=(ratio * 1.1, cap * 0.5), thin1=(ratio * 1.1, cap * 0.5),
-                                  flare0=(K.tail * 0.7, cap * 0.16, -1), flare1=(K.tail * 0.7, cap * 0.16, 1)),
-                       start=("tip", 5), end=("tip", 5))
+        ink = K.stroke(
+            sk,
+            K.pen(
+                S=ws,
+                even=True,
+                thin0=(ratio * 1.1, cap * 0.5),
+                thin1=(ratio * 1.1, cap * 0.5),
+                flare0=(K.tail * 0.7, cap * 0.16, -1),
+                flare1=(K.tail * 0.7, cap * 0.16, 1),
+            ),
+            start=("tip", 5),
+            end=("tip", 5),
+        )
     else:
-        ink = K.stroke(sk, K.pen(S=ws, even=True, thin0=tip, thin1=tip), start=90 if K.mono else None, end=90 if K.mono else None)
+        ink = K.stroke(
+            sk, K.pen(S=ws, even=True, thin0=tip, thin1=tip), start=90 if K.mono else None, end=90 if K.mono else None
+        )
     return G(ink)
 
 
@@ -247,17 +354,34 @@ def _U(K, ch):
         x0, x1 = S / 2, w - S / 2
         r = cap * 0.36
         sk = Sk(x0, cap).line(x0, r).to(w / 2, -ov + H / 2, 0, k=K.sq).to(x1, r, 90, k=K.sq).line(x1, cap)
-        parts = [K.stroke(sk, K.pen(S=S, H=H, flare0=(K.flare, cap * 0.3) if K.flare else None,
-                                    flare1=(K.flare, cap * 0.3) if K.flare else None))]
+        parts = [
+            K.stroke(
+                sk,
+                K.pen(
+                    S=S,
+                    H=H,
+                    flare0=(K.flare, cap * 0.3) if K.flare else None,
+                    flare1=(K.flare, cap * 0.3) if K.flare else None,
+                ),
+            )
+        ]
         if K.serif:
             parts += [K.foot(x0, cap, None, None, S, up=True), K.foot(x1, cap, None, None, S, up=True)]
         return G(*parts)
     x1 = w - S / 2
     r = cap * 0.30
-    sk = Sk(x1, cap).line(x1, r).to(x1 - (w - S) * 0.52, -ov + H / 2, 180, k=K.sq).to(S * 0.3, cap * 0.17, 138, t1=1.05)
+    sk = (
+        Sk(x1, cap)
+        .line(x1, r)
+        .to(x1 - (w - S) * 0.52, -ov + H / 2, 180, k=K.sq)
+        .to(S * 0.3, cap * 0.17, 138, t1=1.05)
+    )
     tail = (K.tail, cap * 0.22, 1) if K.tail else None
-    ink = K.stroke(sk, K.pen(S=S, H=H, flare1=tail, flare0=(K.flare, cap * 0.3) if K.flare else None),
-                   end=("tip", 22) if K.display else (90 if K.serif or K.mono else None))
+    ink = K.stroke(
+        sk,
+        K.pen(S=S, H=H, flare1=tail, flare0=(K.flare, cap * 0.3) if K.flare else None),
+        end=("tip", 22) if K.display else (90 if K.serif or K.mono else None),
+    )
     parts = [ink]
     if K.serif:
         parts.append(K.foot(x1, cap, None, None, S, up=True))
@@ -282,10 +406,12 @@ def _A(K, ch):
         ink, _, _ = vee(K, 0, w, cap, -K.ov * 0.5, heavy, light, S * 0.40)
         parts = [ink]
         if K.serif:
-            parts += [K.foot(heavy * 0.56, cap, None, None, heavy, up=True),
-                      K.foot(w - light * 0.62, cap, K.serif_l * 0.85, K.serif_l * 0.85, light * 1.1, up=True)]
+            parts += [
+                K.foot(heavy * 0.56, cap, None, None, heavy, up=True),
+                K.foot(w - light * 0.62, cap, K.serif_l * 0.85, K.serif_l * 0.85, light * 1.1, up=True),
+            ]
         return G(*parts)
-    ink, apex, xm = vee(K, 0, w, 0, cap + K.ov * 0.5, light, heavy, S * 0.40)
+    ink, _apex, xm = vee(K, 0, w, 0, cap + K.ov * 0.5, light, heavy, S * 0.40)
     yb = cap * 0.27
     flat = S * 0.40
     hl = light * abs(C(xm - flat / 2, cap + K.ov * 0.5)) / (cap + K.ov * 0.5)
@@ -294,8 +420,10 @@ def _A(K, ch):
     bar = K.bar(hl * 0.5 + (xm - flat / 2) * u, w - hr * 0.5 - (w - xm - flat / 2) * u, yb + H / 2, H * 0.96)
     parts = [ink, bar]
     if K.serif:
-        parts += [K.foot(light * 0.62, 0, K.serif_l * 0.85, K.serif_l * 0.85, light * 1.1),
-                  K.foot(w - heavy * 0.56, 0, None, None, heavy)]
+        parts += [
+            K.foot(light * 0.62, 0, K.serif_l * 0.85, K.serif_l * 0.85, light * 1.1),
+            K.foot(w - heavy * 0.56, 0, None, None, heavy),
+        ]
     return G(*parts, top=xm)
 
 
@@ -313,14 +441,16 @@ def _W(K, ch):
     b, _, _ = vee(K, half - overlap, w, cap, -K.ov * 0.5, heavy, light, S * 0.36)
     parts = [a, b]
     if K.serif:
-        parts += [K.foot(heavy * 0.56, cap, None, None, heavy, up=True),
-                  K.foot(w - light * 0.62, cap, K.serif_l * 0.8, K.serif_l * 0.8, light * 1.1, up=True)]
+        parts += [
+            K.foot(heavy * 0.56, cap, None, None, heavy, up=True),
+            K.foot(w - light * 0.62, cap, K.serif_l * 0.8, K.serif_l * 0.8, light * 1.1, up=True),
+        ]
     return G(*parts)
 
 
 @roman("M", "N")
 def _M(K, ch):
-    S, H, cap = K.SC, K.HC, K.cap
+    S, _H, cap = K.SC, K.HC, K.cap
     w = width(K, ch)
     heavy, light = thick_thin(K)
     if ch == "N":
@@ -329,10 +459,17 @@ def _M(K, ch):
         run = abs(C(w - st, cap))
         hw = t * run / cap
         diag = K.lean(poly([C(0, cap), C(hw * 0.92, cap), C(w, 0), C(w - hw * 0.92, 0)]))
-        parts = [K.stem(st / 2, 0, cap, st, *(() if K.display else (0, 0))), K.stem(w - st / 2, 0, cap, st, *(() if K.display else (0, 0))), diag]
+        parts = [
+            K.stem(st / 2, 0, cap, st, *(() if K.display else (0, 0))),
+            K.stem(w - st / 2, 0, cap, st, *(() if K.display else (0, 0))),
+            diag,
+        ]
         if K.serif:
-            parts += [K.foot(st / 2, 0, None, None, st), K.foot(st / 2, cap, None, 0, st, up=True),
-                      K.foot(w - st / 2, cap, None, None, st, up=True)]
+            parts += [
+                K.foot(st / 2, 0, None, None, st),
+                K.foot(st / 2, cap, None, 0, st, up=True),
+                K.foot(w - st / 2, cap, None, None, st, up=True),
+            ]
         return G(*parts)
     sl, sr = (S * 0.92, S * 0.92) if not K.serif else (light * 1.05, heavy * 0.98)
     if K.mono:
@@ -341,10 +478,18 @@ def _M(K, ch):
     if K.mono:
         tl = tr = S * 0.78
     ink, _, _ = vee(K, sl * 0.12, w - sr * 0.12, cap, cap * (0.0 if not K.mono else 0.22), tl, tr, S * 0.34)
-    parts = [K.stem(sl / 2, 0, cap, sl, *(() if K.display else (0, 0))), K.stem(w - sr / 2, 0, cap, sr, *(() if K.display else (0, 0))), ink]
+    parts = [
+        K.stem(sl / 2, 0, cap, sl, *(() if K.display else (0, 0))),
+        K.stem(w - sr / 2, 0, cap, sr, *(() if K.display else (0, 0))),
+        ink,
+    ]
     if K.serif:
-        parts += [K.foot(sl / 2, 0, None, None, sl), K.foot(w - sr / 2, 0, None, None, sr),
-                  K.foot(sl / 2, cap, None, 0, sl, up=True), K.foot(w - sr / 2, cap, 0, None, sr, up=True)]
+        parts += [
+            K.foot(sl / 2, 0, None, None, sl),
+            K.foot(w - sr / 2, 0, None, None, sr),
+            K.foot(sl / 2, cap, None, 0, sl, up=True),
+            K.foot(w - sr / 2, cap, 0, None, sr, up=True),
+        ]
     return G(*parts)
 
 
@@ -359,27 +504,39 @@ def _K(K, ch):
         yj = cap * 0.44
         arm_ = K.diag(x0 + S * 0.2, yj - cap * 0.09, w - light * 0.66, cap, light if K.serif else S * 0.9)
         arm_ = both(arm_, K.lean(rect(x0, -50, w + 300, cap)))
-        leg = K.diag(x0 + S * 0.4 + (w - S) * 0.24, yj + cap * 0.10, w - heavy * 0.52, 0, heavy if K.serif else S * 0.98)
+        leg = K.diag(
+            x0 + S * 0.4 + (w - S) * 0.24, yj + cap * 0.10, w - heavy * 0.52, 0, heavy if K.serif else S * 0.98
+        )
         parts = [cstem(K, x0), arm_, leg]
         if K.serif:
-            parts += [K.foot(w - light * 0.66, cap, sl, sl, light * 1.1, up=True), K.foot(w - heavy * 0.54, 0, sl, sl, heavy * 1.08)]
+            parts += [
+                K.foot(w - light * 0.66, cap, sl, sl, light * 1.1, up=True),
+                K.foot(w - heavy * 0.54, 0, sl, sl, heavy * 1.08),
+            ]
         return G(*parts)
     if ch == "X":
         a = K.diag(heavy * 0.60, cap, w - heavy * 0.56, 0, heavy if K.serif else S * 0.96)
         b = K.diag(light * 0.56, 0, w - light * 0.64, cap, light if K.serif else S * 0.90)
         parts = [a, b]
         if K.serif:
-            parts += [K.foot(heavy * 0.60, cap, sl, sl, heavy, up=True), K.foot(w - light * 0.64, cap, sl, sl, light * 1.1, up=True),
-                      K.foot(light * 0.56, 0, sl, sl, light * 1.1), K.foot(w - heavy * 0.56, 0, sl, sl, heavy)]
+            parts += [
+                K.foot(heavy * 0.60, cap, sl, sl, heavy, up=True),
+                K.foot(w - light * 0.64, cap, sl, sl, light * 1.1, up=True),
+                K.foot(light * 0.56, 0, sl, sl, light * 1.1),
+                K.foot(w - heavy * 0.56, 0, sl, sl, heavy),
+            ]
         return G(*parts)
     if ch == "Y":
         yj = cap * 0.40
         tl, tr = (heavy, light) if K.serif else (S * 0.95, S * 0.9)
-        ink, apex, xm = vee(K, 0, w, cap, yj - S * 0.3, tl, tr, S * 0.9)
+        ink, _apex, xm = vee(K, 0, w, cap, yj - S * 0.3, tl, tr, S * 0.9)
         stem = cstem(K, xm, 0, yj, head=False)
         parts = [ink, stem]
         if K.serif:
-            parts += [K.foot(tl * 0.56, cap, sl, sl, tl, up=True), K.foot(w - tr * 0.62, cap, sl, sl, tr * 1.1, up=True)]
+            parts += [
+                K.foot(tl * 0.56, cap, sl, sl, tl, up=True),
+                K.foot(w - tr * 0.62, cap, sl, sl, tr * 1.1, up=True),
+            ]
         return G(*parts, top=xm)
     hb = H * (1.0 if not K.serif else 1.06)
     td = S * 0.98 if not K.serif else heavy
@@ -387,12 +544,8 @@ def _K(K, ch):
     hw = td * run / (cap - hb)
     diag_ = K.lean(poly([C(0, 0), C(hw, 0), C(w, cap), C(w - hw, cap)]))
     if K.serif:
-        top = arm(_Flip(K), -w, -S * 0.05, cap, "top")
+        top = arm(_Upright(K), -w, -S * 0.05, cap, "top")
         top = top.transform(-1, 0, 0, 1, 0, 0)
         top = K.lean(top)
         return G(top, arm(K, 0, w + cap * 0.02, 0, "bot"), diag_)
     return G(K.bar(S * 0.04, w, cap - hb / 2, hb), K.bar(0, w + S * 0.04, hb / 2, hb), diag_)
-
-
-class _Flip(_Upright):
-    pass

@@ -1,33 +1,116 @@
 """One style's proportions and the primitives every letter is built from."""
 
 from cmath import phase
-from math import atan2, cos, degrees, pi, radians, sin, tan
+from math import degrees, radians, sin, tan
 
-from . import pen
-from .geom import C, cross, direction, dot, unit
-from .pen import Sk, Stroke, both, halfplane, minus, oval, poly, rect, shape, union
+from .geom import C, cross, direction, unit
+from .pen import Sk, Stroke, halfplane, minus, oval, poly, rect, shape, union
 
 FAMILY = {
-    "display": dict(
-        stem={300: 62, 400: 88, 500: 112, 700: 152}, thin={300: 0.80, 400: 0.72, 500: 0.66, 700: 0.58},
-        xh=500, cap=700, asc=744, desc=-226, ov=12, slant=11.0, stress=0.0, power=1.3,
-        flare=0.13, soft=0.085, knife=0.20, mouth=0.24, capw=1.06,
-        cn=0.60, co=0.70, shrink=0.9, branch=0.50, sq=0.61, rise=12.0, tail=0.34, base=62, depth=0.30),
-    "sans": dict(
-        stem={300: 66, 400: 82, 500: 98, 700: 130}, thin={300: 0.90, 400: 0.87, 500: 0.84, 700: 0.78},
-        xh=522, cap=700, asc=744, desc=-216, ov=11, slant=9.0, stress=0.0, power=1.2,
-        flare=0.0, soft=0.05, knife=0.15, mouth=0.2, capw=1.05,
-        cn=0.525, co=0.635, shrink=0.75, branch=0.37, sq=0.60, rise=0.0, tail=0.0, base=62, depth=0.28),
-    "serif": dict(
-        stem={300: 66, 400: 82, 500: 98, 700: 132}, thin={300: 0.50, 400: 0.46, 500: 0.43, 700: 0.38},
-        xh=478, cap=680, asc=736, desc=-232, ov=11, slant=10.0, stress=9.0, power=1.5,
-        flare=0.0, soft=0.05, knife=0.14, mouth=0.18, capw=1.08,
-        cn=0.57, co=0.66, shrink=0.75, branch=0.38, sq=0.575, rise=0.0, tail=0.8, base=58, depth=0.28),
-    "mono": dict(
-        stem={300: 62, 400: 76, 500: 90, 700: 116}, thin={300: 0.90, 400: 0.87, 500: 0.84, 700: 0.78},
-        xh=530, cap=700, asc=744, desc=-216, ov=10, slant=10.0, stress=0.0, power=1.2,
-        flare=0.0, soft=0.0, knife=0.15, mouth=0.2, capw=1.0,
-        cn=0.505, co=0.56, shrink=1.6, branch=0.37, sq=0.62, rise=0.0, tail=0.0, base=60, depth=0.28),
+    "display": {
+        "stem": {300: 72, 400: 88, 500: 112, 700: 152},
+        "thin": {300: 0.76, 400: 0.72, 500: 0.66, 700: 0.58},
+        "xh": 500,
+        "cap": 700,
+        "asc": 744,
+        "desc": -226,
+        "ov": 12,
+        "slant": 11.0,
+        "stress": 0.0,
+        "power": 1.3,
+        "flare": 0.13,
+        "soft": 0.085,
+        "knife": 0.20,
+        "mouth": 0.24,
+        "capw": 1.06,
+        "cn": 0.60,
+        "co": 0.70,
+        "shrink": 0.9,
+        "branch": 0.50,
+        "sq": 0.61,
+        "rise": 12.0,
+        "tail": 0.34,
+        "base": 62,
+        "depth": 0.30,
+    },
+    "sans": {
+        "stem": {300: 66, 400: 82, 500: 98, 700: 130},
+        "thin": {300: 0.90, 400: 0.87, 500: 0.84, 700: 0.78},
+        "xh": 522,
+        "cap": 700,
+        "asc": 744,
+        "desc": -216,
+        "ov": 11,
+        "slant": 9.0,
+        "stress": 0.0,
+        "power": 1.2,
+        "flare": 0.0,
+        "soft": 0.05,
+        "knife": 0.15,
+        "mouth": 0.2,
+        "capw": 1.05,
+        "cn": 0.525,
+        "co": 0.635,
+        "shrink": 0.75,
+        "branch": 0.37,
+        "sq": 0.60,
+        "rise": 0.0,
+        "tail": 0.0,
+        "base": 62,
+        "depth": 0.28,
+    },
+    "serif": {
+        "stem": {300: 66, 400: 82, 500: 98, 700: 132},
+        "thin": {300: 0.50, 400: 0.46, 500: 0.43, 700: 0.38},
+        "xh": 478,
+        "cap": 680,
+        "asc": 736,
+        "desc": -232,
+        "ov": 11,
+        "slant": 10.0,
+        "stress": 9.0,
+        "power": 1.5,
+        "flare": 0.0,
+        "soft": 0.05,
+        "knife": 0.14,
+        "mouth": 0.18,
+        "capw": 1.08,
+        "cn": 0.57,
+        "co": 0.66,
+        "shrink": 0.75,
+        "branch": 0.38,
+        "sq": 0.575,
+        "rise": 0.0,
+        "tail": 0.8,
+        "base": 58,
+        "depth": 0.28,
+    },
+    "mono": {
+        "stem": {300: 65, 400: 79, 500: 94, 700: 116},
+        "thin": {300: 0.90, 400: 0.87, 500: 0.84, 700: 0.78},
+        "xh": 530,
+        "cap": 700,
+        "asc": 744,
+        "desc": -216,
+        "ov": 10,
+        "slant": 10.0,
+        "stress": 0.0,
+        "power": 1.2,
+        "flare": 0.0,
+        "soft": 0.0,
+        "knife": 0.15,
+        "mouth": 0.2,
+        "capw": 1.0,
+        "cn": 0.505,
+        "co": 0.56,
+        "shrink": 1.6,
+        "branch": 0.37,
+        "sq": 0.62,
+        "rise": 0.0,
+        "tail": 0.0,
+        "base": 60,
+        "depth": 0.28,
+    },
 }
 
 
@@ -61,7 +144,7 @@ class Kit:
             self.rise += 3.0 if family == "display" else 0.0
         self.base, self.depth = f["base"] - 0.16 * more, f["depth"]
         self.serif_h = 0.24 * self.S + 15
-        self.serif_l = 0.62 * self.S + 30
+        self.serif_l = 0.23 * self.S + 35
         self.bracket = 0.42 * self.S + 20
         self.slab = self.H * 0.96
         self.scale = 1.0
@@ -117,6 +200,7 @@ class Kit:
                 k = abs(cross(d, C(n.real + shear * n.imag, n.imag)))
                 lw, rw = lw * k, rw * k
             return lw if lw == rw else (lw, rw)
+
         return width
 
     def stroke(self, sk, width=None, start=None, end=None, closed=False):
@@ -133,12 +217,17 @@ class Kit:
         a, b = w * (1 + f0) / 2, w * (1 + f1) / 2
         waist = (w / 2 - (a + b) / 8) / 0.75
         third = (y1 - y0) / 3
-        return self.lean(shape([
-            C(x - a, y0), C(x + a, y0),
-            ("c", C(x + waist, y0 + third), C(x + waist, y1 - third), C(x + b, y1)),
-            C(x - b, y1),
-            ("c", C(x - waist, y1 - third), C(x - waist, y0 + third), C(x - a, y0)),
-        ]))
+        return self.lean(
+            shape(
+                [
+                    C(x - a, y0),
+                    C(x + a, y0),
+                    ("c", C(x + waist, y0 + third), C(x + waist, y1 - third), C(x + b, y1)),
+                    C(x - b, y1),
+                    ("c", C(x - waist, y1 - third), C(x - waist, y0 + third), C(x - a, y0)),
+                ]
+            )
+        )
 
     def bar(self, x0, x1, y, h=None, f0=0.0, f1=0.0, rise=0.0):
         """A horizontal bar centred on y; f0/f1 flare its left and right ends, rise tilts it."""
@@ -149,10 +238,16 @@ class Kit:
         waist = (h / 2 - (a + b) / 8) / 0.75
         third = (x1 - x0) / 3
         r3 = rise / 3
-        return self.lean(shape([
-            C(x0, y - a), ("c", C(x0 + third, y + r3 - waist), C(x1 - third, y + 2 * r3 - waist), C(x1, y + rise - b)),
-            C(x1, y + rise + b), ("c", C(x1 - third, y + 2 * r3 + waist), C(x0 + third, y + r3 + waist), C(x0, y + a)),
-        ]))
+        return self.lean(
+            shape(
+                [
+                    C(x0, y - a),
+                    ("c", C(x0 + third, y + r3 - waist), C(x1 - third, y + 2 * r3 - waist), C(x1, y + rise - b)),
+                    C(x1, y + rise + b),
+                    ("c", C(x1 - third, y + 2 * r3 + waist), C(x0 + third, y + r3 + waist), C(x0, y + a)),
+                ]
+            )
+        )
 
     def line(self, x0, y0, x1, y1, w=None, cut0=0.0, cut1=0.0, f0=0.0, f1=0.0):
         """A straight stroke whose ends are cut along the given angles (0 = horizontal);
@@ -204,8 +299,17 @@ class Kit:
         w = self.S if w is None else w
         b = w * (1 + self.flare) / 2 + 30
         d = w * 0.30
-        return self.lean(poly([C(x - b, y1 + 30 * d / b), C(x, y1 - d), C(x + b, y1 + 30 * d / b), C(x + b, y1 + 90),
-                               C(x - b, y1 + 90)]))
+        return self.lean(
+            poly(
+                [
+                    C(x - b, y1 + 30 * d / b),
+                    C(x, y1 - d),
+                    C(x + b, y1 + 30 * d / b),
+                    C(x + b, y1 + 90),
+                    C(x - b, y1 + 90),
+                ]
+            )
+        )
 
     def entry(self, x, top, w=None):
         """The italic's way into a stem: the top cut on the rise and a pointed flag (Serif, Mono)."""
@@ -214,9 +318,13 @@ class Kit:
             return None, None
         drop = w * 0.34
         e = w * (0.46 if self.serif else 0.9) + (14 if self.serif else 34)
-        cutter = self.lean(poly([C(x - w, top - drop * 1.5), C(x + w / 2 + 1, top + 0.5), C(x + w, top + 60), C(x - w, top + 60)]))
+        cutter = self.lean(
+            poly([C(x - w, top - drop * 1.5), C(x + w / 2 + 1, top + 0.5), C(x + w, top + 60), C(x - w, top + 60)])
+        )
         y = top - drop
-        flag = self.lean(poly([C(x - w / 2 + 1, y + drop * 0.1), C(x - w / 2 - e, y - e * 0.60), C(x - w / 2 + 1, y - e * 1.28)]))
+        flag = self.lean(
+            poly([C(x - w / 2 + 1, y + drop * 0.1), C(x - w / 2 - e, y - e * 0.60), C(x - w / 2 + 1, y - e * 1.28)])
+        )
         return cutter, flag
 
     def way_out(self, x, top, w=None):
@@ -231,9 +339,12 @@ class Kit:
             return self.stroke(sk, self.pen(S=w, thin1=(0.7, xh * 0.2)), end=90)
         st = self.stem(x, 0, top, w)
         if self.exit == "wedge":
-            b = w * (1 + self.flare) / 2
-            st = union([st, self.lean(poly([C(x + b - 2, 0), C(x + b + w * 0.66, 0), C(x + b - 2, w * 0.98)]))])
+            st = union([st, self.wedge(x, w)])
         return st
+
+    def wedge(self, x, w):
+        """Sink the triangular exit into the waist so the knife cut stops outside the stem."""
+        return self.lean(poly([C(x, 0), C(x + w * 1.225, 0), C(x + w * 0.39, w * 1.17)]))
 
     def vstem(self, x, y0, y1, head=None, foot=None, w=None):
         """A stem with the head and foot its family gives it.
@@ -280,6 +391,7 @@ class Kit:
     def small(self, scale, heft=None):
         """The same style drawn smaller and relatively heavier: superiors, fractions, ordinals."""
         from copy import copy
+
         k = copy(self)
         heft = heft or (scale * 0.5 + 0.44)
         for name in ("xh", "cap", "asc", "desc", "cn", "co", "serif_l", "bracket", "pivot"):
@@ -288,6 +400,7 @@ class Kit:
             setattr(k, name, getattr(self, name) * heft)
         k.ov = self.ov * scale
         k.figw = self.figw * scale + (heft - scale) * self.SC
+        k.mono = False
         k.base = self.base * scale
         k.scale = scale
         return k

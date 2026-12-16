@@ -3,8 +3,9 @@ least-squares offset fitting, and the two contour passes that give Fable its voi
 `soften` wears every convex corner of the black round, `incise` drives a knife into
 every concave one."""
 
+import itertools
 from cmath import phase, rect
-from math import cos, pi, radians, sin, sqrt, tan
+from math import cos, radians, sin, sqrt, tan
 
 EPS = 1e-9
 
@@ -148,7 +149,7 @@ def fit(points, t_start, t_end):
         return (p0, p0, p3, p3), 0.0
     back = -t_end
     us = [0.0]
-    for a, b in zip(points, points[1:]):
+    for a, b in itertools.pairwise(points):
         us.append(us[-1] + abs(b - a))
     total = us[-1] or 1.0
     us = [u / total for u in us]
@@ -260,7 +261,7 @@ def soften(contours, radius, least=18.0, most=None, skip=()):
         turns = []
         for i in range(n):
             j = (i + 1) % n
-            t_in, t_out, turn = _corner(contour[i], contour[j])
+            _t_in, _t_out, turn = _corner(contour[i], contour[j])
             convex = -radians(179) < turn < -radians(least)
             if convex and any(abs(contour[i][-1] - p) < 1.5 for p in skip):
                 convex = False

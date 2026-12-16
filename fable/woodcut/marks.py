@@ -4,12 +4,25 @@ with its foot on y = 0 (marks above) or hanging from y = 0 (marks below)."""
 import unicodedata
 
 from .geom import C
-from .pen import Sk, minus, oval, poly, shape, union
+from .pen import Sk, minus, oval, poly, union
 
 ABOVE = {0x0300, 0x0301, 0x0302, 0x0303, 0x0304, 0x0306, 0x0307, 0x0308, 0x030A, 0x030B, 0x030C}
 BELOW = {0x0327, 0x0328, 0x0326}
-SPACING = {"`": 0x0300, "´": 0x0301, "ˆ": 0x0302, "˜": 0x0303, "¯": 0x0304, "˘": 0x0306, "˙": 0x0307, "¨": 0x0308,
-           "˚": 0x030A, "˝": 0x030B, "ˇ": 0x030C, "¸": 0x0327, "˛": 0x0328}
+SPACING = {
+    "`": 0x0300,
+    "´": 0x0301,
+    "ˆ": 0x0302,
+    "˜": 0x0303,
+    "¯": 0x0304,
+    "˘": 0x0306,
+    "˙": 0x0307,
+    "¨": 0x0308,
+    "˚": 0x030A,
+    "˝": 0x030B,
+    "ˇ": 0x030C,
+    "¸": 0x0327,
+    "˛": 0x0328,
+}
 
 
 def decompose(ch):
@@ -30,7 +43,7 @@ def decompose(ch):
 
 def dims(K, cap):
     f = 0.84 if cap else 1.0
-    return K.xh * 0.275 * f / max(K.scale, 1e-6) * K.scale, K.S * (0.92 if cap else 0.86)
+    return K.xh * 0.275 * f, K.S * (0.92 if cap else 0.86)
 
 
 def wedge(K, cap, lean):
@@ -40,8 +53,15 @@ def wedge(K, cap, lean):
     top = C(lean * reach * 0.62, h)
     foot = C(-lean * reach * 0.38, 0)
     half = t * 0.58
-    return K.lean(poly([foot, top + C(lean * half * 0.2 - half, 0) if lean > 0 else top + C(-half, 0),
-                        top + C(half, 0) if lean > 0 else top + C(half - lean * half * 0.2, 0)]))
+    return K.lean(
+        poly(
+            [
+                foot,
+                top + C(lean * half * 0.2 - half, 0) if lean > 0 else top + C(-half, 0),
+                top + C(half, 0) if lean > 0 else top + C(half - lean * half * 0.2, 0),
+            ]
+        )
+    )
 
 
 def acute(K, cap=False):
@@ -56,7 +76,7 @@ def chevron(K, cap, up):
     h, t = dims(K, cap)
     h *= 0.86
     w = K.xh * (0.22 if not cap else 0.25) + t * 0.3
-    th = t * 0.80
+    th = min(t * 0.75, h * 0.70)
     run = abs(C(w, h))
     hw, drop = th * run / h, th * run / w
     pts = [C(-w, 0), C(0, h), C(w, 0), C(w - hw, 0), C(0, h - drop), C(-w + hw, 0)]
@@ -77,7 +97,12 @@ def tilde(K, cap=False):
     h, t = dims(K, cap)
     w = K.xh * 0.27 + t * 0.25
     lo, hi = h * 0.26, h * 0.72
-    sk = Sk(-w, lo, 62).to(-w * 0.46, hi, 0, t0=0.9).to(w * 0.46, lo + h * 0.04, 0, t0=1.1, t1=1.1).to(w, hi + h * 0.02, 62, t1=0.9)
+    sk = (
+        Sk(-w, lo, 62)
+        .to(-w * 0.46, hi, 0, t0=0.9)
+        .to(w * 0.46, lo + h * 0.04, 0, t0=1.1, t1=1.1)
+        .to(w, hi + h * 0.02, 62, t1=0.9)
+    )
     return K.stroke(sk, K.pen(S=t * 0.74, even=True, thin0=(0.6, h * 0.5), thin1=(0.6, h * 0.5)))
 
 
@@ -92,7 +117,7 @@ def dotaccent(K, cap=False):
 
 
 def dieresis(K, cap=False):
-    h, t = dims(K, cap)
+    _h, t = dims(K, cap)
     gap = t * 0.62 + K.xh * 0.105
     return union([dot(K, cap, -gap), dot(K, cap, gap)])
 
@@ -121,7 +146,7 @@ def ring(K, cap=False):
 
 
 def hungarumlaut(K, cap=False):
-    h, t = dims(K, cap)
+    _h, t = dims(K, cap)
     one = wedge(K, cap, 1)
     gap = t * 0.62 + K.xh * 0.06
     return union([one.transform(1, 0, 0, 1, -gap, 0), one.transform(1, 0, 0, 1, gap, 0)])
@@ -138,7 +163,12 @@ def cedilla(K, cap=False):
 def ogonek(K, cap=False):
     t = K.S * 0.58
     d = K.xh * 0.21
-    sk = Sk(0, t * 0.4, 236).to(-d * 0.52, -d * 0.52, -90, t0=1.0).to(d * 0.02, -d * 0.98, 0, k=0.6).to(d * 0.5, -d * 0.86, 28)
+    sk = (
+        Sk(0, t * 0.4, 236)
+        .to(-d * 0.52, -d * 0.52, -90, t0=1.0)
+        .to(d * 0.02, -d * 0.98, 0, k=0.6)
+        .to(d * 0.5, -d * 0.86, 28)
+    )
     return K.stroke(sk, K.pen(S=t, even=True, thin1=(0.7, d * 0.6)))
 
 
@@ -163,6 +193,19 @@ def apostrophe(K, x, top):
     return K.lean(poly([C(x, top), C(x + t, top), C(x + t * 0.18, top - h)]))
 
 
-MARKS = {0x0300: grave, 0x0301: acute, 0x0302: circumflex, 0x0303: tilde, 0x0304: macron, 0x0306: breve,
-         0x0307: dotaccent, 0x0308: dieresis, 0x030A: ring, 0x030B: hungarumlaut, 0x030C: caron,
-         0x0327: cedilla, 0x0328: ogonek, 0x0326: commabelow}
+MARKS = {
+    0x0300: grave,
+    0x0301: acute,
+    0x0302: circumflex,
+    0x0303: tilde,
+    0x0304: macron,
+    0x0306: breve,
+    0x0307: dotaccent,
+    0x0308: dieresis,
+    0x030A: ring,
+    0x030B: hungarumlaut,
+    0x030C: caron,
+    0x0327: cedilla,
+    0x0328: ogonek,
+    0x0326: commabelow,
+}
