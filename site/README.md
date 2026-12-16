@@ -66,8 +66,8 @@ Two preloads put the Astra wordmark and Codex Sans navigation first.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
 faces first so the opening view gets the bandwidth. This warms all 80
-WOFF2s without another URL list or 80
-simultaneous preloads. The ordinary script at the end of the body
+WOFF2s (2,508,740 bytes cold) without another URL list or 80 simultaneous
+preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
 
@@ -110,9 +110,10 @@ Vertical touch pans remain available. With reduced motion, each activation
 steps to the next static weight instead. The instrument needs only the
 four upright Opus faces.
 
-Below the original Opus, read down the columns of **Opus Mono** to follow
-the notes from the first violin to the cello and back. **Opus Sans** sets
-the time, row and seats on a rehearsal ticket. **Opus Serif** pairs an
+Below the original Opus (`#opus`), open `#quartet` and read down the
+columns of **Opus Mono** to follow the notes from the first violin to
+the cello and back. **Opus Sans** sets the time, row and seats on a
+rehearsal ticket with tabular figures. **Opus Serif** pairs an
 upright headline and a Light Italic line with a reading-size paragraph.
 Each proof has its own link to the same tester.
 

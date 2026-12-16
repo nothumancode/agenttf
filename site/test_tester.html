@@ -90,9 +90,11 @@
     view.release.Opus();
     await until(() => showing("Opus", "italic"), "Did not select Opus Bold Italic");
     choose("opus-mono");
-    choose("opus-serif");
-    choose("opus-sans");
     check(showing("Opus", "italic"), "A pending family replaced the original Opus");
+    choose("opus-serif");
+    const ready = nodes.map(node => node.style.fontFamily);
+    choose("opus-sans");
+    check(nodes.every((node, i) => node.style.fontFamily === ready[i]), "A pending Sans cut replaced a ready proof");
     view.release["Opus Sans"]();
     await until(() => showing("Opus Sans", "italic"), "Selected Opus Sans waited for older requests");
     view.release["Opus Mono"]();

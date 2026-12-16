@@ -61,14 +61,14 @@
     "opus-sans": {
       text: "Open rehearsal · 19:30\nBalcony, row M · Seats 12–13",
       comparison: "Seats 12–13",
-      detail: "Look for the flat head and small turn at the foot of the l in Balcony.",
+      detail: "The digits take equal space. Try changing 19:30 to 11:11, then look for the turn at the foot of the l in Balcony.",
       size: 18,
     },
     "opus-serif": {
-      text: "The girl in row M turns her head.\nOn the way back, she knows where to look.",
+      text: "The girl in row M follows the tune back to the first violin.",
       comparison: "The girl in row M",
-      detail: "Switch between upright and italic to see the two storeys of the g in girl become one.",
-      size: 24,
+      detail: "Switch from upright to italic to see the two storeys of the g in girl become one.",
+      size: 22,
     },
   };
   let edited = false;

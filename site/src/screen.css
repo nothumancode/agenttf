@@ -264,7 +264,7 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 #opus-mono { font-family: var(--opus-mono); }
 #opus-mono pre { font: clamp(1rem, 1.85vw, 2rem)/1.55 var(--opus-mono); overflow-x: auto; }
 #opus-mono pre span, #opus-sans p, #opus-sans dt { color: var(--soft); }
-#opus-sans { font-family: var(--opus-sans); }
+#opus-sans { font-family: var(--opus-sans); font-variant-numeric: tabular-nums; }
 #opus-sans h4 { display: flex; justify-content: space-between; gap: 1rem; font-size: clamp(1.4rem, 2vw, 2.25rem); line-height: 1.26; font-weight: 500; }
 #opus-sans p { margin-top: .4em; font-size: 1.125rem; line-height: 1.4; }
 #opus-sans dl { display: flex; justify-content: space-between; gap: .75rem; margin: 2rem 0 0; line-height: 1.4; }
