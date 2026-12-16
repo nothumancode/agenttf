@@ -9,6 +9,7 @@ from .kit import Kit
 from .pen import contours_of, minus, path_of, union
 
 MONO_ADVANCE = 600
+NEUTRAL = set("*+−-=±×÷<>¬~^←↑→↓|¦_—–≠≤≥≈∞%‰")
 
 
 class Drawn:
@@ -31,7 +32,12 @@ def finish(K, g):
         contours = soften(contours, K.soft, skip=g.sharp)
     if g.knife and K.knife:
         contours = incise(contours, K.knife, K.mouth, least=115)
-    return tidy(contours, 0.3)
+    return clean(contours)
+
+
+def clean(contours):
+    """Discard minute loops from the joins, not legitimate counters or punctuation."""
+    return [c for c in tidy(contours, 0.3) if path_of([c]).area >= 500]
 
 
 def zone_of(K, ch, g):
@@ -51,15 +57,21 @@ def zone_of(K, ch, g):
 class Face:
     def __init__(self, family, weight, italic):
         self.K = Kit(family, weight, italic)
+        self.upright = Kit(family, weight, False) if italic else self.K
         self.table = dict(glyph.ROMAN)
         if italic:
             self.table.update(glyph.ITALIC)
         self.glyphs = {}
 
     def base(self, ch):
-        K = self.K
+        K = self.upright if ch in NEUTRAL or self.K.mono and ch in "()[]{}" else self.K
         g = self.table[ch](K, ch)
         contours = finish(K, g)
+        if ch in "Ss":
+            y = K.cap if ch == "S" else K.xh
+            lo, hi = path_of(contours).bounds[1::2]
+            factor = (y + 2 * K.ov) / (hi - lo)
+            contours = contours_of(path_of(contours).transform(scaleY=factor, translateY=-K.ov - lo * factor))
         prof = Profile(contours, K.shear, K.pivot)
         zone = zone_of(K, ch, g)
         if zone is None:
@@ -81,7 +93,7 @@ class Face:
                 shift = g.lsb - xmin
             else:
                 # optical centring: the same white on both sides, as the proportional fit would leave
-                shift = (adv - (hi - lo) + (l - r)) / 2 - lo
+                shift = (adv - (hi - lo) + (r - l)) / 2 - lo
             if K.mono:
                 room = 6
                 shift = max(shift, room - xmin)
@@ -123,7 +135,7 @@ class Face:
         cap = base.isupper()
         tall = base in "bdhklł"
         top = K.cap if cap else K.asc if tall else K.xh
-        gap = K.xh * (0.115 if not cap else 0.085)
+        gap = K.xh * (0.135 if not cap else 0.102)
         parts = [path_of(d.contours)]
         for code in codes:
             if code == 0x030C and base in "dlLt":
@@ -155,14 +167,18 @@ class Face:
                     if base in "eE":
                         x = lo[1] + (lo[2] - lo[1]) * 0.66
                     elif base in "uU":
-                        x = lo[1] + (lo[2] - lo[1]) * (0.5 if base == "U" else 1.0) - (K.S * 0.42 if base == "u" else 0)
+                        x = (
+                            lo[1]
+                            + (lo[2] - lo[1]) * (0.5 if base == "U" else 1.0)
+                            - (K.S * 0.42 if base == "u" else 0)
+                        )
                 else:
                     x = lo[0]
                 x += K.shear * K.pivot
                 mk = marks.MARKS[code](_Raised(K, 0), cap)
                 parts.append(mk.transform(1, 0, 0, 1, x, 0))
         ink = union(parts)
-        contours = tidy(contours_of(ink), 0.3)
+        contours = clean(contours_of(ink))
         out = Drawn(d.advance, contours, d.top, Profile(contours, K.shear, K.pivot))
         out.shift, out.zone, out.lo, out.hi = 0, d.zone, d.lo, d.hi
         return out
@@ -172,7 +188,7 @@ class Face:
         code = marks.SPACING[ch]
         y = K.xh + K.xh * 0.115 if code in marks.ABOVE else 0
         mk = marks.MARKS[code](_Raised(K, y), False)
-        contours = tidy(contours_of(union([mk])), 0.3)
+        contours = clean(contours_of(union([mk])))
         xs = [z.real for c in contours for seg in c for z in seg]
         if K.mono:
             adv = MONO_ADVANCE
@@ -191,7 +207,9 @@ class Face:
         K = self.K
         for ch in chars:
             if ch in (" ", "\xa0"):
-                self.glyphs[ch] = Drawn(MONO_ADVANCE if K.mono else round(K.xh * (0.5 if not K.display else 0.46)), [])
+                self.glyphs[ch] = Drawn(
+                    MONO_ADVANCE if K.mono else round(K.xh * (0.5 if not K.display else 0.46)), []
+                )
             elif ch in self.table:
                 if ch not in self.glyphs:
                     self.glyphs[ch] = self.base(ch)
@@ -222,6 +240,7 @@ class _Raised:
 
     def stroke(self, sk, width=None, start=None, end=None, closed=False):
         from .pen import Stroke
+
         K = self._K
         segs = [tuple(z + complex(0, self._dy) for z in seg) for seg in sk.segs]
         return Stroke(segs, width or K.pen(), start, end, closed, K.shear, K.pivot).outline()
