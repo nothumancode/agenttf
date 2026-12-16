@@ -1,6 +1,6 @@
 """Canonical desktop and web cuts: filename suffix, CSS weight, italic."""
 
-FAMILIES = ("Opus",)
+FAMILIES = ("Opus", "Opus Mono", "Opus Sans", "Opus Serif")
 STYLES = (
     ("Light", 300, False),
     ("LightItalic", 300, True),
