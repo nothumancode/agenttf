@@ -233,8 +233,15 @@ class PublicShowcaseTest(unittest.TestCase):
         urls = re.findall(r'url\("([^"]+)"\)', css)
         self.assertCountEqual(urls, [self.asset_url(f"fonts/{p.name}") for p in (self.output / "fonts").iterdir()])
         preloads = re.findall(r'rel="preload" href="([^"]+)"', html)
-        self.assertTrue(preloads)
+        self.assertEqual(preloads, [self.asset_url(f"fonts/{name}-Regular.woff2") for name in ("Astra", "CodexSans")])
         self.assertTrue(set(preloads).issubset(urls))
+        title = re.search(r'if \(location.hash === "#opus"\) \{\s+for \(const href of (\[.*?\])\)', html)
+        self.assertIsNotNone(title)
+        title_fonts = json.loads(title[1])
+        self.assertCountEqual(title_fonts, [
+            self.asset_url(f"fonts/Opus-{style}.woff2") for style in ("Light", "Regular", "Medium", "Bold")
+        ])
+        self.assertTrue(set(title_fonts).issubset(urls))
 
         before = self.asset_url("fonts.css")
         (self.public / "web/CodexSans-Regular.woff2").write_bytes(b"wOF2updated")

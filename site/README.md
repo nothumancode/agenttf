@@ -63,10 +63,13 @@ uses the name Opus. No private fonts are inputs.
 ## Loading type
 
 Two preloads put the Astra wordmark and Codex Sans navigation first.
+Only a direct visit to `#opus` also preloads the four upright cuts of the
+title before the browser discovers the proofs below it. Their keyed URLs
+come from the same roster as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
 faces first so the opening view gets the bandwidth. This warms all 80
-WOFF2s (2,508,740 bytes cold) without another URL list or 80 simultaneous
+WOFF2s (2,508,740 bytes cold) without 80 simultaneous
 preloads. The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.

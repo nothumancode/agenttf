@@ -134,6 +134,8 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         index = stage / "index.html"
         html = index.read_text(encoding="utf-8").replace("<!-- family options -->", family_options)
         html = html.replace("<!-- style options -->", style_options)
+        title_fonts = [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic]
+        html = html.replace("[/* opus preloads */]", json.dumps(title_fonts))
         html = html.replace("<!-- codex version -->", FONT_VERSION)
         html = html.replace("<!-- opus version -->", version)
         index.write_text(version_assets(stage, html), encoding="utf-8")
