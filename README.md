@@ -1,6 +1,8 @@
 # agenTTF — Astra, Codex, Opus & Fable
 
-[Published specimen](https://nothumancode.github.io/agenttf/) · [Build the four-collection site](site/README.md) · [Latest tagged Astra ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Latest tagged Codex ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Latest tagged Opus ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip)
+[Published specimen](https://nothumancode.github.io/agenttf/) · [Build the four-collection site](site/README.md)
+
+Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip)
 
 The agenTTF specimen brings together [**Astra**](astra/README.md), three
 original orbital typefaces, **Codex**, a family of tools for screens,
@@ -83,8 +85,12 @@ See the [Opus guide](opus/README.md).
 
 ## Fable
 
-**Fable 1.000** is the display face. **Fable Mono** sets a fixed grid,
-**Fable Sans** is for interfaces, and **Fable Serif** is for reading.
+In **Fable 1.000**, the white spaces in the lowercase word hide a fox.
+Tap or drag across the Bold face to find it. **Fable Mono** sets the
+orchard log in 600-unit cells, **Fable Sans** records the sightings at
+the gate and **Fable Serif** tells the story.
+
+Original design by Claude Fable 5.2, completed by GPT-6.3 Astra for agenTTF.
 Each family has its own eight cuts. Use the supplied URLs, not
 `local("Fable")`: an unrelated script face has the same name.
 The PostScript names of this collection include `AgenTTF`.

@@ -18,11 +18,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from astra.styles import FAMILIES as ASTRA, STYLES as ASTRA_STYLES
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
+from fable.styles import FAMILIES as FABLE, STYLES as FABLE_STYLES
 from opus.styles import FAMILIES as OPUS, STYLES as OPUS_STYLES
 
 
 CODEX = tuple(f"Codex {family}" for family in FAMILY_NAMES)
-FABLE = ("Fable", "Fable Mono", "Fable Sans", "Fable Serif")
 COLLECTIONS = ("Astra", "Codex", "Opus", "Fable")
 
 
@@ -121,10 +121,10 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> N
     for name, families in (("Opus", OPUS), ("Fable", FABLE)):
         if families != (name, f"{name} Mono", f"{name} Sans", f"{name} Serif"):
             raise ValueError(f"{name} requires its original face plus Mono, Sans and Serif")
-    for cuts in (ASTRA_STYLES, OPUS_STYLES):
+    for cuts in (ASTRA_STYLES, OPUS_STYLES, FABLE_STYLES):
         roster = {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts}
         if len(cuts) != len(STYLES) or roster != STYLES:
-            raise ValueError("The type tester requires identical Astra, Codex and Opus styles")
+            raise ValueError("The type tester requires identical Astra, Codex, Opus and Fable styles")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "site"

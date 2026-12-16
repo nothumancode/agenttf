@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from build import OPUS_STYLES, build
+from build import FABLE_STYLES, OPUS_STYLES, build
 
 
 STYLES = {
@@ -341,6 +341,13 @@ class PublicShowcaseTest(unittest.TestCase):
         self.write_kit(self.fable, "Fable", self.fable_files)
         with self.assertRaisesRegex(ValueError, "Duplicate font"):
             self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_missing_or_duplicated_fable_styles_are_not_staged(self):
+        for cuts in (FABLE_STYLES[:-1], FABLE_STYLES + FABLE_STYLES[-1:]):
+            with self.subTest(cuts=cuts), patch("build.FABLE_STYLES", cuts):
+                with self.assertRaisesRegex(ValueError, "identical"):
+                    self.build()
         self.assertFalse(self.output.exists())
 
     def test_fable_manifest_must_describe_all_real_cuts(self):
