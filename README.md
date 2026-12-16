@@ -1,16 +1,17 @@
-# agenTTF — Astra, Codex & Opus
+# agenTTF — Astra, Codex, Opus & Fable
 
-[Published specimen](https://nothumancode.github.io/agenttf/) · [Build the three-collection site](site/README.md) · [Latest tagged Astra ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Latest tagged Codex ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Latest tagged Opus ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip)
+[Published specimen](https://nothumancode.github.io/agenttf/) · [Build the four-collection site](site/README.md) · [Latest tagged Astra ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Latest tagged Codex ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Latest tagged Opus ZIP](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip)
 
 The agenTTF specimen brings together [**Astra**](astra/README.md), three
-original orbital typefaces, **Codex**, a family of tools for screens, and
-[**Opus**](opus/README.md), four typefaces inspired by musical phrasing.
-The [site build](site/README.md) stages three independent install kits and
+original orbital typefaces, **Codex**, a family of tools for screens,
+[**Opus**](opus/README.md), four typefaces inspired by musical phrasing, and
+[**Fable**](fable/README.md), a collection inspired by woodcuts.
+The [site build](site/README.md) stages four independent install kits and
 their separate OFL notices. Building a kit does not publish it to Pages or
 change a tagged release.
 
-All ten families offer **Light (300), Regular (400), Medium (500) and Bold
-(700)**, each with a matching italic. That’s 80 static styles. In the
+All fourteen families offer **Light (300), Regular (400), Medium (500) and Bold
+(700)**, each with a matching italic. That’s 112 static styles. In the
 [type tester](https://nothumancode.github.io/agenttf/#tester), type a line
 and compare the four weights at the same size. Picking a new family keeps
 your text, style and any size you set.
@@ -80,6 +81,24 @@ Some older Sibelius installations include an unrelated music font named
 Opus. Use the WOFF2 URLs directly on the web, not `local("Opus")`.
 See the [Opus guide](opus/README.md).
 
+## Fable
+
+**Fable 1.000** is the display face. **Fable Mono** sets a fixed grid,
+**Fable Sans** is for interfaces, and **Fable Serif** is for reading.
+Each family has its own eight cuts. Use the supplied URLs, not
+`local("Fable")`: an unrelated script face has the same name.
+The PostScript names of this collection include `AgenTTF`.
+
+```sh
+uv run --frozen python fable/build.py
+uv run --frozen pytest -q fable/test_fable.py
+(cd dist/fable && sha256sum --check Fable.zip.sha256)
+```
+
+The standalone `dist/fable/Fable.zip` includes 32 TTFs, the 32 matching
+WOFF2s, the OFL, a README, a manifest and checksums. See the
+[Fable guide](fable/README.md) for the repertoire and installation notes.
+
 ## Install or embed the public Codex text edition
 
 The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
@@ -94,10 +113,10 @@ mise exec -- python tools/package_public.py
 The last command writes `build/Codex-Fonts-2.401.zip` with 24 TTFs, 24 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
-`sha256sum --check SHA256SUMS`. The workflow rebuilds all three kits, compares
-their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip` and the matching
-`.zip.sha256` files to its runs. Download all six and run `sha256sum --check
-Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256` to verify the archives before
+`sha256sum --check SHA256SUMS`. The workflow rebuilds all four kits, compares
+their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip`, `Fable.zip`
+and the matching `.zip.sha256` files to its runs. Download all eight and run
+`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256` to verify the archives before
 unzipping. Run artifacts expire and require GitHub sign-in. The workflow
 does not publish a Release or Pages.
 

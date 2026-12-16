@@ -22,6 +22,8 @@ from opus.styles import FAMILIES as OPUS, STYLES as OPUS_STYLES
 
 
 CODEX = tuple(f"Codex {family}" for family in FAMILY_NAMES)
+FABLE = ("Fable", "Fable Mono", "Fable Sans", "Fable Serif")
+COLLECTIONS = ("Astra", "Codex", "Opus", "Fable")
 
 
 def stem(family, style):
@@ -30,6 +32,27 @@ def stem(family, style):
 
 def family_key(family):
     return family.removeprefix("Codex ").lower().replace(" ", "-")
+
+
+def mastheads(html: str) -> str:
+    template = (SITE / "masthead.html").read_text(encoding="utf-8").strip()
+    for current in COLLECTIONS:
+        links = []
+        for collection in COLLECTIONS:
+            active = ' aria-current="location"' if collection == current else ""
+            links.append(f'<a href="#{collection.lower()}"{active}>{collection}</a>')
+        nav = template.format(current=current, links="\n  ".join(links))
+        html = html.replace(f"<!-- {current} masthead -->", nav)
+    return html
+
+
+def route_preloads() -> str:
+    return json.dumps({
+        "#opus": [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic],
+        "#tester": [f"fonts/{stem('Astra', style)}.woff2" for style, _, italic in ASTRA_STYLES
+                    if not italic and style != "Regular"],
+        "#fable": ["fonts/Fable-Bold.woff2"],
+    })
 
 
 def version_assets(stage: Path, text: str) -> str:
@@ -71,28 +94,33 @@ def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *
     shutil.copyfile(folder / "OFL.txt", stage / f"{name}-OFL.txt")
 
 
-def opus_version(folder: Path) -> str:
+def kit_version(folder: Path, name: str, roster: tuple[str, ...]) -> str:
     metadata = json.loads((folder / "manifest.json").read_bytes())
-    if (metadata.get("family") != "Opus" or metadata.get("license") != "OFL-1.1"
+    if (metadata.get("family") != name or metadata.get("license") != "OFL-1.1"
             or not re.fullmatch(r"\d+\.\d{3}", metadata.get("version", ""))):
-        raise ValueError("Unexpected Opus metadata")
+        raise ValueError(f"Unexpected {name} metadata")
     families = [(row["family"], row["key"]) for row in metadata.get("families", [])]
-    if sorted(families) != sorted((family, family_key(family)) for family in OPUS):
-        raise ValueError("Unexpected families in Opus manifest")
-    cuts = [(row["family"], row["key"], row["style"], row["weight"], row["italic"], row["ttf"], row["woff2"])
-            for row in metadata.get("styles", [])]
+    if sorted(families) != sorted((family, family_key(family)) for family in roster):
+        raise ValueError(f"Unexpected families in {name} manifest")
+    cuts = [
+        (row["family"], row["key"], row["style"], row["weight"], row["italic"], row["ttf"], row["woff2"],
+         row["postscript"], row["css"]["font-weight"], row["css"]["font-style"])
+        for row in metadata.get("styles", [])
+    ]
     expected = [
-        (family, family_key(family), style, weight, italic, f"{stem(family, style)}.ttf", f"{stem(family, style)}.woff2")
-        for family in OPUS for style, weight, italic in OPUS_STYLES
+        (family, family_key(family), style, weight, slant == "italic", f"{stem(family, style)}.ttf",
+         f"{stem(family, style)}.woff2", f"{family.replace(' ', '')}AgenTTF-{style}", weight, slant)
+        for family in roster for style, (weight, slant) in STYLES.items()
     ]
     if sorted(cuts) != sorted(expected):
-        raise ValueError("Unexpected styles in Opus manifest")
+        raise ValueError(f"Unexpected styles in {name} manifest")
     return metadata["version"]
 
 
-def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
-    if not {"Opus", "Opus Mono", "Opus Sans", "Opus Serif"}.issubset(OPUS):
-        raise ValueError("Opus requires its original face plus Mono, Sans and Serif")
+def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> None:
+    for name, families in (("Opus", OPUS), ("Fable", FABLE)):
+        if families != (name, f"{name} Mono", f"{name} Sans", f"{name} Serif"):
+            raise ValueError(f"{name} requires its original face plus Mono, Sans and Serif")
     for cuts in (ASTRA_STYLES, OPUS_STYLES):
         roster = {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts}
         if len(cuts) != len(STYLES) or roster != STYLES:
@@ -108,17 +136,23 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         write_archive(public, stage / "Codex-typefaces.zip", int(os.environ.get("SOURCE_DATE_EPOCH", EPOCH)))
         stage_kit(astra, stage, "Astra", ASTRA)
         stage_kit(opus, stage, "Opus", OPUS, manifest=True)
-        version = opus_version(opus)
+        stage_kit(fable, stage, "Fable", FABLE, manifest=True)
+        checksum = f"{sha256((stage / 'Fable.zip').read_bytes()).hexdigest()}  Fable.zip\n"
+        if (fable / "Fable.zip.sha256").read_bytes() != checksum.encode():
+            raise ValueError("Invalid Fable.zip.sha256")
+        shutil.copyfile(fable / "Fable.zip.sha256", stage / "Fable.zip.sha256")
         rules = []
-        families = dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web") | dict.fromkeys(OPUS, opus)
+        families = (dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web")
+                    | dict.fromkeys(OPUS, opus) | dict.fromkeys(FABLE, fable))
         for family, folder in families.items():
+            display = "block" if family in FABLE else "swap"
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
                 shutil.copyfile(folder / filename, stage / "fonts" / filename)
                 rules.append(
                     f'@font-face {{ font-family: "{family}"; '
                     f'src: url("fonts/{filename}") format("woff2"); '
-                    f'font-style: {slant}; font-weight: {weight}; font-display: swap; }}'
+                    f'font-style: {slant}; font-weight: {weight}; font-display: {display}; }}'
                 )
         family_options = "".join(
             f'<option value="{family_key(family)}">{family}</option>'
@@ -132,12 +166,15 @@ def build(public: Path, astra: Path, opus: Path, output: Path) -> None:
         css = version_assets(stage, "\n".join(rules) + "\n")
         (stage / "fonts.css").write_text(css, encoding="utf-8")
         index = stage / "index.html"
-        html = index.read_text(encoding="utf-8").replace("<!-- family options -->", family_options)
+        html = mastheads(index.read_text(encoding="utf-8"))
+        html = html.replace("<!-- family options -->", family_options)
         html = html.replace("<!-- style options -->", style_options)
-        title_fonts = [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic]
-        html = html.replace("[/* opus preloads */]", json.dumps(title_fonts))
+        html = html.replace("<!-- family count -->", str(len(families)))
+        html = html.replace("<!-- style count -->", str(len(rules)))
+        html = html.replace("{/* route preloads */}", route_preloads())
         html = html.replace("<!-- codex version -->", FONT_VERSION)
-        html = html.replace("<!-- opus version -->", version)
+        html = html.replace("<!-- opus version -->", kit_version(opus, "Opus", OPUS))
+        html = html.replace("<!-- fable version -->", kit_version(fable, "Fable", FABLE))
         index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)
@@ -152,9 +189,11 @@ if __name__ == "__main__":
                         help="dist/astra from the Astra build (default: this checkout)")
     parser.add_argument("--opus", type=Path, default=ROOT / "dist/opus",
                         help="dist/opus from the Opus build (default: this checkout)")
+    parser.add_argument("--fable", type=Path, default=ROOT / "dist/fable",
+                        help="dist/fable from the Fable build (default: this checkout)")
     args = parser.parse_args()
     try:
-        build(args.public, args.astra, args.opus, ROOT / "build/showcase")
+        build(args.public, args.astra, args.opus, args.fable, ROOT / "build/showcase")
     except FileNotFoundError as error:
-        parser.exit(1, f"Missing {error.filename}. Build Codex, Astra and Opus first (see site/README.md).\n")
+        parser.exit(1, f"Missing {error.filename}. Build all four public kits first (see site/README.md).\n")
     print("Staged build/showcase/ — serve this directory, not the repository or dist/.")
