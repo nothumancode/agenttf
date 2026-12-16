@@ -33,7 +33,7 @@
       return doc.elementFromPoint(x + width / 2, y + height / 2);
     };
     check(hit(title) === button, "The word does not reach its button");
-    for (const link of sheet.querySelectorAll("a")) {
+    for (const link of doc.querySelectorAll("header a, .woodcut a")) {
       check(hit(link)?.closest("a") === link, "Covered navigation or actions");
     }
     const pixels = () => canvas.toDataURL();

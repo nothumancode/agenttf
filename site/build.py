@@ -34,20 +34,9 @@ def family_key(family):
     return family.removeprefix("Codex ").lower().replace(" ", "-")
 
 
-def mastheads(html: str) -> str:
-    template = (SITE / "masthead.html").read_text(encoding="utf-8").strip()
-    for current in COLLECTIONS:
-        links = []
-        for collection in COLLECTIONS:
-            active = ' aria-current="location"' if collection == current else ""
-            links.append(f'<a href="#{collection.lower()}"{active}>{collection}</a>')
-        nav = template.format(current=current, links="\n  ".join(links))
-        html = html.replace(f"<!-- {current} masthead -->", nav)
-    return html
-
-
 def route_preloads() -> str:
     return json.dumps({
+        "#codex": ["fonts/CodexMono-Bold.woff2"],
         "#opus": [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic],
         "#tester": [f"fonts/{stem('Astra', style)}.woff2" for style, _, italic in ASTRA_STYLES
                     if not italic and style != "Regular"],
@@ -145,14 +134,13 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> N
         families = (dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web")
                     | dict.fromkeys(OPUS, opus) | dict.fromkeys(FABLE, fable))
         for family, folder in families.items():
-            display = "block" if family in FABLE else "swap"
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
                 shutil.copyfile(folder / filename, stage / "fonts" / filename)
                 rules.append(
                     f'@font-face {{ font-family: "{family}"; '
                     f'src: url("fonts/{filename}") format("woff2"); '
-                    f'font-style: {slant}; font-weight: {weight}; font-display: {display}; }}'
+                    f'font-style: {slant}; font-weight: {weight}; font-display: block; }}'
                 )
         family_options = "".join(
             f'<option value="{family_key(family)}">{family}</option>'
@@ -166,7 +154,9 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> N
         css = version_assets(stage, "\n".join(rules) + "\n")
         (stage / "fonts.css").write_text(css, encoding="utf-8")
         index = stage / "index.html"
-        html = mastheads(index.read_text(encoding="utf-8"))
+        html = index.read_text(encoding="utf-8")
+        links = [f'<a href="#{name.lower()}">{name}</a>' for name in COLLECTIONS]
+        html = html.replace("<!-- collections -->", "\n      ".join(links))
         html = html.replace("<!-- family options -->", family_options)
         html = html.replace("<!-- style options -->", style_options)
         html = html.replace("<!-- family count -->", str(len(families)))

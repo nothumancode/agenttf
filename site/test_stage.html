@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Collection stage check</title>
+<pre id="result">Running collection checks…</pre>
+<iframe title="Specimen under test" width="768" height="740"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function until(test, message) {
+    const end = performance.now() + 10000;
+    while (!test()) {
+      check(performance.now() < end, message);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }
+
+  async function run() {
+    const frame = document.querySelector("iframe");
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.src = "../build/showcase/#fable-mono";
+    await loaded;
+    const view = frame.contentWindow, doc = frame.contentDocument;
+    const find = selector => doc.querySelector(selector);
+    const header = find("header"), ink = find("#ink");
+    const links = [...header.querySelectorAll(".collections a")];
+    const reduced = view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const select = name => links.find(link => link.hash === "#" + name).click();
+    const current = name => {
+      const marked = header.querySelectorAll("[aria-current]");
+      return marked.length === 1 && marked[0].hash === "#" + name;
+    };
+    const height = node => node.getBoundingClientRect().height;
+    const aligned = node => Math.abs(node.getBoundingClientRect().top - height(header)) < 1;
+    const settled = name => ink.hidden && current(name) && view.scrollY === 0 &&
+      [...doc.querySelectorAll(".collection")].every(section =>
+        (height(section) > 0 && !section.inert) === (section.id === name) && !section.classList.contains("leaving"));
+    check(links.length === 4 && current("fable"), "Shared navigation did not select the deep-linked collection");
+    await until(() => aligned(find("#fable-mono")), "Specimen is not below the masthead");
+    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Font warm-up did not finish");
+    find('[data-family="fable-mono"]').click();
+    check(view.location.hash === "#tester" && find("#family").value === "fable-mono", "Try did not reach the tester");
+    find("#sample").value = "This proof stays here.";
+    find("#sample").dispatchEvent(new view.Event("input"));
+    select("codex");
+    await until(() => settled("codex") && !find(".replay").hidden, "Could not return directly from the tester");
+    const replay = find(".replay").getBoundingClientRect();
+    check(find("#codex .try").getBoundingClientRect().left - replay.right >= 16, "Replay touches Try Codex");
+    view.history.back();
+    await until(() => view.location.hash === "#tester" && aligned(find("#tester")), "Back did not restore the tester");
+    view.history.forward();
+    await until(() => settled("codex"), "Forward did not restore the collection");
+    check(find("#sample").value === "This proof stays here.", "Tester text was lost");
+    select("opus");
+    await until(() => settled("opus") && !find("#conduct").hidden, "Opus did not mount");
+    check(find(".cue").getBoundingClientRect().left - find(".coda p").getBoundingClientRect().right >= 16,
+      "The passage crowds the conductor");
+    const frames = new Map();
+    let next = 0, now = 0;
+    view.performance.now = () => now;
+    view.requestAnimationFrame = callback => {
+      frames.set(++next, callback);
+      return next;
+    };
+    view.cancelAnimationFrame = id => frames.delete(id);
+    function step(ms) {
+      now += ms;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(now);
+    }
+
+    select("astra");
+    if (!reduced) {
+      step(16);
+      step(360);
+      check(current("astra") && !ink.hidden, "Astra did not take over");
+      const before = ink.toDataURL();
+      select("fable");
+      check(current("fable") && ink.toDataURL() === before, "Redirection cleared the last painting");
+      step(92);
+      check(!ink.hidden && ink.toDataURL() !== before, "Ink stalled after redirection");
+      select("codex");
+      select("opus");
+      step(1200);
+      check(settled("opus") && !frames.size, "A stale frame or clipped layer survived");
+    } else {
+      check(settled("astra") && !frames.size, "Reduced motion started a transition");
+    }
+    return "Direct fragment, controls, tester, history, redirection and settling";
+  }
+  const result = document.querySelector("#result");
+  run().then(summary => result.textContent = "PASS — " + summary)
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

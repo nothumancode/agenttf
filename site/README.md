@@ -1,6 +1,6 @@
 # agenTTF
 
-Four collections share a static page and an editable proof. The dark side is
+Four collections share one stage, navigation and editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
 terminal, interface and reading proofs. [Opus](../opus/README.md) follows
@@ -27,8 +27,7 @@ python3 site/build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 ```
 
-Open `http://127.0.0.1:8000/`. Edit `site/src/` or the shared navigation
-in `site/masthead.html` and rerun `python3 site/build.py`
+Open `http://127.0.0.1:8000/`. Edit `site/src/` and rerun `python3 site/build.py`
 to restage. The stage script uses only the Python standard library. To use
 builds from another checkout, use `--public /path/to/dist/public`,
 `--astra /path/to/dist/astra`, `--opus /path/to/dist/opus` or
@@ -46,9 +45,27 @@ HTML response then requests matching assets even if the previous site is
 still in the browser cache. The HTML itself can remain cached until Pages’
 normal expiry. Download URLs and file names do not change.
 
-Initial deep links land without a scroll animation so the browser can keep
-the fragment aligned as earlier text finds its natural height. Link clicks
-then use smooth scrolling unless reduced motion is preferred.
+## The stage
+
+The header stays in place while a collection takes over the artwork,
+controls and specimens. Scroll normally to read the proofs, edit type and
+download the kits. A collection link always returns to the artwork; a link
+to a proof opens that collection at the requested fragment. Back and Forward
+restore the collection even when visiting the shared tester or downloads.
+
+`stage.js` samples the outgoing and incoming lettering once at low resolution.
+Two signed distance fields describe how far the ink or paper extends on
+either side of each edge. A curved pressure wave joins the two fields and
+prints a series of contours around that moving edge. The live instruments
+remain underneath, clipped to the same advancing edge. A new selection
+starts from the last printed field, visible strips, ink and paper, not a
+fresh copy of the last destination. The canvas has a fixed pixel budget
+and stops at rest. There are no frame-by-frame canvas reads or external
+graphics libraries.
+
+Reduced motion, forced colors and unavailable canvas skip the print.
+Without scripting, browsers supporting `:has()` select the collection
+using the fragment alone; older browsers retain the static document.
 
 | Public download | Webfonts in the page | Notice |
 | --- | --- | --- |
@@ -69,7 +86,8 @@ fonts also use the names Opus and Fable. No private fonts are inputs.
 ## Loading type
 
 Two preloads put the Astra wordmark and Codex Sans navigation first.
-On a direct `#opus` visit, the four title cuts get their own preloads.
+On a direct `#opus` visit, the four title cuts get their own preloads;
+on `#codex`, Mono Bold gets one for the signal.
 On `#tester`, the three remaining upright Astra weights get priority;
 on `#fable`, it’s Fable Bold. All use the same keyed URLs as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
@@ -80,8 +98,9 @@ The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
 
-A selection loads its exact faces directly, even if they are still in
-the queue. The editor and each comparison row keep the last ready face
+A collection selection requests its title cuts directly and holds the
+last instrument until they arrive. Tester selections also bypass the
+queue. The editor and each comparison row keep the last ready face
 until their own replacement loads. Only the latest selection can apply.
 On failure the tester reports the unavailable style. Without the CSS
 Font Loading API it uses normal browser font loading. Missing glyphs
@@ -106,8 +125,8 @@ signal. On first view and replay, a band resolves into a glyph in 1.7 s.
 Choose **a**, **g** or **0** to redirect the last painted marks, including
 their velocity, opacity and tone, over 0.85 s. Like characters are paired
 in successively smaller regions of each outline. Spare marks share a
-neighbor’s position at zero opacity. Reduced motion skips the entrances,
-smooth scrolling and transitions; switches and direct controls still work.
+neighbor’s position at zero opacity. Reduced motion skips the entrances
+and transitions; switches and direct controls still work.
 
 Opus starts in four weights: Light O, Regular p, Medium u and Bold s.
 Tap the name or activate the button with Enter or Space. Each letter passes
@@ -159,6 +178,8 @@ Open `http://127.0.0.1:8001/site/test_crescendo.html` to check the Opus
 cuts at rest, in motion and on interruption with both motion settings.
 Open `http://127.0.0.1:8001/site/test_fox.html` to check the five Fable
 openings, blink, interruption, keyboard operation and static reveal.
+Open `http://127.0.0.1:8001/site/test_stage.html` for fragment routing,
+history, tester retention, tablet control spacing, redirection and cleanup.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try

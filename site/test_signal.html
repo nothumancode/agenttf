@@ -38,7 +38,8 @@
     const iframe = document.querySelector("iframe");
     const loaded = new Promise(resolve => iframe.onload = resolve);
     const html = (await response.text()).replace(/ (src|href)="(?!#)/g, ` $1="${base}`);
-    iframe.srcdoc = html.replace("<head>", "<head><script>(" + installClock.toString() + ")()<\/script>");
+    iframe.srcdoc = html.replace("</head>", "<script>(" + installClock.toString() +
+      ")();document.documentElement.dataset.collection='codex';<\/script></head>");
     await loaded;
     const doc = iframe.contentDocument, clock = iframe.contentWindow.clock;
     const choices = doc.querySelector(".glyph-choices");
