@@ -4,13 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all 56 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <meta name="description" content="Try all 80 Astra, Codex and Opus styles from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
   <title>agenTTF — Astra, Codex &amp; Opus</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=906ad890f5f49970">
-  <link rel="stylesheet" href="screen.css?v=8b91762f00f8a1f2">
+  <script>
+    if (location.hash === "#opus") {
+      for (const href of ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"]) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "font";
+        link.crossOrigin = "anonymous";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="fonts.css?v=420417e4cb22f01b">
+  <link rel="stylesheet" href="screen.css?v=8b1bd076af29cc07">
   <script src="eclipse.js?v=dc5e48af6da51a38" defer></script>
   <script src="matrix.js?v=f4cf1fa2d5a54693" defer></script>
   <script src="crescendo.js?v=eae381924bfe73a1" defer></script>
@@ -198,22 +210,50 @@
         </div>
       </div>
     </section>
+    <div id="quartet" class="paper quartet">
+      <section id="opus-mono" aria-labelledby="opus-mono-title">
+        <div class="proof-head">
+          <h3 id="opus-mono-title">Opus Mono</h3>
+          <a href="#tester" data-family="opus-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <pre aria-label="A bar in four-four. The violins, viola and cello pass a melody down and back in eighth notes."><span>4/4    1  &amp;  2  &amp;  3  &amp;  4  &amp;</span>
+Vln I  <b>E5</b> ·  ·  ·  ·  ·  ·  <b>E5</b>
+Vln II ·  <b>C5</b> ·  ·  ·  ·  <b>C5</b> ·
+Viola  ·  ·  <b>A4</b> ·  ·  <b>A4</b> ·  ·
+Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
+      </section>
+      <section id="opus-sans" aria-labelledby="opus-sans-title">
+        <div class="proof-head">
+          <h3 id="opus-sans-title">Opus Sans</h3>
+          <a href="#tester" data-family="opus-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4>Open rehearsal <time>19:30</time></h4>
+        <p>Quarteto do Norte · Sala 2, Porto</p>
+        <dl>
+          <div><dt>Entrance</dt><dd>West</dd></div>
+          <div><dt>Level</dt><dd>Balcony</dd></div>
+          <div><dt>Row</dt><dd>M</dd></div>
+          <div><dt>Seats</dt><dd>12–13</dd></div>
+        </dl>
+      </section>
+      <article id="opus-serif" aria-labelledby="opus-serif-title">
+        <div class="proof-head">
+          <h3 id="opus-serif-title">Opus Serif</h3>
+          <a href="#tester" data-family="opus-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h4>Four bows,<br> <em>one melody.</em></h4>
+        <p>The first violin plays a single note. The second takes the next, a third lower. By the time the tune reaches the cello, the girl in the last row has turned her head.</p>
+        <p><em>On the way back, she knows where to look.</em></p>
+      </article>
+    </div>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>Seven families · 56 styles</p>
+          <p>Ten families · 80 styles</p>
         </div>
         <div class="settings" hidden>
-          <div><label for="family">Typeface</label><select id="family">
-            <option value="astra">Astra</option>
-            <option value="astra-sans">Astra Sans</option>
-            <option value="astra-mono">Astra Mono</option>
-            <option value="mono">Codex Mono</option>
-            <option value="sans">Codex Sans</option>
-            <option value="serif">Codex Serif</option>
-            <option value="opus">Opus</option>
-          </select></div>
+          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="astra-sans">Astra Sans</option><option value="astra-mono">Astra Mono</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option><option value="opus">Opus</option><option value="opus-mono">Opus Mono</option><option value="opus-sans">Opus Sans</option><option value="opus-serif">Opus Serif</option></select></div>
           <div><label for="style">Style</label><select id="style"><option value="Light" data-weight="300" data-slant="normal">Light</option><option value="LightItalic" data-weight="300" data-slant="italic">Light Italic</option><option value="Regular" data-weight="400" data-slant="normal" selected>Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
@@ -246,16 +286,16 @@
       </div>
       <div class="release">
         <h3 class="opus">Opus</h3>
-        <p>Upright and italic<br>1.000 · 8 TTFs + 8 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
+        <p>Opus, Mono, Sans and Serif<br>1.100 · 32 TTFs + 32 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Opus.zip" download>Download Opus <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose Astra Mono or Codex Mono, both without Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <p>All three kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For fixed-width text choose Astra Mono, Codex Mono or Opus Mono. The public kits have no Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=2f11c24598d6dfc6" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=cd0bf7beeb593502" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>
