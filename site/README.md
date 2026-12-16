@@ -126,7 +126,20 @@ rehearsal ticket with tabular figures. **Opus Serif** pairs an
 upright headline and a Light Italic line with a reading-size paragraph.
 Each proof has its own link to the same tester.
 
-In `#fable`, the namesake in Bold opens a story set in an orchard.
+In `#fable`, activate **Find the fox** or drag across the word. The f
+turns as an impression travels across the paper. The openings in a and e
+meet, the notches in b and l lift into ears, and the space inside b becomes
+the nose. Grab the impression to interrupt or reverse it. Enter or Space
+plays it; Escape restores the word. Reduced motion switches between the
+two stills.
+
+The impression uses the downloaded Fable Bold itself. Canvas sets the
+whole word with normal kerning. The windows in `fox.js` are measured in
+1,000 units per em, inside the black strokes around each opening. Inking
+the glyph and keeping only the uncovered paper gives the five shapes.
+If those glyphs change, recheck the windows against the new outlines.
+
+Below the word, one story runs through the three working families.
 **Fable Mono** lines up the times and counts in the orchard log. In
 **Fable Sans**, expand each sighting at the east gate. **Fable Serif**
 sets the story and gives Mouse the last word in italic.
@@ -144,6 +157,8 @@ Open `http://127.0.0.1:8001/site/test_tester.html` for delayed font loads,
 edits and rapid switches, including out-of-order completion.
 Open `http://127.0.0.1:8001/site/test_crescendo.html` to check the Opus
 cuts at rest, in motion and on interruption with both motion settings.
+Open `http://127.0.0.1:8001/site/test_fox.html` to check the five Fable
+openings, blink, interruption, keyboard operation and static reveal.
 
 Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
