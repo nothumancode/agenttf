@@ -13,7 +13,46 @@ your text at 16 px (40 px for the Astra and Fable display faces), with
 shorter default samples on narrow screens. Choose a row to change weight
 without changing slant, or choose any of the eight styles in the menu.
 
-## Build and view
+## Cloudflare Worker
+
+[agenttf.nothuman.work](https://agenttf.nothuman.work/) serves the gallery at
+`/` using Workers Static Assets. From the repository root, each of these
+[mise](https://mise.jdx.dev/) tasks builds all four public collections:
+
+```sh
+mise run worker:build    # self-contained build/showcase/ and deployable build/worker/
+mise run worker:preview  # local Wrangler at http://127.0.0.1:8787/
+mise run worker:check    # site tests, signed-out release verification and Wrangler dry run
+```
+
+The preview and checks need no account credentials. Only the Wrangler tasks
+require Node and Wrangler; mise installs their pinned versions. Restart the
+preview after source edits. To work on unreleased fonts, use the self-contained
+build below.
+
+The Worker serves only the public page, artwork, scripts, notices, `cells.txt`
+and the 112 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
+automatic script injection. Content-keyed fonts cache for a week, scripts,
+styles and SVGs for a day. Missing paths are 404s, not a fallback to the page.
+
+ZIP and checksum paths redirect to a **pinned** GitHub Release, including
+`Codex-typefaces.zip` → `Codex-Fonts.zip`. There is no second copy in R2.
+The [stager](../worker/stage.py) checks the local ZIP hashes and the webfonts
+against those kits. Update [release.json](../worker/release.json) only from
+a verified public release. `worker:check` compares all eight remote assets
+with the expected hashes and checksum text.
+
+**Production only:** verify the account and the `agenttf` Worker’s exact
+[Custom Domain](../worker/wrangler.jsonc) before publishing. Provide
+`CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN` in the environment
+(Worker edit, zone read and Workers Routes write for `nothuman.work`). Run
+`mise run worker:deploy` to rebuild, check and deploy explicitly. Neither
+CI nor this task publishes GitHub Pages or creates a release. `workers.dev`
+and preview URLs stay disabled. To roll back, open **Workers & Pages →
+agenttf → Deployments**, select the last verified version and choose
+**Rollback**. Check `/`, `/#tester` and the download targets again.
+
+## Self-contained build and GitHub Pages
 
 From the repository root with [mise](https://mise.jdx.dev/):
 
@@ -33,7 +72,7 @@ builds from another checkout, use `--public /path/to/dist/public`,
 `--astra /path/to/dist/astra`, `--opus /path/to/dist/opus` or
 `--fable /path/to/dist/fable`. All four builds are required.
 
-Serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
+For this build serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
 are relative, including those in `fonts.css`. The page needs no network
 services, JS packages or dynamic server. For a subpath preview, copy the

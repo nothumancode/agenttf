@@ -1,6 +1,6 @@
 # agenTTF — Astra, Codex, Opus & Fable
 
-[Published specimen](https://nothumancode.github.io/agenttf/) · [Build the four-collection site](site/README.md)
+[Published specimen](https://agenttf.nothuman.work/) · [GitHub Pages](https://nothumancode.github.io/agenttf/) · [Build and preview the site](site/README.md)
 
 Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip)
 
@@ -14,7 +14,7 @@ change a tagged release.
 
 All fourteen families offer **Light (300), Regular (400), Medium (500) and Bold
 (700)**, each with a matching italic. That’s 112 static styles. In the
-[type tester](https://nothumancode.github.io/agenttf/#tester), type a line
+[type tester](https://agenttf.nothuman.work/#tester), type a line
 and compare the four weights at the same size. Picking a new family keeps
 your text, style and any size you set.
 
@@ -107,7 +107,7 @@ WOFF2s, the OFL, a README, a manifest and checksums. See the
 
 ## Install or embed the public Codex text edition
 
-The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [site's Codex download](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
+The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [GitHub Pages build](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
 
 ```sh
 mise install

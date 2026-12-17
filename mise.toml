@@ -49,3 +49,36 @@ run = "uv run python -m codex_fonts.qa"
 description = "Build, test, and run production font QA"
 depends = ["test", "qa", "specimen"]
 run = "mise run check-public"
+
+[tasks."worker:build"]
+description = "Build the four public collections and stage the static Worker"
+depends = ["public"]
+run = [
+  "uv run --frozen python astra/build.py",
+  "uv run --frozen python opus/build.py",
+  "uv run --frozen python fable/build.py",
+  "python site/build.py",
+  "python worker/stage.py",
+]
+
+[tasks."worker:preview"]
+description = "Preview the Worker locally on port 8787"
+depends = ["worker:build"]
+tools = { node = "24.22.3", "npm:wrangler" = "4.175.0" }
+run = "wrangler dev --config worker/wrangler.jsonc --local --ip 127.0.0.1 --no-infer-origin-from-routes"
+
+[tasks."worker:check"]
+description = "Check the gallery and published kits, then dry-run Wrangler without deploying"
+depends = ["worker:build"]
+tools = { node = "24.22.3", "npm:wrangler" = "4.175.0" }
+run = [
+  "python -m unittest discover -s site",
+  "python worker/stage.py --check-release",
+  "wrangler deploy --config worker/wrangler.jsonc --dry-run",
+]
+
+[tasks."worker:deploy"]
+description = "Publish the checked Worker to agenttf.nothuman.work"
+depends = ["worker:check"]
+tools = { node = "24.22.3", "npm:wrangler" = "4.175.0" }
+run = "wrangler deploy --config worker/wrangler.jsonc --strict"
