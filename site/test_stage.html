@@ -85,6 +85,26 @@
       select("opus");
       step(1200);
       check(settled("opus") && !frames.size, "A stale frame or clipped layer survived");
+      select("astra");
+      step(16);
+      step(360);
+      check(ink.toDataURL() === before, "Repeating the same print changed its contours");
+      step(473);
+      check(!ink.hidden, "The 850 ms print finished early");
+      step(1);
+      check(settled("astra"), "The print did not land at 850 ms");
+      select("opus");
+      step(16);
+      step(360);
+      const reverse = ink.toDataURL();
+      select("astra");
+      check(ink.toDataURL() === reverse, "Reversal lost the live mask");
+      step(120);
+      check(ink.toDataURL() !== reverse, "Reversal stopped the wave");
+      step(434);
+      check(!ink.hidden, "A redirected print finished early");
+      step(1);
+      check(settled("astra") && !frames.size, "Reversal did not land at 555 ms");
     } else {
       check(settled("astra") && !frames.size, "Reduced motion started a transition");
     }

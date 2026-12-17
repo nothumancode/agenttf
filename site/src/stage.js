@@ -14,6 +14,7 @@
     fable: ["Fable", 700],
   };
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  const impressions = new WeakMap();
   let active = document.getElementById(root.dataset.collection);
   let flight;
   let request = 0;
@@ -56,12 +57,21 @@
     const surface = art && !art.hidden;
     const black = section.id === "fable" && surface && (pixels[0] & 255) < 128;
     const tone = black ? 14 : stock[section.id];
-    return { pixels, tone, width, height, size, negative: surface && !black, threshold: section.id === "codex" ? 26 : 100 };
+    return { section, pixels, tone, width, height, negative: surface && !black, threshold: section.id === "codex" ? 26 : 100 };
   }
 
-  function relief({ pixels, width: w, height: h, size, negative, threshold }) {
-    const stride = canvas.width;
-    const distance = new Float32Array(w * h);
+  function matches(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function relief({ section, pixels, width: w, height: h, negative, threshold }) {
+    const stride = canvas.width, rows = canvas.height;
+    const last = impressions.get(section);
+    if (last && last.stride === stride && last.rows === rows && last.negative === negative &&
+        matches(last.pixels, pixels)) return last.field;
+    let distance = new Float32Array(w * h);
     for (let y = 0, i = 0; y < h; y++) {
       for (let x = 0; x < w; x++, i++) {
         const value = pixels[i] & 255;
@@ -90,108 +100,167 @@
         distance[i] = sign * Math.max(.5, d);
       }
     }
-    const smooth = new Float32Array(distance);
+    let smooth = new Float32Array(distance);
     for (let j = 0; j < 5; j++) {
       for (let i = w; i < distance.length - w; i++) {
         smooth[i] = (distance[i - w] + distance[i + w] + distance[i + 1] + distance[i - 1] + distance[i] * 2) / 6;
       }
-      distance.set(smooth);
+      const swap = distance;
+      distance = smooth;
+      smooth = swap;
     }
-    const field = new Float32Array(canvas.width * canvas.height);
-    for (let y = 0, i = 0; y < canvas.height; y++) {
-      const row = Math.floor(y / size) * w;
+    const field = expand(distance, w, stride, rows);
+    impressions.set(section, { stride, rows, negative, pixels, field });
+    return field;
+  }
+
+  function expand(distance, w, stride, rows) {
+    const field = new Float32Array(stride * rows);
+    for (let y = 0, i = 0; y < rows; y++) {
+      const row = Math.floor(y / 3) * w;
       const next = Math.min(row + w, distance.length - w);
-      const t = y % size / size;
-      for (let x = 0; x < stride; x++, i++) {
-        const k = Math.floor(x / size), l = Math.min(k + 1, w - 1);
-        const left = distance[row + k] * (1 - t) + distance[next + k] * t;
-        const right = distance[row + l] * (1 - t) + distance[next + l] * t;
-        field[i] = left * size + (right - left) * (x % size);
+      const t = y % 3 / 3;
+      const end = i + stride;
+      let left = distance[row] * (1 - t) + distance[next] * t;
+      for (let k = 1; k < w; k++) {
+        const right = distance[row + k] * (1 - t) + distance[next + k] * t;
+        const d = left * 3, step = right - left;
+        field[i++] = d;
+        field[i++] = d + step;
+        field[i++] = d + step * 2;
+        left = right;
       }
+      while (i < end) field[i++] = left * 3;
     }
     return field;
   }
 
+  function blend(a, b) {
+    const weld = Math.max(0, 24 - Math.abs(a - b));
+    return Math.min(a, b) - weld * weld / 96;
+  }
+
+  function shade(d, paper, span, spacing) {
+    const radius = Math.abs(d);
+    const ink = paper < 128 ? 255 : 14;
+    if (radius >= span) return d < 0 ? ink : paper;
+    const rings = radius * spacing;
+    const lines = Math.max(0, Math.min(1, (Math.abs(rings - (rings | 0) - .5) - .39) * 8 + .5));
+    const edge = (1 - radius / span) * lines;
+    return paper + (ink - paper) * (d < 0 ? 1 - edge : edge);
+  }
+
+  function press({ field: a, stock: backing, layer }, { field: b }, pixels,
+                 { offsets, spans, spacing, tones, opacity, bends, w, h }, front, slope) {
+    const length = offsets.length;
+    pixels.fill(0);
+    for (let y = 0, row = 0; y < h; y++, row += w) {
+      let phase = front - bends[y] * slope;
+      let start = 0, end = w;
+      if (!layer) {
+        const first = Math.round(phase);
+        start = Math.max(0, slope > 0 ? first - length + 1 : 1 - first);
+        end = Math.min(w, slope > 0 ? first : length - first);
+        phase = first - start * slope;
+      }
+      for (let i = row + start; i < row + end; i++, phase -= slope) {
+        const k = (phase + .5) | 0;
+        if (k <= 0) {
+          pixels[i] = layer[i];
+          continue;
+        }
+        if (k >= length) continue;
+        const paper = backing && k < length / 2 ? backing[i] : tones[k];
+        const d = blend(a[i] + offsets[k], b[i] + offsets[length - 1 - k]);
+        const v = shade(d, paper, spans[k], spacing[k]);
+        let color = opacity[k] | (v | 0) * 65793;
+        if (layer && k < length / 5 && layer[i]) {
+          const old = layer[i], alpha = color >>> 24;
+          const leftover = (old >>> 24) * (1 - alpha / 255);
+          const value = (v * alpha + (old & 255) * leftover) / (alpha + leftover);
+          color = (alpha + leftover) << 24 | Math.round(value) * 65793;
+        }
+        pixels[i] = color;
+      }
+    }
+  }
+
+  function capture({ field: a, tone, stock: backing }, { field: b, tone: destination }, layer,
+                   { offsets, bends, w, h }, front, slope) {
+    const field = new Float32Array(w * h), stock = new Uint8Array(w * h);
+    const length = offsets.length;
+    for (let y = 0, i = 0; y < h; y++) {
+      let phase = front - bends[y] * slope;
+      for (let x = 0; x < w; x++, i++, phase -= slope) {
+        const k = (phase + .5) | 0;
+        field[i] = k <= 0 ? a[i] : k >= length ? b[i] : blend(a[i] + offsets[k], b[i] + offsets[length - 1 - k]);
+        stock[i] = k < length / 2 ? (backing ? backing[i] : tone) : destination;
+      }
+    }
+    return { layer, field, stock };
+  }
+
   function engrave(from, to, direction) {
+    if (from.capture) from = from.capture();
     const w = canvas.width, h = canvas.height;
-    const a = from.field, b = relief(to);
-    const field = new Float32Array(w * h);
-    const stock = new Uint8Array(w * h);
+    to.field = relief(to);
     const image = pen.createImageData(w, h);
     const pixels = new Uint32Array(image.data.buffer);
     const depth = Math.min(w * .6, h);
     const bends = Array.from({ length: h }, (_, y) => Math.round(w * .116 * Math.cos(y / h * 2 * Math.PI - Math.PI)));
     const length = Math.ceil(.88 * w);
-    const offsets = new Float32Array(length), pull = new Float32Array(length);
+    const offsets = new Float32Array(length), spans = new Float64Array(length);
     const opacity = new Uint32Array(length);
     const spacing = new Float32Array(length);
+    const tones = new Uint8Array(length);
     for (let i = 0; i < length; i++) {
       const p = i / length;
       const mix = ease(p);
       const tension = 4 * mix * (1 - mix);
       offsets[i] = mix * depth * .235 - tension * depth * .115;
-      pull[i] = tension;
+      spans[i] = 1 + Math.fround(tension) * depth * .175;
       opacity[i] = Math.round(255 * ease(Math.min(i, length - i) / length * 5)) << 24;
       spacing[i] = 1 / (7 + 4 * tension);
+      tones[i] = i < length / 2 ? from.tone : to.tone;
     }
+    const wave = { offsets, spans, spacing, tones, opacity, bends, w, h };
     return t => {
       const spread = from.layer ? Math.max(.001, Math.min(.62, t * 2.6, (1 - t) * 2.6)) : 1;
       const slope = direction * spread;
       const front = length / 2 + (t - .5) * (from.layer ? length : w * 2.15) + slope * w / 2;
       const cut = ((front - length / 2) / slope - bends[h - 1]) / w;
-      for (let y = 0, i = 0; y < h; y++) {
-        let phase = front - bends[y] * slope;
-        for (let x = 0; x < w; x++, i++, phase -= slope) {
-          const k = Math.round(phase);
-          if (k <= 0) {
-            pixels[i] = from.layer ? from.layer[i] : 0;
-            field[i] = a[i];
-            stock[i] = from.stock ? from.stock[i] : from.tone;
-            continue;
-          }
-          if (k >= length) {
-            pixels[i] = 0;
-            field[i] = b[i];
-            stock[i] = to.tone;
-            continue;
-          }
-          const d1 = a[i] + offsets[k], d2 = b[i] + offsets[length - 1 - k];
-          const weld = Math.max(0, 24 - Math.abs(d1 - d2));
-          const d = Math.min(d1, d2) - weld * weld / 96;
-          const paper = k < length / 2 ? (from.stock ? from.stock[i] : from.tone) : to.tone;
-          let ink = d < 0 ? 1 : 0;
-          const span = 1 + pull[k] * depth * .175;
-          if (Math.abs(d) < span) {
-            const edge = 1 - Math.abs(d) / span;
-            const rings = Math.abs(d) * spacing[k];
-            const lines = Math.max(0, Math.min(1, (Math.abs(rings - (rings | 0) - .5) - .39) * 8 + .5));
-            ink += (d < 0 ? -1 : 1) * edge * lines;
-          }
-          const v = paper + (paper < 128 ? 255 - paper : 14 - paper) * ink;
-          field[i] = d;
-          stock[i] = paper;
-          pixels[i] = opacity[k] | (v | 0) * 65793;
-          if (from.layer && k < length / 5 && from.layer[i]) {
-            const old = from.layer[i], alpha = pixels[i] >>> 24;
-            const leftover = (old >>> 24) * (1 - alpha / 255);
-            const value = (v * alpha + (old & 255) * leftover) / (alpha + leftover);
-            pixels[i] = (alpha + leftover) << 24 | Math.round(value) * 65793;
-          }
-        }
-      }
+      press(from, to, pixels, wave, front, slope);
       pen.putImageData(image, 0, 0);
-      return { layer: pixels, field, stock, cut };
+      return { capture: () => capture(from, to, pixels, wave, front, slope), cut };
     };
   }
 
   const collections = links.map(link => document.getElementById(link.hash.slice(1)));
+  const papers = new Map(collections.map(section => {
+    const paper = document.createElement("span");
+    const value = stock[section.id];
+    paper.className = "strip";
+    paper.hidden = true;
+    paper.setAttribute("aria-hidden", "true");
+    paper.style.background = `rgb(${value} ${value} ${value})`;
+    header.append(paper);
+    return [section, { paper, clip: "" }];
+  }));
+
   function expose(parts) {
     for (const section of collections) {
-      if (section === active) continue;
-      const strips = parts.filter(part => part.section === section);
-      section.classList.toggle("leaving", strips.length > 0);
-      section.style.clipPath = strips.length ? `polygon(${strips.map(({ left, right }) =>
+      const strips = section === active ? [] : parts.filter(part => part.section === section);
+      const clip = strips.length ? `polygon(${strips.map(({ left, right }) =>
         `${left * 100}% 0,${left * 100}% 100%,${right * 100}% 100%,${right * 100}% 0`).join(",")})` : "";
+      const state = papers.get(section);
+      if (state.clip === clip) continue;
+      if (!state.clip || !clip) {
+        section.classList.toggle("leaving", strips.length > 0);
+        state.paper.hidden = !clip;
+      }
+      state.clip = clip;
+      section.style.clipPath = clip;
+      state.paper.style.clipPath = clip;
     }
   }
 
@@ -216,9 +285,10 @@
     if (animate && pen && !reduced.matches) {
       canvas.hidden = false;
       if (!interrupted) {
-        const ratio = Math.min(devicePixelRatio, Math.sqrt(550000 / (canvas.clientWidth * canvas.clientHeight)));
-        canvas.width = Math.round(canvas.clientWidth * ratio);
-        canvas.height = Math.round(canvas.clientHeight * ratio);
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const ratio = Math.min(devicePixelRatio, Math.sqrt(550000 / (w * h)));
+        canvas.width = Math.round(w * ratio);
+        canvas.height = Math.round(h * ratio);
       }
       from = interrupted?.painted || plate(previous);
       root.classList.add("printing");
@@ -227,8 +297,6 @@
     root.dataset.collection = next.id;
     previous.inert = true;
     next.inert = false;
-    next.classList.remove("leaving");
-    next.style.clipPath = "";
     if (!from) {
       previous.dispatchEvent(new Event("retire"));
       return settle();
@@ -241,7 +309,7 @@
     function step(now) {
       const t = Math.max(0, (now - start) / (interrupted ? 555 : 850));
       if (t >= 1) return settle();
-      if (!from.field) {
+      if (!from.field && !from.capture) {
         from.field = relief(from);
         flight.frame = requestAnimationFrame(step);
         return;

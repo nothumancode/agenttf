@@ -91,6 +91,7 @@ html[data-collection]:is(.printing, [data-collection="fable"]:not(.reading)) .ma
   color: white;
 }
 html[data-collection]:is(.printing, [data-collection="fable"]:not(.reading)) .masthead img { filter: none; }
+.masthead .strip { display: none; }
 html.printing body { background: linear-gradient(var(--stock) var(--header), var(--ground) var(--header)); }
 .brand { display: inline-flex; gap: .29em; align-items: center; justify-self: start; min-height: 44px; font-weight: 700; font-size: clamp(1.9rem, 2.35vw, 2.5rem); line-height: 1; letter-spacing: -.082em; }
 .brand img { width: 1.1em; height: auto; }
@@ -468,6 +469,13 @@ footer .icon { transform: rotate(-90deg); }
 }
 @media (max-width: 730px) {
   :root { --gutter: 5vw; --header: 68px; --art: min(48svh, 110vw); --rail: 90px; }
+  html.printing:not(:has(.woodcut .inked)) .masthead {
+    background: var(--stock);
+    mix-blend-mode: normal;
+    isolation: isolate;
+  }
+  html.printing:not(:has(.woodcut .inked)) .masthead > :not(.strip) { mix-blend-mode: difference; }
+  html.printing:not(:has(.woodcut .inked)) .masthead .strip { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .brand { font-size: clamp(1.28rem, 6.5vw, 1.85rem); }
   .masthead nav { gap: 4vw; }
   .masthead .tools { gap: .8rem; }

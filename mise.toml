@@ -50,6 +50,11 @@ description = "Build, test, and run production font QA"
 depends = ["test", "qa", "specimen"]
 run = "mise run check-public"
 
+[tasks.bombadil]
+description = "Run Bombadil for the staged gallery (see site/README.md)"
+tools = { "github:antithesishq/bombadil" = "0.8.1" }
+run = "bombadil"
+
 [tasks."worker:build"]
 description = "Build the four public collections and stage the static Worker"
 depends = ["public"]
