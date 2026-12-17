@@ -102,6 +102,13 @@ fresh copy of the last destination. The canvas has a fixed pixel budget
 and stops at rest. There are no frame-by-frame canvas reads or external
 graphics libraries.
 
+The print keeps one distance field per collection, reused only if the
+canvas size, polarity and freshly sampled pixels match. During a regular
+sweep only the moving band needs shading. On interruption the exact field
+and paper are reconstructed once from the last submitted wave. Narrow
+screens blend the masthead against the same clipped strips locally, except
+when the moving fox paints through it.
+
 Reduced motion, forced colors and unavailable canvas skip the print.
 Without scripting, browsers supporting `:has()` select the collection
 using the fragment alone; older browsers retain the static document.
@@ -203,6 +210,26 @@ Below the word, one story runs through the three working families.
 sets the story and gives Mouse the last word in italic.
 
 ## Checks
+
+With `build/showcase/` served on port 8000 as above and Chrome or Chromium
+installed, run [Bombadil](https://antithesishq.github.io/bombadil/) from a
+second terminal. It generates local clicks, rapid redirects and Back/Forward
+trips, checking selection, controls, settling and browser errors.
+
+```sh
+out=$(mktemp -d)
+mise run bombadil browser test --headless --height 1200 --time-limit 1m --exit-on-violation \
+  --output-path "$out/stage.bin" --coverage-symbols "$out/blocks.jsonl" \
+  http://127.0.0.1:8000/ site/stage.bombadil.js
+mise run bombadil trace "$out/stage.bin" --json > "$out/states.jsonl"
+```
+
+Match `metadata.state.branches` in the JSON trace to IDs in `blocks.jsonl`.
+Bombadil records choices instead of a numeric seed. Prefix its printed
+`--reproduce` command with `mise run` to replay; divergent actions stop replay.
+Use the separate stage clock check below for exact 850 ms and 555 ms
+boundaries. Neither a controlled clock nor a property run measures the
+display frame rate; profile the uninstrumented gallery on the target phone.
 
 Run `python3 -m unittest discover -s site` for staging and archive checks.
 After building, serve the repository **locally only** with
