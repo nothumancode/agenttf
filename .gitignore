@@ -6,4 +6,8 @@ dist/
 *.pyc
 __pycache__/
 .DS_Store
-
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
