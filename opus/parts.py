@@ -193,34 +193,32 @@ def tail(P, x, y, end, bottom, w=None):
                 at(x, knee + .02 * P.xh, 90), corner(x, y), corner(x + w, y))
 
 
-def hook(P, edge, y0, reach=None, rise=None, w=None, turned_=False):
+def hook(P, edge, y0, reach=None, w=None, turned_=False):
     """The exit of a stem whose left edge is at edge and whose foot is at y0: nodes from its left
     side, under, out to a fine tip and back up its right side."""
     w = P.S if w is None else w
     reach = P.exit if reach is None else reach
     if P.drops and P.italic and not turned_:
         # the spur of the upright, drawn out and lifted: the stem stands on the line and leaves it once
-        rise = .11 * P.xh if rise is None else rise
-        d, tip = 40, P.tip
+        rise, d, tip = .11 * P.xh, 40, P.tip
         nx, ny = polar(d + 90)
         x1 = edge + w + reach * .92
         return [corner(edge, y0 + 1), corner(edge, y0, None, 0), corner(x1, y0 + rise, d, None),
                 corner(x1 + nx * tip, y0 + rise + ny * tip, None, 204), at(edge + w, y0 + .30 * P.xh, 90), corner(edge + w, y0 + .31 * P.xh)]
     if P.drops:
-        rise = .13 * P.xh if rise is None else rise
-        d, tip = 54, P.end
+        rise, d, tip = .13 * P.xh, 54, P.end
         nx, ny = polar(d + 90)
         x1 = edge + w + reach
         knee = .27 * P.xh
         return [at(edge, y0 + knee, 270), at(edge + w + reach * .16, y0 - P.ov, 0), corner(x1, y0 + rise, d, None),
                 corner(x1 + nx * tip, y0 + rise + ny * tip, None, d + 172),
                 at(edge + w + reach * .40, y0 - P.ov + P.T * 1.1, 180), at(edge + w, y0 + knee * 1.02, 90)]
-    t = P.H * 1.06
-    knee, lift = .2 * P.xh + .25 * w, .02 * P.xh if rise is None else rise
-    x1 = edge + w + reach
-    return [at(edge, y0 + knee, 270), at(edge + w + reach * .36, y0 - P.ov * .6, 0), corner(x1, y0 + lift, 17, None),
-            corner(x1, y0 + lift + t, None, 197), at(edge + w + reach * .50, y0 - P.ov * .6 + t, 180),
-            at(edge + w, y0 + knee, 90)]
+    # Opus Sans and Opus Mono turn once and run out level to a square cut
+    t, x1, y = P.H * 1.06, edge + w + reach, y0 - P.ov * .4
+    outer, inner = .2 * P.xh + .36 * w, .10 * P.xh + .06 * w
+    return [at(edge, y0 + outer, 270), at(edge + min(.70 * (w + reach), 1.25 * outer), y, 0), corner(x1, y, 0, None),
+            corner(x1, y + t, None, 180), at(edge + w + min(.62 * reach, 1.25 * inner), y + t, 180),
+            at(edge + w, y + t + inner, 90)]
 
 
 def open_round(P, r, y0, y1, up, low, R=None, thin=None, turn=None, l=0):

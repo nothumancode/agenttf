@@ -1,28 +1,32 @@
 # Opus
 
-**Writing as a score.** Opus is drawn with a broad nib: weight falls on the
-downstroke, hairlines carry the breath between strokes, and each stem
-begins with a cut attack and ends with a turned release, like a note that is
-struck, held and let go. The dots on `i j ! ? . , ;` are tilted note heads.
-The italic is a true cursive with its own letters, not a slanted roman. It has
-hairline entries and rising exits, a single-storey `a` and `g`, a descending `f`,
-a looped `k`, round `v` and `w`, and a `y` built on `u`.
+**Turned, not mirrored.** The outside of every round letter holds still. The space inside
+it turns, about thirty degrees to the left, so weight gathers at the upper right and the lower
+left the way a phrase swells and falls away. Strokes that end there finish in a struck drop;
+the others thin to a fine point or a short spur. Turn `s`, `z` or the italic `x` half way round and it
+lands on itself. The dots on `i j ! ? . , ;` lie along
+the same line as the weight.
+The italic is a true cursive with its own letters, not a slanted roman: a single-storey `a`,
+a descending `f`, a looped `k`, round `v` and `w`, and one hook that enters each stem at the upper
+left and leaves it, turned, at the lower right. Its outsides lean 8° while the space inside
+keeps its own turn.
 Try `Opus`, `São João`, `phrasing in time`, `naïve Œuvre`, `Žluťoučký kůň`.
 
 ## The family
 
-Version 1.100 adds three working voices to the display Opus. They are drawn from the same
-stroke model and share its vertical metrics, but each has its own skeletons, pen and spacing:
+Version 2.000 redraws all four families from the first curve. Names, files, character set,
+line height and Mono's cell are the same as in 1.100, so it installs over it. Widths and kerning
+have changed, so text set in Opus, Opus Sans or Opus Serif will reflow.
 
 | Family | Role | Character |
 | --- | --- | --- |
-| **Opus** | Display and phrased text | The broad-nib original, unchanged since 1.000 apart from its version. |
-| **Opus Mono** | Code and terminals | Fixed 600-unit cell, a dotted-note `0`, a turned `l`, a flagged `1` on a foot, slabbed `i j r`, open braces and centred operators. Includes box drawing and block elements (U+2500–259F) that join across lines. |
-| **Opus Sans** | Interface and small text | Low contrast with flat heads and open counters. Terminals are cut at the pen angle, and only `l` and `t` keep a release. Figures are tabular and never kerned. |
-| **Opus Serif** | Long reading | A text serif with bracketed feet, wedge heads and 20° stress. Its italic is a true cursive with exits, a descending `f` and a single-storey `a` and `g`. |
+| **Opus** | Display and phrased text | The full turn, with high contrast, struck drops and flared stems. |
+| **Opus Mono** | Code and terminals | Fixed 600-unit cell with even strokes and square cuts: a dotted `0`, an `l` that turns at the foot, a flagged `1` on a foot, slabbed `i j r`, open braces and centred operators. Includes box drawing and block elements (U+2500–259F) that join across lines. |
+| **Opus Sans** | Interface and small text | A quiet turn at low contrast with open counters. Every end is cut square, with no drops or spurs. Figures are tabular and never kerned. |
+| **Opus Serif** | Long reading | The turn at text contrast, on short bracketed feet, with drops on `a c f r s` and a two-storey `g`. The italic keeps that `g` and has a single-storey `a`. |
 
 Every family has four weights, each with an upright and a true italic, so the kit holds 32
-static TrueType fonts and their 32 WOFF2 counterparts, all version 1.100.
+static TrueType fonts and their 32 WOFF2 counterparts, all version 2.000.
 
 | Weight | Upright | Italic |
 | --- | --- | --- |
@@ -35,8 +39,8 @@ The prefixes are `Opus`, `OpusMono`, `OpusSans` and `OpusSerif`.
 The italics are drawn, not slanted: each voice redraws its own italic letters.
 
 Use Regular, Medium and their italics for reading text from about 14 px. Use Light from about
-16 px, and Bold for emphasis or headings at any size. In Opus, the cut stem heads and the
-turns at the foot of stems can be seen clearly from about 40 px. Opus Sans and Opus Serif are
+16 px, and Bold for emphasis or headings at any size. In Opus, the drops and
+spurs can be seen clearly from about 40 px; the turned counters show at any size. Opus Sans and Opus Serif are
 built for 12–18 px, and Opus Mono for 13–16 px terminals and editors.
 
 Every family encodes the same 322 text characters. They cover Windows Western and
@@ -90,10 +94,11 @@ cell in every weight.
 
 ## How it is made
 
-Opus is original. Every glyph is drawn in Python as nib strokes: a skeleton
-path swept by an elliptical pen, then joined into outlines. The display Opus holds
-its pen at 24° (32° in the italic), with pressure that swells on the downstroke. Opus Serif
-uses 20° (28°). Opus Sans and Opus Mono use a nearly even pen at 10° (16°) with no pressure.
+Opus is original. Every letter is drawn in Python as whole contours: a few nodes with
+directions, joined by curves that pass through them. A round is a steady oval with a turned
+oval cut from it, set so its finest part stays at a chosen thickness. One set of parts (stem, arch,
+bowl, hook, drop and cut) serves all four voices, each with its own proportions, contrast and turn.
+Heavier cuts grow wider so their counters stay open.
 Nothing is traced or adapted from another font. Each glyph's ink stays inside its advance, so
 a change of style mid-line, where kerning stops, cannot cause a collision. In Opus, Opus Sans and
 Opus Serif, kerning restores the drawn fit of overhangs and keeps every pair of characters at
@@ -114,5 +119,5 @@ uv run --frozen pytest -q opus/test_opus.py  # checks the built files
 The build is reproducible: building the same sources again gives a byte-identical
 `Opus.zip`.
 
-Designed by Claude Opus 5.5 (Anthropic) for agenTTF. The Opus family is licensed under the
+Designed by Claude Opus 5.5 and redrawn by Claude Opus 5.6 (Anthropic) for agenTTF. The Opus family is licensed under the
 SIL Open Font License 1.1; see `OFL.txt`.

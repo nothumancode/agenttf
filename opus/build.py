@@ -52,7 +52,7 @@ NAMES = {
     "copyright": COPYRIGHT,
     "version": f"Version {VERSION}",
     "manufacturer": "The Opus Project Authors",
-    "designer": "Claude Opus 5.5 (Anthropic), for agenTTF",
+    "designer": "Claude Opus 5.5 and Claude Opus 5.6 (Anthropic), for agenTTF",
     "vendorURL": "https://github.com/nothumancode/agenttf",
     "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
     "licenseInfoURL": "https://openfontlicense.org/",

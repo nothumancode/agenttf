@@ -49,7 +49,7 @@
     opus: {
       text: "Opus. Quase silêncio.\nOne more bar.",
       comparison: "Quase silêncio.",
-      detail: "Follow the tilt inside the O to the cut on the p, then look for the turn at the foot of the u.",
+      detail: "Every round letter keeps still outside and turns inside: compare the O, p and e. Turned half way round, the s lands on itself.",
       size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
     },
     "opus-mono": {
@@ -67,7 +67,7 @@
     "opus-serif": {
       text: "The girl in row M follows the tune back to the first violin.",
       comparison: "The girl in row M",
-      detail: "Switch from upright to italic to see the two storeys of the g in girl become one.",
+      detail: "Switch from upright to italic to see the two storeys of the a in back become one.",
       size: 22,
     },
     fable: {

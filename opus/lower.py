@@ -131,11 +131,12 @@ def g_serif(P):
     outer, hole = q.ring(.04 * w, .80 * w, top, P.xh + P.ov)
     low, loop = q.ring(0, .93 * w, bot, .10 * P.xh, q.R * .92, q.R * .92, P.H * .95, P.turn * .8)
     neck = phrase((.24 * w, top + .1 * P.xh, 262, P.H), (.12 * w, .20 * P.xh, 270, P.R * .62),
-                  (.40 * w, .068 * P.xh, 0, P.T * 1.5), (.72 * w, -.030 * P.xh, 334, P.T * 1.1))
-    k = drop_r(P, .86)
-    ear = phrase((.60 * w, P.xh * .93, 40, P.H), (min(.80 * w, w - 2.7 * k), P.xh + P.ov - P.T * .5, 0, P.H),
-                 end=Drop(w - k, P.xh * .955, k * .95, 1.0))
-    ink = join(outer.shape - hole.shape, low.shape - loop.shape, (neck - loop.shape) - hole.shape, ear - hole.shape)
+                  (.40 * w, .068 * P.xh, 0, P.T * 1.5), (.72 * w, -.030 * P.xh, 328 - .12 * max(P.grow, 0), P.T * 1.1))
+    # the ear runs level into the top of its drop, which hangs clear below it
+    k, t, top_ = drop_r(P, .92), P.H * .78, P.xh + P.ov
+    ear = phrase((.58 * w, P.xh * .92, 38, P.H), (min(.80 * w, w - 2.4 * k), top_ - t / 2, 0, t),
+                 end=Drop(w - k, top_ - k * 1.12, k, 1.0))
+    ink = join(outer.shape, low.shape, neck, ear) - loop.shape - hole.shape
     return Glyph(ink, 0, .93 * w, (ROUND * .8, OPEN * .6), anchor=.42 * w)
 
 
@@ -272,9 +273,12 @@ def t(P):
     x = {"opus": 66, "serif": 66, "sans": 72, "mono": 110}[P.kind]
     top = P.xh * 1.235
     head = [corner(x + S, top), corner(x, top - (.42 * S if P.drops else 0))]
-    body = path(*hook(P, x, 0, w - x - S), *head)
+    foot = hook(P, x, 0, w - x - S)
+    body = path(*foot, *head)
     bar = rect(0, P.xh - (P.H if P.drops else P.H * .98), w * (.93 if P.drops else .97), P.xh)
-    return Glyph(body | bar, 0, w, (OPEN * .7, OPEN * .7), anchor=x + S / 2)
+    # a cedilla hangs from the lowest part of the foot
+    under = max(foot[1].x, x + S / 2) if P.drops else x + .63 * (w - x)
+    return Glyph(body | bar, 0, w, (OPEN * .7, OPEN * .7), anchor=under)
 
 
 @glyph("f")
@@ -341,11 +345,7 @@ def l(P):
         return Glyph(stem(P, 0, 0, P.asc, head="l", foot="LR" if P.serif else "r"), 0, S, (FLAT, FLAT))
     w = S + (108 if P.sans else 250)
     x = 0 if P.sans else 150
-    knee, b0, e_ = .2 * P.xh + .3 * S, P.T * 1.04, P.H * 1.06
-    cx = x + S + (w - S) * .42
-    lift = .01 * P.xh
-    ink = path(at(x, knee, 270), at(cx, -P.ov * .6, 0), corner(x + w, lift, 7, None), corner(x + w, lift + e_, None, 187),
-               at(cx + 8, b0 - P.ov * .6, 180), at(x + S, knee, 90), corner(x + S, P.asc), corner(x, P.asc))
+    ink = path(*hook(P, x, 0, w - S), corner(x + S, P.asc), corner(x, P.asc))
     if P.mono:
         ink = ink | slab(P, 0, x + S / 2, P.asc, True)
     return Glyph(ink, 0, x + w, (FLAT, OPEN * .5), anchor=x + S / 2)

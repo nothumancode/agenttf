@@ -177,7 +177,8 @@ and transitions; switches and direct controls still work.
 Opus starts in four weights: Light O, Regular p, Medium u and Bold s.
 Tap the name or activate the button with Enter or Space. Each letter passes
 through the four real cuts as the staff bends, then the original phrase
-returns. The transition follows the upright nib’s 24° cut. Each letter’s
+returns. The transition runs along the turn of the letters, from the upper
+right, where weight gathers, to the lower left. Each letter’s
 slot accounts for the actual advance of the active drawing. Drag across
 the letters to move the beat in either direction.
 Vertical touch pans remain available. With reduced motion, each activation

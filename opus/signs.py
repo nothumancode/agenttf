@@ -36,7 +36,7 @@ def lone(shape, sb=(1.0, 1.0), **kw):
 
 @glyph(" ")
 def space(P):
-    w = P.cell if P.mono else {"opus": 236, "serif": 232, "sans": 248}[P.kind] + .1 * P.grow
+    w = P.cell if P.mono else {"opus": 236, "serif": 246, "sans": 248}[P.kind] + .1 * P.grow
     return Glyph(Shape(), 0, w, (0, 0), width=round(w))
 
 
@@ -54,10 +54,11 @@ def point_r(P):
     return P.dot * (1.02 if not P.mono else 1.12)
 
 
-def comma_at(P, x, y, r=None, fall=3.05):
+def comma_at(P, x, y, r=None, fall=None):
     """A struck point whose right side runs on into a tail that falls to fall radii below its middle,
     far enough to be told from a period at text sizes; turned, it opens a quotation."""
     r = point_r(P) if r is None else r
+    fall = 3.05 - .011 * max(P.grow, 0) if fall is None else fall
     lean = 24 if P.drops else 20
     ux, uy = polar(lean)
     # the right end of the point, where its edge climbs at lean + 90

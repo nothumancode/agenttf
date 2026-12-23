@@ -183,7 +183,7 @@ def ae(P):
     if P.italic:
         w = q.ow - .02 * q.S
         # the bowl's stem shows its corners over and under the e, so it is never read as œ
-        x = w - q.S * .94
+        x = w - q.ring(0, e.right, -q.ov, q.xh + q.ov)[1].l + .5
         ink = bowl(q, 0, w, -q.ov, q.xh + q.ov, "r") | rect(w - q.S, 0, w, q.xh) | e.shape.move(x)
         return Glyph(ink, 0, x + e.right, (ROUND, ROUND * .9)) if not P.mono else Glyph(ink, 0, x + e.right)
     x = a.right - q.S * 1.0
@@ -225,7 +225,7 @@ def AE(P):
 def _open_right(P, w, x, R, thin):
     """The left of an O w wide whose outside runs on level into a stem at x."""
     outer, hole = P.ring(0, w, -P.ov, P.cap + P.ov, R, R, thin)
-    return path(corner(x, 0), corner(x, P.cap, None, None), outer.node(180).but(hi=None), outer.node(270),
+    return path(corner(x, 0, 0, None), corner(x, P.cap, None, 180), outer.node(180).but(hi=None), outer.node(270),
                 outer.node(0).but(ho=None)) - (hole.shape & rect(-10, -100, x, 2000))
 
 

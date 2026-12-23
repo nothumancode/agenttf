@@ -12,7 +12,7 @@ from fontTools.pens.recordingPen import RecordingPen
 
 CLEARANCE = 20
 MARGIN = 4
-GIVE_BACK = 12
+GIVE_BACK = 13
 STEP = 8
 LO, HI = -440, 1240
 BANDS = (HI - LO) // STEP
@@ -43,8 +43,9 @@ def boxed(glyphs):
             grown[ch] = (0, 0)
             continue
         x0, _, x1, _ = ink.bounds
-        dl = max(0, ceil(-x0))
-        dr = max(0, ceil(x1 - adv))
+        # half a unit of room, so rounding the points to the grid cannot carry ink over the edge
+        dl = max(0, ceil(.5 - x0))
+        dr = max(0, ceil(x1 + .5 - adv))
         out[ch] = (adv + dl + dr, ink.transform(1, 0, 0, 1, dl, 0) if dl else ink)
         grown[ch] = (dl, dr)
     return out, grown

@@ -137,13 +137,13 @@ def breve(P, y, cap=False):
 
 @mark(0x0327)
 def cedilla(P, y, cap=False):
-    heavy, fine = pens(P)
+    heavy, fine = (stroke * (1 - (.0015 if P.drops else .0042) * max(P.grow, 0)) for stroke in pens(P))
     neck = fine * (1.3 if P.drops else 1.0)
     r = 62 + .10 * P.S + .35 * max(P.grow, 0)
-    side = min(heavy * .98, r + 10)
+    side = min(heavy * .98, r * .86)
     b = y - 196
     thin = fine * (1.05 if P.drops else .92)
-    return path(corner(-neck * .5, y + 24), corner(neck * .5, y + 24), corner(neck * .42, y - 46, None, 356), at(r, y - 118, 270),
+    return path(corner(-neck * .5, y + 8), corner(neck * .5, y + 8), corner(neck * .42, y - 46, None, 356), at(r, y - 118, 270),
                 at(-14, b, 180), corner(-r - 14, b + 16, 160, None), corner(-r - 14, b + 16 + thin, None, 340), at(-14, b + thin, 0),
                 at(r - side, y - 118, 90), corner(-neck * .52, y - 46 - thin * .8, 176, None))
 
@@ -167,10 +167,14 @@ def commaaccent(P, y, cap=False):
     return comma_at(P, 6, y - 52 - r * .87, r, 2.5 - .013 * max(P.grow, 0))
 
 
-def apostrophe_caron(P, top):
-    """The caron of d, l, L and t: a comma set beside the letter's head."""
+def apostrophe_caron(P, top, bar=None):
+    """The caron of d, l, L and t: a comma set beside the letter's head. Over the bar of a t it
+    stands higher and, where that is not enough, falls less far."""
     r = point_r(P) * .84
-    return comma_at(P, 0, top - r * .9, r)
+    if bar is None:
+        return comma_at(P, 0, top - r * .9, r)
+    y = min(bar + 3.05 * r, P.asc - r * .9)
+    return comma_at(P, 0, y, r, (y - bar) / r)
 
 
 SPACING = {

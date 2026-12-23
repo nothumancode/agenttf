@@ -11,7 +11,7 @@ from outline import Shape, join
 from voice import Voice
 
 # capitals stand a little further apart than the lowercase, by family
-CAPITAL_FIT = {"opus": 1.08, "serif": 1.30, "sans": 1.10}
+CAPITAL_FIT = {"serif": 1.30, "sans": 1.10}
 UPRIGHT_ONLY = set("+−=±×÷<>¬~^←↑→↓|¦_")
 
 
@@ -81,7 +81,7 @@ class Face:
                     shift = round(g.width - room - x1)
             self.anchors[ch] = g.anchor + shift
             return round(g.width), ink.move(shift)
-        unit = P.U * (CAPITAL_FIT[P.kind] if ch.isupper() else 1)
+        unit = P.U * (CAPITAL_FIT.get(P.kind, 1) if ch.isupper() else 1)
         shift = round(g.sb[0] * unit - left)
         self.anchors[ch] = g.anchor + shift
         return round(right + shift + g.sb[1] * unit), ink.move(shift)
@@ -146,7 +146,7 @@ class Face:
         P = self.P
         top = {"d": P.asc, "l": P.asc, "L": P.cap, "t": P.xh * 1.26}[base]
         edge = ink.span(top - 150, top - 30) if base != "t" else ink.span(top - 60, top)
-        mark = self.lean(marks.apostrophe_caron(P, top))
+        mark = self.lean(marks.apostrophe_caron(P, top, P.xh + 30 if base == "t" else None))
         gap = (30 if not P.mono else 18) + P.grow * .15
         return lift_clear(ink, mark.move(round(edge[1] + gap - mark.bounds[0])), 26)
 

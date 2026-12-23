@@ -67,12 +67,12 @@ were introduced in the [2.100 screen cut](docs/SCREEN-CUT.md).
 
 ## Opus
 
-The original **Opus** pairs a tilted counter in the `O` with crisp cuts and
-short, turned exits. The specimen still sets its name in four different
-weights. Tap the word or drag across it to conduct a silent crescendo.
+In **Opus 2.000** the outside of a round letter holds still while the space
+inside it turns, and strokes end in a struck drop or a fine point. The
+specimen sets its name in four different weights. Tap the word or drag across it to conduct a silent crescendo.
 Below it, **Opus Mono** lines up the parts of a string quartet in fixed
 cells, **Opus Sans** sets the ticket and **Opus Serif** tells the story
-from the last row.
+from the last row. All three carry the same turn more quietly.
 
 Run `uv run --frozen python opus/build.py` and
 `uv run --frozen pytest -q opus/test_opus.py`. The standalone

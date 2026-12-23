@@ -8,7 +8,7 @@ lower left.
 from math import sin, radians
 
 from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
-from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bowl, dot, drop_r, feet, hook, slab, stem, tail)
+from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bowl, cut_end, dot, drop_r, feet, hook, slab, stem, tail)
 from lower import dotted, ess, eye, zed
 
 GLYPHS = {}
@@ -42,20 +42,20 @@ def spring(P, x0, x1, top, w=None, thin=None):
     w = P.S if w is None else w
     low = (.19 if P.drops else .15) - .0009 * P.grow
     return arch(P, x0, x1, top, w, depth=.6, thin=P.H * .86 if thin is None else thin, turn=P.turn * .55,
-                notch=P.xh * low, land=.32 * P.xh, base=.26 * P.xh)
+                notch=P.xh * low, land=.32 * P.xh, base=.31 * P.xh)
 
 
 @glyph("n")
 def n(P):
     w = P.nw
-    ink = join(cstem(P, 0, 0, P.xh, enter=P.enter), spring(P, 0, w, P.xh), cstem(P, w - P.S, 0, P.xh * .3, leave=True))
+    ink = join(cstem(P, 0, 0, P.xh, enter=P.enter), spring(P, 0, w, P.xh), cstem(P, w - P.S, 0, P.xh * .32, leave=True))
     return Glyph(ink, 0, w, (P.before, P.after), low=0)
 
 
 @glyph("h")
 def h(P):
     w = P.nw
-    ink = join(cstem(P, 0, 0, P.asc, enter=P.enter), spring(P, 0, w, P.xh), cstem(P, w - P.S, 0, P.xh * .3, leave=True))
+    ink = join(cstem(P, 0, 0, P.asc, enter=P.enter), spring(P, 0, w, P.xh), cstem(P, w - P.S, 0, P.xh * .32, leave=True))
     return Glyph(ink, 0, w, (P.before, P.after))
 
 
@@ -67,8 +67,8 @@ def m(P):
     else:
         q, w = P, P.nw * .93
     b = 2 * w - q.S
-    ink = join(cstem(q, 0, 0, P.xh, enter=P.enter), spring(q, 0, w, P.xh), rect(w - q.S, 0, w, P.xh * .3),
-               spring(q, w - q.S, b, P.xh), cstem(q, b - q.S, 0, P.xh * .3, leave=True, reach=40 if P.mono else None))
+    ink = join(cstem(q, 0, 0, P.xh, enter=P.enter), spring(q, 0, w, P.xh), rect(w - q.S, 0, w, P.xh * .32),
+               spring(q, w - q.S, b, P.xh), cstem(q, b - q.S, 0, P.xh * .32, leave=True, reach=40 if P.mono else None))
     return Glyph(ink, 0, b, (P.before, P.after))
 
 
@@ -76,7 +76,7 @@ def m(P):
 def u(P):
     w = P.nw
     body = join(cstem(P, 0, 0, P.xh, enter=True), spring(P, 0, w, P.xh),
-                cstem(P, w - P.S, 0, P.xh * .3, leave=P.enter, reach=P.lead))
+                cstem(P, w - P.S, 0, P.xh * .32, leave=P.enter, reach=P.lead))
     return Glyph(body.turn(w / 2, P.xh / 2), 0, w, (P.before, P.after))
 
 
@@ -177,10 +177,10 @@ def r(P):
                     at(cx, y1 - P.H * 1.15, 0), o_.node(270).but(hi=None), o_.node(0), o_.node(90).but(ho=None),
                     at(cx + k * .6, y1, 180), at(x + .45 * S, P.xh * .40, 270))
     else:
-        t = P.H * 1.18
+        t, crest = P.H * 1.18, x + S + (w - x - S) * .74
         body = path(corner(x + .3 * S, P.xh * .3), corner(x + S, P.xh * .3), at(x + S, P.xh * .5, 90),
-                    corner(w, y1 - t - .014 * P.xh, 4, None), corner(w, y1 - .014 * P.xh, None, 172),
-                    at(x + S + (w - x - S) * .74, y1, 180), at(x + .4 * S, P.xh * .42, 270))
+                    corner(w, y1 - t - .014 * P.xh, 4, None), cut_end((crest, y1), w, y1 - .014 * P.xh, t, True)[1],
+                    at(crest, y1, 180), at(x + .4 * S, P.xh * .42, 270))
     return Glyph(ink | body, 0, w, (FLAT if not P.mono else .5, OPEN * (.3 if P.drops else .5)), anchor=(x + w) / 2 - 8)
 
 
@@ -225,7 +225,8 @@ def k(P):
         leg = path(corner(ax, ay + lift, None, 312), corner(x1, 0, 266, 0), *foot[2:4], at(x1 + D, .25 * P.xh, 102),
                    corner(bx - lift * .5, by + lift * .7))
     else:
-        leg = path(corner(ax, ay + lift), at(x1, .22 * P.xh, 276), *foot[1:5], at(x1 + D, .22 * P.xh, 96), corner(bx - lift * .5, by + lift * .7))
+        leg = path(corner(ax, ay + lift), at(x1, .24 * P.xh, 276), *foot[1:5],
+                   at(x1 + D, foot[4].y + .10 * P.xh, 98), corner(bx - lift * .5, by + lift * .7))
     leg = leg - hole.shape
     return Glyph(join(st, loop, leg), 0, w, (P.before, P.after))
 
@@ -278,7 +279,7 @@ def w_(P):
 def y(P):
     w = P.nw
     body = join(rect(0, 0, P.S, P.xh), spring(P, 0, w, P.xh),
-                cstem(P, w - P.S, 0, P.xh * .3, leave=P.enter, reach=P.lead)).turn(w / 2, P.xh / 2)
+                cstem(P, w - P.S, 0, P.xh * .32, leave=P.enter, reach=P.lead)).turn(w / 2, P.xh / 2)
     ink = body | tail(P, w - P.S, P.xh * .4, w * .04, P.desc - P.ov * .4)
     return Glyph(ink, 0, w, (P.before, FLAT))
 

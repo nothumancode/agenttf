@@ -18,7 +18,7 @@ STEMS = {
 
 METRICS = {
     "opus": dict(xh=500, cap=690, asc=745, desc=-232, ov=11, sq=1.0, ow=470, nw=430, U=62),
-    "serif": dict(xh=495, cap=680, asc=735, desc=-230, ov=11, sq=1.02, ow=466, nw=440, U=58),
+    "serif": dict(xh=495, cap=680, asc=735, desc=-230, ov=11, sq=1.02, ow=466, nw=440, U=70),
     "sans": dict(xh=530, cap=700, asc=750, desc=-215, ov=10, sq=1.05, ow=490, nw=440, U=66),
     "mono": dict(xh=530, cap=690, asc=750, desc=-215, ov=10, sq=1.07, ow=470, nw=440, U=60),
 }
@@ -67,7 +67,8 @@ class Voice:
             self.R, self.RC = self.R * .92, self.RC * .94
         self.T = self.H * (1.12 if self.drops else 1.0)
         self.fig = round(self.cap * (.965 if self.drops else 1.0))
-        self.U *= 1 - .0014 * self.grow
+        if not self.serif:
+            self.U *= 1 - .0014 * self.grow
         if self.opus:
             self.tip, self.spur, self.rise = 7 + .06 * self.S, .30 * self.S + 6, .23 * self.xh
         elif self.serif:
@@ -88,7 +89,7 @@ class Voice:
         self.enter = self.drops
         self.exit = {"opus": 70, "serif": 68, "sans": 76, "mono": 84}[kind] + .22 * self.S
         self.lead = {"opus": 58, "serif": 56, "sans": 60, "mono": 60}[kind] + .20 * self.S
-        self.after = 1.3 if self.drops else 1.0
+        self.after = 1.3 if self.drops else 1 + .006 * more
         self.before = 1.12 if self.drops else 1.0
 
     @property

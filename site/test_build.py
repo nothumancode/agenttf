@@ -68,7 +68,7 @@ class PublicShowcaseTest(unittest.TestCase):
                                        "css": {"font-weight": weight, "font-style": slant},
                                        "ttf": f"{stem}.ttf", "woff2": f"{stem}.woff2"})
                 files["manifest.json"] = json.dumps({
-                    "family": collection, "version": "1.100" if collection == "Opus" else "1.000",
+                    "family": collection, "version": "2.000" if collection == "Opus" else "1.000",
                     "license": "OFL-1.1", "families": families, "styles": styles,
                 }).encode()
                 if collection == "Opus":
@@ -148,7 +148,7 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn('data-family="opus" href="#tester"', html)
         self.assertIn('href="Opus-OFL.txt"', html)
         self.assertEqual(html.count('href="Opus.zip" download'), 2)
-        self.assertIn("1.100 · 32 TTFs + 32 WOFF2s", html)
+        self.assertIn("2.000 · 32 TTFs + 32 WOFF2s", html)
         self.assertNotIn("local(", (self.output / "fonts.css").read_text())
 
     def test_collection_navigation_and_counts(self):
