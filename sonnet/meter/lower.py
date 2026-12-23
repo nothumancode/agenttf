@@ -105,7 +105,7 @@ def a_shape(K, w):
     p.hv(w, top * 0.64, K.k + 0.04)
     foot(K, p, w, w - T, left=False, right=K.serif)
     p.line(w - T, top * 0.09)
-    p.arc(P(w * 0.42, -K.ov), unit(P(-0.8, -0.62)), P(-1, 0), 0.58)
+    p.arc(P(w * 0.42, -K.ov), unit(P(-0.64, -0.77)), P(-1, 0), 0.6)
     p.hv(0, top * 0.25, K.k + 0.02)
     p.vh(w * 0.52, bar + h * 0.55, K.k + 0.02)
     p.line(w - T, bar + h * 0.55)
@@ -119,7 +119,7 @@ def a_shape(K, w):
     q = Path(w - T, bar - h * 0.5)
     q.arc(P(t, top * 0.245), unit(P(-1, -0.02)), P(0, -1), 0.6)
     q.vh(w * 0.44, -K.ov + K.hb, K.k + 0.02)
-    q.arc(P(w - T, top * 0.175), P(1, 0), unit(P(0.75, 0.66)), 0.55)
+    q.arc(P(w - T, top * 0.175), P(1, 0), unit(P(0.62, 0.79)), 0.6)
     q.close()
     return [p, q]
 

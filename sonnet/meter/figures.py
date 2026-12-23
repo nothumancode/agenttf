@@ -1,7 +1,7 @@
 """Lining figures. Each one starts light and ends stressed; open ends are cut upright."""
 
 from .geom import P, unit
-from .path import Path
+from .path import Path, ellipse
 from .shapes import Glyph, beaked, bowl, crown, foot, from_beak, line_through, serif_size, to_beak, uncrown, y_on
 from .upper import arm_bottom, arm_top, beak
 
@@ -38,12 +38,10 @@ def zero(K):
     W = fw(K, 458, 496) * (0.93 if K.mono else 1.0)
     paths = bowl(K, 0, W, -K.ov, cap(K) + K.ov, thin(K), fat(K), K.h, K.hb, k_out=K.k + 0.03, k_in=K.k + 0.04, tilt=0)
     if K.mono:
-        # an upright stroke inside: light above, stressed below, so 0 never reads as O
-        cx = (thin(K) + W - fat(K)) / 2
-        y, a, b = cap(K) / 2, K.t * 0.34, K.T * 0.50
-        rise, fall = cap(K) * 0.17, cap(K) * 0.17
-        mark = Path(cx - a, y + rise).line(cx + a, y + rise).line(cx + b, y - fall).line(cx - b, y - fall).close()
-        paths.append(mark)
+        # one struck beat in the middle of the counter, so 0 never reads as O or holds a 1
+        counter = W - thin(K) - fat(K)
+        r = min(counter * 0.27, K.S * 0.64)
+        paths.append(ellipse(thin(K) + counter / 2, cap(K) / 2, r, r * 1.36))
     return Glyph(paths, "R", "R")
 
 

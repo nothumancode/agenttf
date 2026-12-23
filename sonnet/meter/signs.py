@@ -325,10 +325,12 @@ def ampersand(K):
     lo = Path(t * 1.02, cap * 0.245)
     meet_l = on_l(cap * 0.205)
     crotch = on_l(cap * 0.47)
-    lo.vh(W * 0.355, -K.ov + hb, K.k + 0.02)
-    lo.curve(P(W * 0.44, -K.ov + hb), P(meet_l.real - 18, cap * 0.10), P(meet_l.real, meet_l.imag))
+    left, floor = t * 1.02, -K.ov + hb
+    bx = max(W * 0.355, left + (meet_l.real - left) * 0.5)
+    lo.vh(bx, floor, K.k + 0.02)
+    lo.curve(P(bx + (meet_l.real - bx) * 0.55, floor), P(meet_l.real - (meet_l.real - bx) * 0.12, floor + (meet_l.imag - floor) * 0.45), meet_l)
     lo.line(crotch.real, crotch.imag)
-    lo.curve(P(W * 0.15, cap * 0.44), P(t * 1.02, cap * 0.37), P(t * 1.02, cap * 0.245))
+    lo.curve(P(max(W * 0.15, left + (crotch.real - left) * 0.3), cap * 0.44), P(left, cap * 0.37), P(left, cap * 0.245))
     lo.close()
 
     il, ir = W * 0.095 + t * 0.96, W * 0.665 - T * 0.86

@@ -19,7 +19,6 @@ from .shapes import (
     head as pen_head,
     line_through,
     meet,
-    serif_size,
     single,
     to_beak,
     uncrown,
@@ -204,13 +203,13 @@ def G(K):
     uncrown(p, P(cx, y1), 0.55, 0.2, 0.55)
     p.hv(0, cy, K.k)
     p.vh(cx + 6, y0, K.k)
-    p.arc(P(W, cap * 0.13), P(1, 0), unit(P(0.85, 0.53)), 0.6)
+    p.arc(P(W, cap * 0.13), P(1, 0), unit(P(0.76, 0.65)), 0.62)
     p.line(W, bar)
     p.line(W - T - K.w(96, 100), bar)
     p.line(W - T - K.w(96, 100), bar - h)
     p.line(W - T, bar - h)
     p.line(W - T, cap * 0.155)
-    p.arc(P(cx + 6, y0 + hb), unit(P(-0.85, -0.5)), P(-1, 0), 0.6)
+    p.arc(P(cx + 6, y0 + hb), unit(P(-0.76, -0.65)), P(-1, 0), 0.66)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 4, y1 - h, K.k + 0.02)
     if beaked(K):

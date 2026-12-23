@@ -493,9 +493,10 @@ def k(K):
     W = width(K, 414, 456, 432)
     h = K.h
     leg = K.T * 0.94
-    loop_w = max(K.T * 0.82, t)
+    loop_w = max(K.T * 0.76, t)
     y1 = top + K.ov
-    lx = W * 0.90
+    lx = W * 0.83
+    foot_x = W + leg * 0.06
     waist = top * 0.47
     p = Path(0, 0)
     p.line(0, K.asc)
@@ -503,17 +504,19 @@ def k(K):
     p.line(t, top * 0.66)
     p.curve(P(t + (W - t) * 0.16, top * 0.90), P(t + (W - t) * 0.34, y1), P(W * 0.60, y1))
     p.hv(lx, top * 0.77, K.k + 0.02)
-    p.curve(P(lx, top * 0.63), P(W * 0.74, top * 0.54), P(W * 0.56, waist + h * 0.40))
-    p.curve(P(W * 0.80, waist * 0.96), P(W - leg * 0.10, top * 0.36), P(W - leg * 0.10, top * 0.22))
-    leave(K, p, W - leg * 0.10, W - leg * 1.10, run=reach(K) * 0.66, back=0.22)
-    p.curve(P(W - leg * 1.10, waist * 0.80), P(W * 0.45, waist - h * 0.55), P(t, waist - h * 0.55))
+    p.curve(P(lx, top * 0.63), P(W * 0.69, top * 0.54), P(W * 0.50, waist + h * 0.40))
+    p.curve(P(W * 0.78, waist * 0.98), P(foot_x, top * 0.38), P(foot_x, top * 0.22))
+    leave(K, p, foot_x, foot_x - leg, run=reach(K) * 0.66, back=0.22)
+    p.curve(P(foot_x - leg, waist * 0.80), P(W * 0.45, waist - h * 0.55), P(t, waist - h * 0.55))
     foot(K, p, t, 0, left=False, right=False)
     p.close()
     q = Path(t, top * 0.45)
     q.line(t, top * 0.50)
-    q.curve(P(t + (W - t) * 0.08, top * 0.74), P(W * 0.44, y1 - h), P(W * 0.59, y1 - h))
-    q.hv(lx - loop_w, top * 0.78, K.k + 0.02)
-    q.curve(P(lx - loop_w, top * 0.63), P(W * 0.40, top * 0.45), P(t, top * 0.45))
+    inner_x = lx - loop_w
+    crest = t + (inner_x - t) * 0.74
+    q.curve(P(t + (crest - t) * 0.14, top * 0.74), P(t + (crest - t) * 0.64, y1 - h), P(crest, y1 - h))
+    q.hv(inner_x, top * 0.78, K.k + 0.02)
+    q.curve(P(inner_x, top * 0.63), P(t + (inner_x - t) * 0.66, top * 0.45), P(t, top * 0.45))
     q.close()
     return Glyph([p, q], "S", "D", anchor=W * 0.5)
 
