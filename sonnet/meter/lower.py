@@ -603,9 +603,9 @@ def w_(K):
     top = K.xh
     W = width(K, 696, 752, 560)
     s1 = (0, thin, W * 0.245, W * 0.245 + thin)
-    s2 = (W * 0.5 - heavy * 0.62, W * 0.5 + heavy * 0.38, W * 0.245 - heavy * 0.12, max(W * 0.245 + heavy * 0.88, W * 0.245 + thin + 6))
+    s2 = (W * 0.5 - heavy * 0.62, W * 0.5 + heavy * 0.38, W * 0.245, W * 0.245 + max(heavy, thin + 6))
     s3 = (W * 0.5 - thin * 0.62, W * 0.5 + thin * 0.38, W * 0.73, W * 0.73 + thin)
-    s4 = (W - heavy, W, W * 0.73 - heavy * 0.14, max(W * 0.73 + heavy * 0.86, W * 0.73 + thin + 6))
+    s4 = (W - heavy, W, W * 0.73, W * 0.73 + max(heavy, thin + 6))
     a, b, c, d = (diagonal(s[0], s[1], top, s[2], s[3], 0) for s in (s1, s2, s3, s4))
     apex_l = min(s2[0], s3[0])
     apex_r = max(s2[1], s3[1])
@@ -715,7 +715,7 @@ def k(K):
     low, high = top * 0.235, top * 0.235 + thin * 1.5
     tip = (W - heavy * 0.32 - thin * 1.04, W - heavy * 0.32)
     lower = line_through(P(t, low), P(tip[1], top))
-    root = t + (tip[1] - t) * 0.20
+    root = t + (tip[1] - t) * 0.27
     leg_left = line_through(P(root, y_on(lower, root)), P(W - heavy, 0))
     split = root + heavy * 0.96
     leg_right = line_through(P(split, y_on(lower, split)), P(W, 0))

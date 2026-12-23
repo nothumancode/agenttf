@@ -163,7 +163,7 @@ def B(K):
     yu, yl = (cap + ym) / 2, ym / 2
     xu = t + (Wu - t) * 0.44
     xl = t + (W - t) * 0.44
-    xw = t + (W - t) * 0.50
+    xw = t + (W - t) * 0.70
     p = Path(0, 0)
     head(K, p, 0, xu, cap, left=True)
     p.hv(Wu, yu, K.k + 0.03)
@@ -351,11 +351,11 @@ def K_(K):
     W, cap = capw(K, "K"), K.cap
     t = light(K)
     thin, fat = light(K) * 1.02, heavy(K) * 1.0
-    low = cap * 0.30
-    high = low + thin * 1.45
+    low = cap * 0.29
+    high = low + thin * 1.40
     tip = (W - fat * 0.28 - thin, W - fat * 0.28)
     lower = two_points((t, low), (tip[1], cap))
-    root = t + (tip[1] - t) * 0.20
+    root = t + (tip[1] - t) * 0.27
     leg_left = two_points((root, y_on(lower, root)), (W - fat, 0))
     split = root + fat * 0.98
     leg_right = two_points((split, y_on(lower, split)), (W, 0))
@@ -595,9 +595,9 @@ def W_(K):
     if K.mono:
         thin, fat = light(K) * 0.82, heavy(K) * 0.80
     s1 = (0, thin, W * 0.248, W * 0.248 + thin)
-    s2 = (W * 0.5 - fat * 0.62, W * 0.5 + fat * 0.38, W * 0.248 - fat * 0.12, max(W * 0.248 + fat * 0.88, W * 0.248 + thin + 6))
+    s2 = (W * 0.5 - fat * 0.62, W * 0.5 + fat * 0.38, W * 0.248, W * 0.248 + max(fat, thin + 6))
     s3 = (W * 0.5 - thin * 0.62, W * 0.5 + thin * 0.38, W * 0.728, W * 0.728 + thin)
-    s4 = (W - fat, W, W * 0.728 - fat * 0.14, max(W * 0.728 + fat * 0.86, W * 0.728 + thin + 6))
+    s4 = (W - fat, W, W * 0.728, W * 0.728 + max(fat, thin + 6))
     a, b, c, d = (diagonal(s[0], s[1], top, s[2], s[3], 0) for s in (s1, s2, s3, s4))
     apex_l = min(s2[0], s3[0])
     apex_r = max(s2[1], s3[1])
