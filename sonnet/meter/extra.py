@@ -5,7 +5,7 @@ from .geom import P, unit
 from .lower import LOWER, b_width, round_width, width
 from .ops import combine
 from .path import Path, poly, rect
-from .shapes import BOWL_LOW, BOWL_OUT, Glyph, bowl_on_stem, crown, foot, head, serif_size, uncrown
+from .shapes import Glyph, bowl_on_stem, crown, foot, head, serif_size, uncrown
 from .upper import UPPER, arm_bottom, arm_top, capw, heavy, light, lone, two_points, x_on, y_on
 
 EXTRA = {}
@@ -78,7 +78,7 @@ def thorn(K):
     t = K.t
     W = b_width(K)
     top = K.xh
-    join, low = top * BOWL_OUT, top * BOWL_LOW * 1.2
+    join, low = top * K.bowl_out, top * K.bowl_low * 1.2
     outline, counter_ = bowl_on_stem(K, t, W - t, K.T, join, low)
     p = Path(0, K.desc)
     head(K, p, 0, t, K.asc, left=True)

@@ -4,9 +4,6 @@ from .geom import P, lerp, unit
 from .ops import combine
 from .path import Path, ellipse
 from .shapes import (
-    BOWL_LOW,
-    BOWL_OUT,
-    JOIN_OUT,
     Glyph,
     beaked,
     beat,
@@ -138,7 +135,7 @@ def b(K):
     t = K.t
     W = b_width(K)
     top = K.xh
-    join, low = top * BOWL_OUT, top * BOWL_LOW
+    join, low = top * K.bowl_out, top * K.bowl_low
     outline, counter_ = bowl_on_stem(K, t, W - t, K.T, join, low)
     p = Path(0, 0)
     head(K, p, 0, t, K.asc, left=True)
@@ -155,7 +152,7 @@ def p_(K):
     t = K.t
     W = b_width(K)
     top = K.xh
-    join, low = top * BOWL_OUT, top * BOWL_LOW * 1.2
+    join, low = top * K.bowl_out, top * K.bowl_low * 1.2
     outline, counter_ = bowl_on_stem(K, t, W - t, K.T, join, low)
     p = Path(0, K.desc)
     head(K, p, 0, t, top, left=True)
@@ -186,7 +183,7 @@ def d(K):
     W = b_width(K)
     top = K.xh
     xs = W - T
-    join, low = top * BOWL_OUT, top * BOWL_LOW
+    join, low = top * K.bowl_out, top * K.bowl_low
     outline, counter_ = bowl_on_stem(K, xs, xs, t, join, low, right=True)
     p = Path(W, 0)
     head_right(K, p, W, xs, K.asc)
@@ -210,7 +207,7 @@ def q_(K):
     W = b_width(K)
     top, desc = K.xh, K.desc
     xs = W - T
-    join, low = top * BOWL_OUT, top * BOWL_LOW * 1.2
+    join, low = top * K.bowl_out, top * K.bowl_low * 1.2
     outline, counter_ = bowl_on_stem(K, xs, xs, t, join, low, right=True)
     p = Path(W, desc)
     p.line(W, top)
@@ -279,8 +276,8 @@ def m(K):
     x2 = x1 + mid
     x3 = x2 + c
     yt = top + K.ov
-    yo = top * JOIN_OUT
-    yc = top * JOIN_OUT * 0.985
+    yo = top * K.join_out
+    yc = top * K.join_out * 0.985
     a_apex, a_in = t + (x2 - t) * 0.55, t + c * 0.59
     b_apex, b_in = x2 + (W - x2) * 0.55, x2 + c * 0.59
     ya, ka = landing(K, t, a_in, yt - K.h, yo, a_apex)
@@ -314,9 +311,9 @@ def u(K):
     apex = t + (xs - t) * 0.47
     # the arch of n turned over: it springs from the stressed stem and runs into the light one
     far = 2 * xs - apex
-    low = -top * (1 - JOIN_OUT)
+    low = -top * (1 - K.join_out)
     out = mirror(flip(outer_spring(K, xs, low, far, K.ov)), xs)
-    low_y, ki = landing(K, xs, far - 6, top + K.ov - K.hb, top * JOIN_OUT, far)
+    low_y, ki = landing(K, xs, far - 6, top + K.ov - K.hb, top * K.join_out, far)
     yi = top - low_y
     apex_in = 2 * xs - (far - 6)
     p = Path(0, top * 0.42)
@@ -492,7 +489,7 @@ def g(K):
     W = b_width(K)
     top, desc = K.xh, K.desc
     xs = W - T
-    join, low = top * BOWL_OUT, top * BOWL_LOW
+    join, low = top * K.bowl_out, top * K.bowl_low
     outline, counter_ = bowl_on_stem(K, xs, xs, t, join, low, right=True)
     cut = K.cut * 0.86
     reach = width(K, 190, 198, 190)
@@ -596,7 +593,7 @@ def r_(K):
     y1 = top + K.ov
     ay = top * 0.94
     apex = t + (w - t) * 0.53
-    yo = top * JOIN_OUT
+    yo = top * K.join_out
     apex_in = apex - 8
     yi, ki = landing(K, t, apex_in, y1 - h, yo, apex)
     p = Path(0, 0)

@@ -63,8 +63,23 @@ class Style:
 
     @property
     def join(self):
-        """The least ink allowed where a shoulder or bowl springs from a stem."""
-        return self._by(display=max(self.h * 0.74, 28), serif=max(self.h * 0.78, 29), sans=self.T * 0.50, mono=self.T * 0.50)
+        """The least ink allowed where a shoulder or bowl springs from a stem. The display
+        family is for titles and takes it down to a hairline; the text families keep it sturdy."""
+        return self._by(display=max(self.h * 0.24, 10), serif=max(self.h * 0.78, 29), sans=self.T * 0.50, mono=self.T * 0.50)
+
+    @property
+    def join_out(self):
+        """How high on the stem, as a share of the x-height, a shoulder leaves it."""
+        return self._by(display=0.690, serif=0.825, sans=0.825, mono=0.825)
+
+    @property
+    def bowl_out(self):
+        """Where a bowl leaves its stem at the top, and at the bottom."""
+        return self._by(display=0.740, serif=0.820, sans=0.820, mono=0.820)
+
+    @property
+    def bowl_low(self):
+        return self._by(display=0.190, serif=0.150, sans=0.150, mono=0.150)
 
     @property
     def cut(self):

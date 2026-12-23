@@ -7,10 +7,6 @@ from math import cos
 from .geom import P, flatten, intersect, lerp, polar, unit
 from .path import Path
 
-JOIN_OUT = 0.825
-BOWL_OUT = 0.820
-BOWL_LOW = 0.150
-
 
 @dataclass
 class Glyph:
@@ -219,7 +215,7 @@ def from_beak(p, x, y, cut, hang, apex, flat=0.55):
 
 def spring_angle(K):
     """Degrees from level at which an outline leaves a stem."""
-    return {"display": 65.0, "serif": 63.0, "sans": 58.0, "mono": 56.0}[K.family]
+    return {"display": 72.0, "serif": 63.0, "sans": 58.0, "mono": 56.0}[K.family]
 
 
 def corner_curve(a, b, corner, ka=0.60, kb=0.56):
@@ -270,12 +266,12 @@ def flip(seg):
     return [P(z.real, -z.imag) for z in seg]
 
 
-def shoulder(K, p, t, W, xi, apex, apex_in, top=None, serifs=True, spring=JOIN_OUT, end=None):
+def shoulder(K, p, t, W, xi, apex, apex_in, top=None, serifs=True, spring=None, end=None):
     """The turn from a light stem at `t` over to the stressed stem spanning `xi` to `W`.
     Ends at the foot of the light stem's right edge."""
     top = K.xh if top is None else top
     yt = top + K.ov
-    yo = top * spring
+    yo = top * (K.join_out if spring is None else spring)
     yi, ki = landing(K, t, apex_in, yt - K.h, yo, apex)
     p.line(t, yo)
     p.curve(*outer_spring(K, t, yo, apex, yt)[1:])

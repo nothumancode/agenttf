@@ -12,7 +12,6 @@ from .shapes import Glyph, crown, foot, landing, outer_spring, shoulder, uncrown
 
 ITALIC = {}
 
-LOW_SPRING = 0.79
 
 
 def glyph(ch):
@@ -21,6 +20,11 @@ def glyph(ch):
         return fn
 
     return keep
+
+
+def low_spring(K):
+    """A running hand leaves the stem lower than an upright one."""
+    return K.join_out - (0.06 if K.display else 0.035)
 
 
 def cursive(K):
@@ -192,7 +196,7 @@ def arched(K, height):
     else:
         entry(K, p, 0, t, height)
     shoulder(
-        K, p, t, W, W - T, t + (W - t) * 0.57, t + c * 0.62, spring=LOW_SPRING,
+        K, p, t, W, W - T, t + (W - t) * 0.57, t + c * 0.62, spring=low_spring(K),
         end=lambda K, p, x1, x0: leave(K, p, x1, x0),
     )
     foot(K, p, t, 0, left=False, right=False)
@@ -227,8 +231,8 @@ def m(K):
     x2 = x1 + mid
     x3 = x2 + c
     yt = top + K.ov
-    yo = top * LOW_SPRING
-    yc = top * 0.745
+    yo = top * low_spring(K)
+    yc = top * (low_spring(K) - 0.045)
     a_apex, a_in = t + (x2 - t) * 0.57, t + c * 0.62
     b_apex, b_in = x2 + (W - x2) * 0.57, x2 + c * 0.62
     ya, ka = landing(K, t, a_in, yt - K.h, yo, a_apex)
@@ -291,7 +295,7 @@ def r_(K):
     y1 = top + K.ov
     ay = top * 0.93
     apex = t + (w - t) * 0.66
-    yo = top * (LOW_SPRING if cursive(K) else 0.70)
+    yo = top * (low_spring(K) if cursive(K) else 0.70)
     apex_in = apex - 8
     yi, ki = landing(K, t, apex_in, y1 - h, yo, apex)
     p = Path(0, 0)
