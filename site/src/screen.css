@@ -92,7 +92,7 @@ html[data-collection]:is(.printing, [data-collection="fable"]:not(.reading)) .ma
 }
 html[data-collection]:is(.printing, [data-collection="fable"]:not(.reading)) .masthead img { filter: none; }
 .masthead .strip { display: none; }
-html.printing body { background: linear-gradient(var(--stock) var(--header), var(--ground) var(--header)); }
+html.printing body { background: linear-gradient(var(--stock) calc(var(--header) + 1px), var(--ground) 0); }
 .brand { display: inline-flex; gap: .29em; align-items: center; justify-self: start; min-height: 44px; font-weight: 700; font-size: clamp(1.9rem, 2.35vw, 2.5rem); line-height: 1; letter-spacing: -.082em; }
 .brand img { width: 1.1em; height: auto; }
 .masthead nav { display: flex; gap: clamp(24px, 3vw, 64px); font-size: 1rem; }
