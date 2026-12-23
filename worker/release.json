@@ -1,9 +1,9 @@
 {
-  "tag": "v2.7.0",
+  "tag": "v2.8.0",
   "archives": {
     "Astra.zip": "8fbc4a84148c17f91a1f3161cc43353e748f086ccd79d3833e7a757a80ec070e",
     "Codex-Fonts.zip": "72be889b764a8801a9c33e1e67dc4f08f3e6ec4c3335c66b50d6ca9c543c220e",
     "Fable.zip": "e5f50f811147eccaf800dad03b1bfff8fd1a1e0926f8e37563efcd8f7bd78e7d",
-    "Opus.zip": "95b5a33380678e13aaad3576b5713d5fe6130f00cfc66a603069834435274b85"
+    "Opus.zip": "9a6a5379808470f8cd02e46b83b4773b2fcbe3b01c790769926ca3145b803cea"
   }
 }
