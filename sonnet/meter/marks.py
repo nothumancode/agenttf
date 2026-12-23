@@ -143,8 +143,8 @@ def diaeresis(K, cap):
 
 @mark(RING)
 def ring(K, cap):
-    r = 90 + max(0.0, K.T - 100) * 0.42
-    w = min(max(K.h * 0.86, min(K.S * 0.56, 58)), r * 0.54)
+    r = (90 + max(0.0, K.T - 100) * 0.42) * (0.94 if cap else 1.0)
+    w = min(max(K.h * 0.86, min(K.S * 0.56, 58)), r * (0.52 + (K.weight - 400) * 0.0002))
     y = 0
     return [ellipse(0, y + r, r, r), ellipse(0, y + r, r - w, r - w * 0.96)]
 
@@ -153,7 +153,8 @@ def ring(K, cap):
 def comma_below(K, cap):
     p = comma_shape(K, 0, 0, dot_radius(K) * 0.92, 0.86)
     x0, y0, x1, y1 = p.bounds()
-    return [p.mapped(lambda z: complex(z.real - (x0 + x1) / 2, z.imag - y1 - 62))]
+    fit = min(1.0, 200 / (y1 - y0))
+    return [p.mapped(lambda z: complex((z.real - (x0 + x1) / 2) * fit, (z.imag - y1) * fit - 62))]
 
 
 @mark(TURNED_COMMA)
@@ -167,7 +168,7 @@ def turned_comma(K, cap):
 def apostrophe_caron(K, cap):
     """The Czech and Slovak caron beside an ascender: a short wedge, drawn from x = 0 down
     from y = 0."""
-    w = K.S * 0.80
+    w = K.S * (0.66 if K.mono else 0.80)
     return [poly((0, 0), (w, 0), (w * 0.62, -188), (w * 0.02, -188))]
 
 
@@ -287,6 +288,11 @@ def below_x(K, ch, bounds, anchor=None):
 
 
 def ogonek_x(K, ch, bounds, anchor=None):
+    x = free_ogonek_x(K, ch, bounds, anchor)
+    return min(x, bounds[2] - 84) if K.mono and ch == "A" else x
+
+
+def free_ogonek_x(K, ch, bounds, anchor):
     x0, _, x1, _ = bounds
     if K.italic and ch in ("a", "u", "i"):
         return x1 - 44
@@ -305,6 +311,10 @@ def ogonek_x(K, ch, bounds, anchor=None):
     if ch == "U":
         return x0 + (x1 - x0) * 0.54
     return stem_centre(K, ch) + 8
+
+
+def ascender_right(K, paths):
+    return max(z.real for p in paths for z in p.points(12) if z.imag > K.xh + 60)
 
 
 class Composite:
@@ -332,7 +342,7 @@ def compose(K, ch, table):
     at = glyph_.anchor
     for accent in accents:
         if accent == CARON and ch in "\u010f\u013e\u0165\u013d":
-            x = bounds[2] + 26
+            x = ascender_right(K, paths) + (10 if K.mono else 26)
             y = K.asc if ch != "\u013d" else K.cap
             if ch in "\u013e\u013d":
                 centre = stem_centre(K, base) if at is None else at

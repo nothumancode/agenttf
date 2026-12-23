@@ -8,7 +8,7 @@ from .geom import P
 from .lower import LOWER, counter, descender_hook, tittle, width
 from .ops import combine
 from .path import Path, poly, rect
-from .shapes import Glyph, crown, foot, head, landing, outer_spring, shoulder, uncrown
+from .shapes import Glyph, crown, foot, landing, outer_spring, shoulder, uncrown
 
 ITALIC = {}
 
@@ -268,7 +268,7 @@ def r_(K):
     y1 = top + K.ov
     ay = top * 0.93
     apex = t + (w - t) * 0.66
-    yo = top * LOW_SPRING
+    yo = top * (LOW_SPRING if cursive(K) else 0.70)
     apex_in = apex - 8
     yi, ki = landing(K, t, apex_in, y1 - h, yo, apex)
     p = Path(0, 0)
@@ -501,9 +501,13 @@ def p_(K):
     top = K.xh
     y1, y0 = top + K.ov, -K.ov
     cx = t + (W - t) * 0.46
-    join, low = top * 0.76, top * 0.17
+    join, low = top * (0.76 if cursive(K) else 0.69), top * 0.17
     p = Path(0, K.desc)
-    entry(K, p, 0, t, top)
+    if cursive(K):
+        entry(K, p, 0, t, top)
+    else:
+        p.line(0, top + 40)
+        p.line(t, top + 78)
     p.line(t, join)
     p.curve(*outer_spring(K, t, join, cx, y1)[1:])
     p.hv(W, top * 0.50, K.k + 0.02)
@@ -512,8 +516,13 @@ def p_(K):
     foot(K, p, t, 0, y=K.desc, left=cursive(K), right=cursive(K))
     p.close()
     q = Path(t, top * 0.34)
-    q.line(t, top * 0.54)
-    q.vh(cx - 4, y1 - h, K.k + 0.02)
+    if cursive(K):
+        q.line(t, top * 0.54)
+        q.vh(cx - 4, y1 - h, K.k + 0.02)
+    else:
+        y, k = landing(K, t, cx - 4, y1 - h, join, cx)
+        q.line(t, y)
+        q.curve(P(t, y + (y1 - h - y) * k), P(cx - 4 - (cx - 4 - t) * k, y1 - h), P(cx - 4, y1 - h))
     q.hv(W - T, top * 0.50, K.k + 0.02)
     q.vh(cx - 8, y0 + hb, K.k + 0.02)
     q.curve(P(t + (cx - t) * 0.40, y0 + hb), P(t, top * 0.16), P(t, top * 0.34))
@@ -552,7 +561,7 @@ def q_(K):
 
 @glyph("v")
 def v(K):
-    t, T, h, hb = K.t * 1.04, K.T * 0.98, K.h, K.hb
+    t, T, hb = K.t * 1.04, K.T * 0.98, K.hb
     top = K.xh
     W = width(K, 414, 454, 452)
     cx = W * 0.47
@@ -574,7 +583,7 @@ def v(K):
 
 @glyph("w")
 def w_(K):
-    t, T, h, hb = K.t * 0.98, K.T * 0.94, K.h, K.hb
+    t, T, hb = K.t * 0.98, K.T * 0.94, K.hb
     top = K.xh
     W = width(K, 628, 690, 540)
     if K.mono:
@@ -611,7 +620,7 @@ def w_(K):
 def y(K):
     t, T, c = K.t, K.T, inner(K)
     W = t + c + T
-    top, desc = K.xh, K.desc
+    top = K.xh
     xs = W - T
     y_in = top * 0.30
     apex_in = t + c * 0.48
@@ -636,7 +645,7 @@ def z(K):
     if not cursive(K):
         g = LOWER["z"](K)
         return Glyph(g.paths, g.l, g.r)
-    thin_, heavy = K.t * 1.10, K.T * 0.97
+    heavy = K.T * 0.97
     h, hb = K.h, K.hb
     top = K.xh
     W = width(K, 376, 416, 420)

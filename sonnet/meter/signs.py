@@ -3,14 +3,13 @@ Small figures and letters are drawn again with heavier strokes and then reduced,
 the colour of the text around them."""
 
 from dataclasses import replace
-from math import cos, radians, sin
 
 from .figures import FIGURES
-from .geom import P, polar, unit
-from .lower import LOWER, round_width, width
+from .geom import P, polar
+from .lower import LOWER, width
 from .ops import combine
 from .path import Path, ellipse, poly, rect
-from .punct import dash, dot, dot_radius, math_axis, math_h, math_w
+from .punct import math_axis, math_h
 from .shapes import Glyph, crown, ess, uncrown
 from .upper import UPPER, capw, heavy, light, lone
 
@@ -53,7 +52,7 @@ def superior(K, ch, table=FIGURES):
     scale = 0.60
     factor = 1.28 if K.weight < 600 else 1.16
     if ch == "a":
-        factor = max(1.0, min(factor, 118 / K.T))
+        factor = max(1.0, min(factor, (118 if K.weight < 600 else 128) / K.T))
     return reduced(K, table, ch, scale, factor, K.cap - K.cap * scale + 6)
 
 
@@ -304,7 +303,6 @@ def ampersand(K):
     join_low = on_l(cap * 0.105)
     a_in = on_r(cap * 0.215)
     tip = P(W * 0.985, cap * 0.475)
-    cut = K.cut * 0.86
 
     p = Path(foot_r.real, 0)
     p.line(foot_l.real, 0)

@@ -2,7 +2,7 @@
 
 from .geom import P, unit
 from .path import Path
-from .shapes import Glyph, bowl, crown, ess, foot, head, line_through, meet, serif_size, uncrown, x_on, y_on
+from .shapes import Glyph, bowl, crown, foot, line_through, serif_size, uncrown, y_on
 from .upper import arm_bottom, arm_top, beak
 
 FIGURES = {}
@@ -73,7 +73,7 @@ def one(K):
 @figure("2")
 def two(K):
     W, top = fw(K), cap(K)
-    t, T, h, hb = thin(K), fat(K), K.h, K.hb
+    T, h, hb = fat(K), K.h, K.hb
     cut = K.cut
     a = P(W * 0.04, top * 0.79)
     E = P(W - 6, top * 0.725)
@@ -95,7 +95,7 @@ def two(K):
 @figure("3")
 def three(K):
     W, top = fw(K, 466, 504), cap(K)
-    t, T, h, hb = thin(K), fat(K), K.h, K.hb
+    T, h, hb = fat(K), K.h, K.hb
     cut = K.cut
     mid = top * 0.525
     Wu = W * 0.93
@@ -131,10 +131,8 @@ def four(K):
     xs = W - S - W * 0.15
     yb = top * 0.235
     dw = thin(K) * 1.25
-    outer = line_through(P(0, yb + h), P(xs + S - dw * 0.55, top))
     inner = line_through(P(dw, yb + h), P(xs + S - dw * 0.55 + dw * 0.0, top))
     apex_l = P(xs + S - dw * 1.36, top)
-    outer = line_through(P(0, yb + h), apex_l)
     inner = line_through(P(dw, yb + h), P(apex_l.real + dw, top))
     p = Path(xs, 0)
     p.line(xs, yb)

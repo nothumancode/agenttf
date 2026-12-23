@@ -2,10 +2,10 @@
 outline; everything else is drawn as one shape like the rest of the alphabet."""
 
 from .geom import P, unit
-from .lower import LOWER, a_shape, b_width, counter, round_width, width
+from .lower import LOWER, b_width, round_width, width
 from .ops import combine
 from .path import Path, poly, rect
-from .shapes import BOWL_LOW, BOWL_OUT, Glyph, bowl, bowl_on_stem, crown, foot, head, serif_size, uncrown
+from .shapes import BOWL_LOW, BOWL_OUT, Glyph, bowl_on_stem, crown, foot, head, serif_size, uncrown
 from .upper import UPPER, arm_bottom, arm_top, capw, heavy, light, lone, two_points, x_on, y_on
 
 EXTRA = {}
@@ -192,7 +192,6 @@ def lslash(K):
     bar = poly(
         (mid - reach, y - 56), (mid - reach, y - 56 + K.h * 1.08), (mid + reach, y + 56 + K.h * 1.08), (mid + reach, y + 56)
     )
-    shift = 0 if K.mono else 0
     return crossed(K, g, [bar], "D", "D" if not K.mono else "S")
 
 

@@ -295,7 +295,7 @@ def m(K):
 
 @glyph("u")
 def u(K):
-    t, T, c = K.t, K.T, counter(K)
+    t, T = K.t, K.T
     W = n_width(K)
     top = K.xh
     xs = W - T
@@ -648,8 +648,6 @@ def y_outline(K, W, thin, heavy, top, bottom_y, p=None):
     p.line(x_on(right[1], ya), ya)
     cut = K.cut * 0.86
     tip = x_on(right[0], 0) - width(K, 196, 208, 190)
-    d = right[1][1]
-    heavy_h = heavy
     end = P(tip, K.desc * 0.80)
     p.curve(
         P(x_on(right[1], ya - 70), ya - 70),

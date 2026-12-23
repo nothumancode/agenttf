@@ -2,7 +2,7 @@
 in a cut that thickens."""
 
 from .geom import P, unit
-from .path import Path, ellipse
+from .path import Path
 from .shapes import (
     Glyph,
     bowl,

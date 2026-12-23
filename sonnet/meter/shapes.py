@@ -2,10 +2,10 @@
 and the S. A block only ever adds points to the outline being drawn."""
 
 from dataclasses import dataclass
-from math import cos, radians, tan
+from math import cos
 
 from .geom import P, flatten, intersect, lerp, polar
-from .path import Path, ellipse
+from .path import Path
 
 JOIN_OUT = 0.825
 BOWL_OUT = 0.820

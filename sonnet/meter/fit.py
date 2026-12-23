@@ -105,14 +105,16 @@ def fit_cell(K, ch, paths):
     lean = K.lean
     pivot = K.xh / 2
     pts = [p for path in paths for p in path.points(12)]
-    xs = [p.real + lean * (p.imag - pivot) for p in pts]
     margin = 0 if ch in FILLS_CELL else (22 if ch.isalpha() else 14)
-    wide = max(xs) - min(xs)
     scale = 1.0
-    if wide > CELL - 2 * margin:
-        scale = (CELL - 2 * margin) / wide
+    for _ in range(6):
+        xs = [p.real * scale + lean * (p.imag - pivot) for p in pts]
+        wide = max(xs) - min(xs)
+        if wide <= CELL - 2 * margin + 0.1:
+            break
+        scale *= (CELL - 2 * margin) / wide
     centre = (max(xs) + min(xs)) / 2
-    return CELL / 2 - centre * scale, CELL, scale
+    return CELL / 2 - centre, CELL, scale
 
 
 # ------------------------------------------------------------------------------ kerning

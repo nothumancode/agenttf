@@ -3,10 +3,10 @@ families: an opening bracket is the light beat, its close the stressed one."""
 
 from math import cos, radians, sin
 
-from .geom import P, polar, unit
-from .ops import clip, combine, subtract
+from .geom import P
+from .ops import combine
 from .path import Path, ellipse, poly, rect
-from .shapes import Glyph, bowl, crown, ess, foot, head, uncrown
+from .shapes import Glyph, crown, uncrown
 
 PUNCT = {}
 
@@ -140,13 +140,12 @@ def exclam(K):
 @punct("\u00a1")
 def exclamdown(K):
     g = exclam(K)
-    lo, hi = -K.cap * 0.30, K.cap * 0.70
     return Glyph([p.mapped(lambda z: complex(z.real, K.xh - z.imag)) for p in g.paths], "p", "p")
 
 
 def question_shape(K):
     W = K.w(388, 424) if not K.mono else 400
-    t, T, h = K.t * 1.1, K.T, K.h
+    T, h = K.T, K.h
     cap = K.cap
     cut = K.cut
     a = P(W * 0.02, cap * 0.79)

@@ -71,9 +71,15 @@ class Sheet:
             dx = shift + x * scale
             components.append((key, dx, y))
             outline += [p.mapped(lambda z, dx=dx, y=y: z + complex(dx, y)) for p in self.marks[key]]
-        self.outline[ch] = outline
+        nudge = self.into_cell(outline) if K.mono else 0.0
+        self.outline[ch] = placed(outline, nudge)
         self.advance[ch] = self.advance[base] if K.mono else round(self.advance[base] + item.extra)
-        self.drawn[ch] = None if item.joined else (base, components)
+        self.drawn[ch] = None if item.joined else (base, nudge, [(key, dx + nudge, y) for key, dx, y in components])
+
+    def into_cell(self, outline):
+        """How far left an accented letter must move for its accent to stay inside the cell."""
+        xs = [z.real for p in self.lean(outline) for z in p.points(12)]
+        return -max(0.0, min(max(xs) - (cells.WIDTH - 4), min(xs) - 4))
 
     def lean(self, paths):
         s, pivot = self.K.lean, self.K.xh / 2
@@ -142,9 +148,9 @@ def mark_glyph_name(key):
     return f"{base}.mark{'.case' if cap else ''}"
 
 
-def compose_glyph(base_name, components, K):
+def compose_glyph(base_name, nudge, components, K):
     pen = TTGlyphPen({base_name: None, **{mark_glyph_name(k): None for k, _, _ in components}})
-    pen.addComponent(base_name, (1, 0, 0, 1, 0, 0))
+    pen.addComponent(base_name, (1, 0, 0, 1, otRound(nudge), 0))
     for key, dx, y in components:
         pen.addComponent(mark_glyph_name(key), (1, 0, 0, 1, otRound(dx + K.lean * y), otRound(y)))
     return pen.glyph()
@@ -241,8 +247,8 @@ def compile_face(family, style, weight, italic):
         name = cmap[ord(ch)] = glyph_name(ord(ch))
         drawn = sheet.drawn[ch]
         if isinstance(drawn, tuple):
-            base, components = drawn
-            add(name, compose_glyph(glyph_name(ord(base)), components, K), sheet.advance[ch])
+            base, nudge, components = drawn
+            add(name, compose_glyph(glyph_name(ord(base)), nudge, components, K), sheet.advance[ch])
         else:
             add(name, tt_glyph(sheet.lean(sheet.outline[ch])), sheet.advance[ch])
     for key, paths in sheet.marks.items():
