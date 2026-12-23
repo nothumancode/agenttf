@@ -26,7 +26,7 @@
         layer.style.opacity = ink;
       } else {
         const [above, below] = index > level ? ["black", "transparent"] : ["transparent", "black"];
-        layer.style.maskImage = `linear-gradient(204deg, ${above} ${edge - 16}%, ${below} ${edge}%)`;
+        layer.style.maskImage = `linear-gradient(240deg, ${above} ${edge - 16}%, ${below} ${edge}%)`;
         layer.style.opacity = 1;
       }
     }

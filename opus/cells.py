@@ -11,7 +11,7 @@ import pathops
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.ttLib.tables.ttProgram import Program
 
-from pen import _polygon
+import outline
 
 CELL = 600
 TOP, BOTTOM = 982, -277
@@ -20,7 +20,7 @@ WEIGHTS = {"LIGHT": "light", "HEAVY": "heavy", "DOUBLE": "double", "SINGLE": "li
 
 
 def rect(x0, y0, x1, y1):
-    return _polygon([complex(x0, y0), complex(x1, y0), complex(x1, y1), complex(x0, y1)])
+    return outline.rect(x0, y0, x1, y1).path
 
 
 def join(*paths):
@@ -163,7 +163,7 @@ class Rails:
         import math
         ang = math.atan2(TOP - BOTTOM, CELL)
         dx = t / math.sin(ang)
-        rising = _polygon([complex(-dx, BOTTOM), complex(dx, BOTTOM), complex(CELL + dx, TOP), complex(CELL - dx, TOP)])
+        rising = outline.poly((-dx, BOTTOM), (dx, BOTTOM), (CELL + dx, TOP), (CELL - dx, TOP)).path
         box = rect(0, BOTTOM, CELL, TOP)
         rising = pathops.op(rising, box, pathops.PathOp.INTERSECTION)
         falling = flip(rising, -1, 1)

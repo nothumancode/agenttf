@@ -15,11 +15,17 @@ import ots
 import pathops
 import pytest
 import uharfbuzz as hb
+from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from face import Face, repertoire
+from outline import Shape, bearing, contours, length, wrap
+
 OUT = HERE.parent / "dist" / "opus"
-VERSION = "1.100"
+VERSION = "2.000"
 STYLES = (
     ("Light", 300, False), ("LightItalic", 300, True), ("Regular", 400, False), ("Italic", 400, True),
     ("Medium", 500, False), ("MediumItalic", 500, True), ("Bold", 700, False), ("BoldItalic", 700, True),
@@ -29,7 +35,7 @@ FAMILIES = (
     ("Opus", "Opus", "OpusAgenTTF", "display", (500, 690)),
     ("Opus Mono", "OpusMono", "OpusMonoAgenTTF", "mono", (530, 690)),
     ("Opus Sans", "OpusSans", "OpusSansAgenTTF", "sans", (530, 700)),
-    ("Opus Serif", "OpusSerif", "OpusSerifAgenTTF", "serif", (490, 680)),
+    ("Opus Serif", "OpusSerif", "OpusSerifAgenTTF", "serif", (495, 680)),
 )
 SPEC = {prefix: (family, ps, role, heights) for family, prefix, ps, role, heights in FAMILIES}
 BY_FAMILY = {prefix: [OUT / f"{prefix}-{style}.ttf" for style, _, _ in STYLES] for _, prefix, *_ in FAMILIES}
@@ -37,27 +43,16 @@ DESKTOP = [ttf for files in BY_FAMILY.values() for ttf in files]
 FONTS = [file for ttf in DESKTOP for file in (ttf, ttf.with_suffix(".woff2"))]
 MONO = BY_FAMILY["OpusMono"]
 PROPORTIONAL = [ttf for ttf in DESKTOP if ttf not in MONO]
-SOURCES = ("build.py", "common.py", "fit.py", "italic.py", "kern.py", "kit.py", "marks.py", "params.py", "pen.py",
-           "roman.py", "styles.py", "accents.py", "capitals.py", "cells.py", "cursive.py", "extras.py", "letters.py",
-           "siblings.py", "signs.py", "strokes.py", "voices.py", "OFL.txt", "README.md")
+SOURCES = ("build.py", "capitals.py", "cells.py", "cursive.py", "face.py", "figures.py", "fit.py", "kern.py",
+           "letters.py", "lower.py", "marks.py", "outline.py", "parts.py", "signs.py", "styles.py", "voice.py",
+           "OFL.txt", "README.md")
 CLEARANCE = 20
 CELL = 600
 TOP, BOTTOM = 982, -277
 BOXES = range(0x2500, 0x25A0)
 SAMPLE = "OPUS Opus agenTTF São João, Órbita — opções, ação; Ærøskøbing, Œuvre, naïve, Ðakovo, Łódź, Žluťoučký kůň"
 TURKISH = "Iğdır, İstanbul, Şişli, Çağrı, ılık, Öğün"
-# The released 1.000 Opus cuts: every table but head and name byte for byte, head without its
-# revision and checksum, and name without IDs 3 and 5 (see preserved()).
-RELEASED = {
-    "Light": "2c8e3fe000b33ba692d9627a2f91a6045fa692812c6bd62be2cc19ceb69f7eb0",
-    "LightItalic": "56cf43621a5ea85653015d5e9301e2d8ec6fa9af150aa2c02db08110628cbf3d",
-    "Regular": "bec900f01021b36f1ae989d0d9927d5395843ff2a4d409a9d7ffda1cb0400029",
-    "Italic": "38e1dfb92bafe8bcc0b63c60c0166bd1d5769d321d6c9d7b8e90280c3bd58c78",
-    "Medium": "a6711d0dcd8214b67653db7ff888a463f45209bafc709f4107c44d5de2670f7e",
-    "MediumItalic": "16b9902aed54f91543e386e9be22cdb8d76653ca7f1fc85494152d5f8d78817b",
-    "Bold": "a2ada7dc9d655fc6a6dbaa868ccb35a4956b7edc085f90549adaedfec781fa18",
-    "BoldItalic": "35dc331eeaba3f988a9f014fc71a66b622eec361b3f66b1c8da44fa36747ec58",
-}
+SLANT = 8
 
 
 def prefix_of(file):
@@ -88,21 +83,6 @@ def outlines(ttf, boxes=False):
             glyphs[name].draw(ink.getPen())
             out[chr(cp)] = (ink, tt["hmtx"][name][0])
         return out
-
-
-def preserved(path):
-    digest = sha256()
-    with TTFont(path) as font:
-        for tag in sorted(font.reader.keys()):
-            if tag not in ("head", "name"):
-                digest.update(tag.encode() + font.reader[tag])
-        fields = {k: v for k, v in vars(font["head"]).items()
-                  if k not in ("fontRevision", "checkSumAdjustment", "tableTag")}
-        digest.update(repr(sorted(fields.items())).encode())
-        names = sorted((r.platformID, r.platEncID, r.langID, r.nameID, r.toUnicode())
-                       for r in font["name"].names if r.nameID not in (3, 5))
-        digest.update(repr(names).encode())
-    return digest.hexdigest()
 
 
 def test_kit_is_self_contained_and_reproducible(tmp_path):
@@ -142,12 +122,6 @@ def test_kit_is_self_contained_and_reproducible(tmp_path):
     assert (tmp_path / "dist/opus/Opus.zip").read_bytes() == (OUT / "Opus.zip").read_bytes()
 
 
-@pytest.mark.parametrize("ttf", BY_FAMILY["Opus"], ids=lambda f: f.stem)
-def test_original_opus_is_unchanged_but_for_its_version(ttf):
-    """The display Opus keeps its 1.000 drawing, spacing, kerning and names; only the version moves."""
-    assert preserved(ttf) == RELEASED[style_of(ttf)[0]]
-
-
 @pytest.mark.parametrize("file", FONTS, ids=lambda f: f.name)
 def test_integrity_and_names(file, tmp_path):
     family, ps, role, heights = SPEC[prefix_of(file)]
@@ -173,7 +147,7 @@ def test_integrity_and_names(file, tmp_path):
         assert os2.ulCodePageRange1 & 1 and os2.ulCodePageRange1 & 2
         assert os2.usWinAscent >= font["head"].yMax and os2.usWinDescent >= -font["head"].yMin
         assert (os2.sxHeight, os2.sCapHeight) == heights
-        angle = 9 if italic else 0
+        angle = SLANT if italic else 0
         assert font["post"].italicAngle == -angle
         assert font["hhea"].caretSlopeRun == round(tan(radians(angle)) * font["hhea"].caretSlopeRise)
         assert font["post"].isFixedPitch == (role == "mono")
@@ -266,6 +240,103 @@ def test_outlines_stay_in_their_box_and_have_no_slivers(ttf):
             assert BOTTOM <= glyph.yMin and glyph.yMax <= TOP, char
 
 
+def turns(sides):
+    """Each corner of a contour: where it is and how far the outline turns there, in degrees."""
+    def leaving(side):
+        return next(p for p in side[1:] if p != side[0])
+
+    def arriving(side):
+        return next(p for p in side[-2::-1] if p != side[-1])
+
+    for before, after in zip(sides[-1:] + sides, sides):
+        yield after[0], abs(wrap(bearing(after[0], leaving(after)) - bearing(arriving(before), before[-1])))
+
+
+@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+def test_outlines_are_drawn_without_debris(ttf):
+    """No crumbs, nicks or spikes where strokes join, in any letter, figure or sign of any cut.
+
+    Measured on the drawing itself: a side is at least 3 units long, a contour encloses real ink or
+    a real hole, and the outline either runs smoothly through a point or turns a corner there. A turn
+    of a few degrees is neither: it is a kink left by two curves that miss each other."""
+    kind = {"display": "opus"}.get(SPEC[prefix_of(ttf)][2], SPEC[prefix_of(ttf)][2])
+    _, weight, italic = style_of(ttf)
+    found = []
+    for char, (_, ink) in Face(kind, weight, italic).draw(repertoire()).items():
+        if not ink:
+            continue
+        for sides in contours(ink):
+            box = [p for side in sides for p in side]
+            wide, high = (max(p[i] for p in box) - min(p[i] for p in box) for i in (0, 1))
+            if min(wide, high) < 20:
+                found.append((char, "sliver", box[0]))
+            found += [(char, "crumb", side[0]) for side in sides if length(side) < 2.9]
+            found += [(char, f"{turn:.0f} degrees", at) for at, turn in turns(sides) if 4 < turn < 11 or turn > 172]
+    assert not found
+
+
+class Points(BasePen):
+    """Every point on each contour's curve, implied ones included, so every extreme is there."""
+
+    def __init__(self, glyphs):
+        super().__init__(glyphs)
+        self.rings = []
+
+    def _moveTo(self, p):
+        self.rings.append([p])
+
+    def _lineTo(self, p):
+        self.rings[-1].append(p)
+
+    def _qCurveToOne(self, _, p):
+        self.rings[-1].append(p)
+
+
+def lean(points):
+    """How far left of its lowest point a contour's highest point lies, for its height."""
+    high, low = max(points, key=lambda p: p[1]), min(points, key=lambda p: p[1])
+    return (low[0] - high[0]) / (high[1] - low[1])
+
+
+@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+def test_every_cut_carries_the_turned_hole(ttf):
+    """The idea of the family: a steady outside round a hole that turns to the left, in every cut."""
+    plain = prefix_of(ttf) in ("OpusMono", "OpusSans")
+    with TTFont(ttf) as font:
+        glyphs = font.getGlyphSet()
+        for char in "oO":
+            pen = Points(glyphs)
+            glyphs[char].draw(pen)
+            outside, hole = sorted(pen.rings, key=min)
+            assert lean(hole) - lean(outside) > (.08 if plain else .2), char
+
+
+@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+def test_turned_letters_land_on_themselves(ttf):
+    """s, S and z, and in Opus and Opus Serif the italic x, are their own shape turned half round."""
+    drawn = outlines(ttf)
+    cursive = style_of(ttf)[2] and prefix_of(ttf) in ("Opus", "OpusSerif")
+    for char in "sSz" + "x" * cursive:
+        ink = Shape(drawn[char][0])
+        l, b, r, t = ink.bounds
+        other = ink.turn((l + r) / 2, (b + t) / 2)
+        assert ((ink - other).area + (other - ink).area) / ink.area < .02, char
+
+
+@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+def test_k_cannot_be_read_as_h(ttf):
+    """The right side of k comes in to a waist between arm and leg, well inside that of h."""
+    drawn = outlines(ttf)
+    upright = -tan(radians(SLANT)) if style_of(ttf)[2] else 0
+    top = drawn["x"][0].bounds[3]
+    waist = {}
+    for char in "kh":
+        ink = Shape(drawn[char][0]).slant(upright)
+        l, _, r, _ = ink.bounds
+        waist[char] = min((ink.span(top * y / 100 - 1, top * y / 100 + 1)[1] - l) / (r - l) for y in range(40, 91, 2))
+    assert waist["k"] < waist["h"] - .08, waist
+
+
 @pytest.mark.parametrize("family", [files[i::2] for files in BY_FAMILY.values() for i in (0, 1)],
                          ids=[f"{p}-{s}" for p in BY_FAMILY for s in ("roman", "italic")])
 def test_weights_progress_with_the_same_construction(family):
@@ -313,6 +384,7 @@ def test_spacing_in_a_shaper(ttf):
     assert adjustment("AV") == adjustment("ÁV") < 0 and adjustment("VA") < 0
     assert adjustment("To") <= adjustment("Tô") and adjustment("To") < 0
     assert adjustment("HH") == adjustment("oo") == 0
+    assert len({shape(font, sign)[0][1] for sign in "+−=±×÷<>¬~"}) == 1
     assert adjustment("qj") > -120
     if prefix_of(ttf) == "Opus":
         if style_of(ttf)[2]:

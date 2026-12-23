@@ -1,10 +1,27 @@
-"""Capitals for Opus Mono, Sans and Serif."""
+"""The capitals of all four voices, upright and (slanted by the face) italic."""
 
-from kit import Glyph
-from pen import C, Skel, Stroke, cut, union
-from strokes import Tk, term
+from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
+from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bracket, crotch, cut_end, dot, drop_r, fine_end, hook, line_x, open_round,
+                   slur, stem, wedge)
 
 GLYPHS = {}
+
+# body widths at Regular
+WIDTHS = {
+    #        A    B    C    D    E    F    G    H    J    K    L    M    N    O    P    R    S    T    U    V    W    X    Y    Z
+    "opus": (640, 520, 640, 640, 470, 448, 680, 600, 330, 588, 452, 760, 624, 704, 500, 560, 448, 560, 588, 624, 900, 612, 588, 540),
+    "serif": (640, 530, 620, 640, 490, 468, 660, 600, 330, 600, 468, 760, 624, 680, 506, 580, 440, 570, 590, 630, 910, 620, 600, 540),
+    "sans": (620, 520, 616, 622, 456, 440, 650, 570, 340, 560, 434, 700, 590, 688, 500, 530, 470, 540, 570, 600, 860, 590, 570, 520),
+    "mono": (524, 446, 456, 452, 420, 412, 468, 446, 380, 460, 410, 480, 446, 476, 444, 466, 446, 480, 450, 510, 548, 500, 510, 440),
+}
+
+
+def width(P, ch):
+    base = WIDTHS[P.kind]["ABCDEFGHJKLMNOPRSTUVWXYZ".index(ch)]
+    if P.mono:
+        return base
+    grow = {"M": 1.2, "W": 1.5, "H": .9, "N": .9, "U": .8, "K": .9, "X": .9, "J": .7, "S": .6, "O": .55, "C": .45, "G": .6}
+    return (base + grow.get(ch, .75) * (P.C - P.capbase)) * (.965 if P.italic else 1.0)
 
 
 def glyph(chars):
@@ -15,609 +32,545 @@ def glyph(chars):
     return register
 
 
-# body widths at Regular (outer ink, before serifs), per voice
-WIDTH = {
-    "sans": dict(H=572, E=460, F=440, L=428, T=540, O=704, C=610, G=650, D=630, B=540, P=520, R=548, U=600,
-                 V=614, W=880, A=640, X=590, Y=586, Z=540, N=610, M=736, K=566, J=380, S=510, Q=704),
-    "serif": dict(H=560, E=470, F=448, L=440, T=540, O=690, C=596, G=650, D=630, B=530, P=510, R=548, U=590,
-                  V=604, W=870, A=626, X=580, Y=580, Z=530, N=600, M=716, K=560, J=380, S=494, Q=690),
-    "mono": dict(H=452, E=420, F=414, L=414, T=480, O=470, C=456, G=466, D=456, B=446, P=444, R=460, U=452,
-                 V=510, W=548, A=520, X=496, Y=512, Z=448, N=452, M=520, K=476, J=410, S=452, Q=470),
-}
+def cap_stem(P, x, y0=0, y1=None, w=None, head=None, foot=None):
+    head = P.caphead if head is None else head
+    foot = P.capfoot if foot is None else foot
+    return stem(P, x, y0, P.cap if y1 is None else y1, P.C if w is None else w, head, foot)
 
 
-def W(P, ch, grow=0.9):
-    w = WIDTH[P.kind][ch]
-    if P.mono:
-        return w + P.grow * 0.15
-    return w + P.grow * grow
+def bar(P):
+    """The thickness of a capital's level strokes."""
+    return P.H * (1.06 if P.drops else 1.02)
 
 
-def bar_h(P):
-    return P.H * (1.06 if not P.serif else 1.22) + P.grow * (0.1 if P.serif else 0.0)
+def counter(P, x0, y0, x1, y1, outer=None, soft=None):
+    """The hole of D, B, P and R: square at the upper left, turned on the right, and eased at the
+    lower left, where Opus carries its weight. It turns only as far as leaves a sound stroke
+    between it and the outer oval."""
+    w, h = x1 - x0, y1 - y0
+    soft = P.soft * min(w, h) if soft is None else soft
+    rx = min(w * (.60 if P.drops else .56), h * .62)
+    turn = P.turn
+    while True:
+        o = Oval(x1 - 2 * rx, y0, x1, y1, turn, P.sq)
+        if outer is None or turn < .06 or _apart(outer, o) >= P.H * .98:
+            break
+        turn -= .02
+    r, t, b = o.node(90), o.node(180), o.node(0)
+    nodes = [corner(x0, y1)]
+    nodes += [at(x0, y0 + soft * 1.15, 270), at(x0 + soft, y0, 0)] if soft else [corner(x0, y0)]
+    left = x0 + soft
+    b = b if b.x > left + 4 else b.but(x=left + 4)
+    t = t if t.x > x0 + 4 else t.but(x=x0 + 4)
+    return path(*nodes, b.but(hi=None), r, t.but(ho=None))
 
 
-def cut_box(ink, top, bottom):
-    return cut(cut(ink, (0, top), 0, (0, bottom)), (0, bottom), 0, (0, top))
+def _apart(outer, hole):
+    """The least distance between the right halves of two ovals."""
+    edge = [outer.point(3 + k / 24 if k < 24 else k / 24 - 1) for k in range(49) if k / 24 != 2]
+    inner = [hole.point(3 + k / 12 if k < 12 else k / 12 - 1) for k in range(25) if k / 12 != 2]
+    return min(((a - c) ** 2 + (b - d) ** 2) ** .5 for a, b in edge for c, d in inner)
 
 
-def sl(k, cap=True):
-    """Serif length for capitals."""
-    return k.serif_len(cap)
+def lobe(P, x0, y0, x1, y1, R, t):
+    """A steady D-shaped body on a stem that ends at x0, with its turned counter."""
+    ry = (y1 - y0) / 2
+    rx = min(x1 - x0, ry * (1.0 if P.drops else .96))
+    o = Oval(x1 - 2 * rx, y0, x1, y1, 0, P.sq)
+    body = path(corner(0, y0), o.node(0).but(hi=None), o.node(90), o.node(180).but(ho=None), corner(0, y1))
+    return body - counter(P, x0, y0 + t, x1 - R, y1 - t, o)
 
 
-def stem_serifs(k, x, top=None, bottom=0.0, head=True, foot=True, L=None, R=None, w=None):
-    """A capital stem; in the Serif voice it stands on a foot and carries a head serif."""
-    P = k.P
-    top = P.cap if top is None else top
-    w = w or P.SC
-    parts = [k.stem(x, top, bottom, w)]
-    if P.serif:
-        if foot:
-            parts.append(k.foot(x, w, cap=True, y=bottom, L=L, R=R))
-        if head:
-            parts.append(k.foot(x, w, cap=True, y=top, top=True, L=L, R=R))
-    return parts
-
-
-def arm_spur(k, x, y, down=True, size=1.0):
-    """The vertical serif at the end of a capital arm (Serif voice)."""
-    P = k.P
-    h = (0.34 * P.SC + 44) * size
-    t = P.H * 1.25 + 4
-    if down:
-        return shape_spur(k, x, y, -h, t)
-    return shape_spur(k, x, y, h, t)
-
-
-def shape_spur(k, x, y, h, t, flip=False):
-    """A vertical serif of height h (negative hangs down) whose outer face stands at x."""
-    from pen import shape
-    s = 1 if h > 0 else -1
-    f = -1 if flip else 1
-    return shape([(x, y - s * 2), (x, y + h), (x - f * t * 0.85, y + h * 0.82),
-                  ("c", (x - f * t * 1.1, y + h * 0.45), (x - f * t * 2.2, y + s * 4), (x - f * t * 3.4, y + s * 1)),
-                  (x - f * t * 3.4, y - s * 2)])
-
-
-def arm(k, x0, x1, y, h, hang="down"):
-    """A horizontal arm: hanging below y, standing above y, or centred on y."""
-    if hang == "down":
-        return k.rect(x0, y - h, x1, y)
-    if hang == "up":
-        return k.rect(x0, y, x1, y + h)
-    return k.rect(x0, y - h / 2, x1, y + h / 2)
-
-
-@glyph("H")
-def H(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "H")
-    x0, x1 = SC / 2, w - SC / 2
-    parts = stem_serifs(k, x0) + stem_serifs(k, x1)
-    parts.append(arm(k, x0, x1, P.cap * (0.5 if not P.serif else 0.52), bar_h(P), "mid"))
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (1.0, 1.0))
-
-
-@glyph("I")
-def I(P):
-    k = Tk(P)
-    SC = P.SC
-    if P.mono:
-        w = 0.5 * P.cell - 10 + P.grow * 0.3
-        h = bar_h(P)
-        parts = [k.stem(0, P.cap, 0, SC), k.rect(-w / 2, P.cap - h, w / 2, P.cap), k.rect(-w / 2, 0, w / 2, h)]
-        return Glyph(parts, -w / 2, w / 2)
-    parts = stem_serifs(k, SC / 2)
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, SC + L, (1.0, 1.0))
-
-
-@glyph("E")
-def E(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "E")
-    h = bar_h(P)
-    x0 = SC / 2
-    parts = stem_serifs(k, x0, R=0) if P.serif else [k.stem(x0, P.cap, 0, SC)]
-    parts += [arm(k, x0, w, P.cap, h), arm(k, x0, w * 0.9, P.cap * 0.52, h * 0.98, "mid"), arm(k, x0, w + (8 if P.serif else 6), 0, h, "up")]
-    if P.serif:
-        parts += [shape_spur(k, w, P.cap - h, -(0.3 * SC + 40), P.H * 1.1 + 4),
-                  shape_spur(k, w + 8, h, 0.34 * SC + 48, P.H * 1.1 + 4),
-                  shape_spur(k, w * 0.9, P.cap * 0.52 - h / 2, -36, P.H * 0.9),
-                  shape_spur(k, w * 0.9, P.cap * 0.52 + h / 2, 36, P.H * 0.9)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + 8, (1.0, 0.36))
-
-
-@glyph("F")
-def F(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "F")
-    h = bar_h(P)
-    x0 = SC / 2
-    parts = stem_serifs(k, x0, R=None) if P.serif else [k.stem(x0, P.cap, 0, SC)]
-    if P.serif:
-        parts = [k.stem(x0, P.cap, 0, SC), k.foot(x0, SC, cap=True, R=sl(k) * 1.2), k.foot(x0, SC, cap=True, y=P.cap, top=True, R=0)]
-    parts += [arm(k, x0, w, P.cap, h), arm(k, x0, w * 0.88, P.cap * 0.5, h * 0.98, "mid")]
-    if P.serif:
-        parts += [shape_spur(k, w, P.cap - h, -(0.3 * SC + 40), P.H * 1.1 + 4),
-                  shape_spur(k, w * 0.88, P.cap * 0.5 - h / 2, -36, P.H * 0.9),
-                  shape_spur(k, w * 0.88, P.cap * 0.5 + h / 2, 36, P.H * 0.9)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w, (1.0, 0.26))
-
-
-@glyph("L")
-def L_(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "L")
-    h = bar_h(P)
-    x0 = SC / 2
-    parts = [k.stem(x0, P.cap, 0, SC), arm(k, x0, w, 0, h, "up")]
-    if P.serif:
-        parts += [k.foot(x0, SC, cap=True, y=P.cap, top=True), k.foot(x0, SC, cap=True, R=0),
-                  shape_spur(k, w, h, 0.36 * SC + 52, P.H * 1.1 + 4)]
-    if P.mono:
-        parts = [k.stem(x0, P.cap, 0, SC), arm(k, x0, w, 0, h, "up")]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w, (1.0, 0.2))
-
-
-@glyph("T")
-def T_(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "T")
-    h = bar_h(P)
-    x = w / 2
-    parts = [k.stem(x, P.cap, 0, SC), arm(k, 0, w, P.cap, h)]
-    if P.serif:
-        parts += [k.foot(x, SC, cap=True),
-                  shape_spur(k, w, P.cap - h, -(0.3 * SC + 46), P.H * 1.1 + 4),
-                  shape_spur(k, 0, P.cap - h, -(0.3 * SC + 46), P.H * 1.1 + 4, flip=True)]
-    return Glyph(parts, 0, w, (0.3, 0.3), anchor=x)
-
-
-def mirror_x(path, cx):
-    from pen import AFFINE
-    if AFFINE is None:
-        return path.transform(-1, 0, 0, 1, 2 * cx, 0)
-    s, kk, p = AFFINE
-    # undo the slant, mirror, slant again
-    return path.transform(1, 0, -kk, 1, kk * p, 0).transform(-1, 0, 0, 1, 2 * cx, 0).transform(1, 0, kk, 1, -kk * p, 0)
-
-
-def round_box(k, w, top=None, bottom=None, nib=None):
-    P = k.P
-    top = P.cap + P.ov if top is None else top
-    bottom = -P.ov if bottom is None else bottom
-    return k.bowl(w / 2, (top + bottom) / 2, w / 2, top, bottom, k=0.6 if not P.serif else 0.57, nib=nib or P.capnib)
+def beside(P, ink, y=0):
+    """The stem of a letter whose round covers its right side above y: spurs only where it is free."""
+    return cap_stem(P, 0) - rect(P.C, y, 900, 2000) | ink
 
 
 @glyph("O")
 def O(P):
-    k = Tk(P)
-    w = W(P, "O")
-    return Glyph([round_box(k, w)], 0, w, (0.74, 0.74))
+    w = width(P, "O")
+    outer, hole = P.ring(0, w, -P.ov, P.cap + P.ov, P.RC, thin=P.H * 1.04)
+    return Glyph(outer.shape - hole.shape, 0, w, (ROUND, ROUND))
 
 
 @glyph("Q")
 def Q(P):
-    k = Tk(P)
-    w = W(P, "Q")
-    o = round_box(k, w)
+    w = width(P, "O")
+    outer, hole = P.ring(0, w, -P.ov, P.cap + P.ov, P.RC, thin=P.H * 1.04)
     if P.mono:
-        sk = Skel(w * 0.5, P.cap * 0.08)
-        sk.to(w * 0.74, -P.cap * 0.2, -64, -40, 0.6, 0.6)
+        tail = path(corner(.46 * w, .20 * P.cap), corner(.46 * w + P.C * .98, .20 * P.cap), corner(w + 10, -.10 * P.cap),
+                    corner(w + 10 - P.C * 1.1, -.10 * P.cap))
+    elif P.sans:
+        tail = path(corner(.55 * w, .19 * P.cap), corner(.55 * w + P.C * 1.1, .19 * P.cap), corner(w * 1.0, -.035 * P.cap),
+                    corner(w * 1.0 - P.C * 1.24, -.035 * P.cap))
     else:
-        sk = Skel(w * 0.52, P.cap * 0.14)
-        sk.to(w * 0.97, -P.cap * 0.17, -44, -18, 0.6, 0.6)
-    tail = Stroke(sk, P.capnib, start=None, end=term(P, "top"), width=P.SC * 0.92,
-                  mod=k.taper(end=0.2, length=120))
-    return Glyph([o, tail], 0, w, (0.74, 0.5 if not P.mono else 0.74))
+        low = -.185 * P.cap
+        tip, thick = P.end * 1.1, P.RC * .46 + 10
+        tail = path(corner(w * .37, 4, None, 328), at(w * .80, low, 0), corner(w * 1.07, low + .085 * P.cap, 32, None),
+                    corner(w * 1.07 - tip * .5, low + .085 * P.cap + tip * .9, None, 206),
+                    at(w * .80, low + thick, 180), corner(w * .50, 4, 146, None))
+    return Glyph((outer.shape | tail) - hole.shape, 0, w, (ROUND, ROUND), low=0)
 
 
 @glyph("C")
-def C_(P):
-    k = Tk(P)
-    nib = P.capnib
-    w = W(P, "C")
-    wt, wl, wb = nib.width(3.14159), nib.width(-1.5708), nib.width(0)
-    cx = w / 2 + 12
-    sk = Skel(w - (4 if P.serif else 8), P.cap * (0.76 if not P.serif else 0.74))
-    sk.to(cx, P.cap + P.ov - wt / 2, 118 if not P.serif else 112, 180, 0.62, 0.62)
-    sk.to(wl / 2, P.cap * 0.5, 180, -90, 0.6, 0.6)
-    sk.to(cx + 6, -P.ov + wb / 2, -90, 0, 0.62, 0.62)
-    sk.to(w - (4 if P.serif else 10), P.cap * (0.2 if not P.serif else 0.2), 0, 40 if not P.serif else 46, 0.56, 0.56)
-    start = term(P, "top")
-    end = term(P, "bottom")
-    st = Stroke(sk, nib, start=start, end=end)
-    parts = [st]
-    if P.serif:
-        parts.append(k.rect(w - (P.H * 1.3 + 4) - 4, P.cap * 0.62, w - 4, P.cap + P.ov * 0.4))
-    return Glyph(parts, 0, w, (0.74, 0.42))
+def C(P):
+    w = width(P, "C")
+    r = w * (1.06 if P.drops else 1.075)
+    y0, y1 = -P.ov, P.cap + P.ov
+    if P.drops:
+        k = drop_r(P, 1.12)
+        up, low = Drop(w - k - 2, y1 - .20 * P.cap, k), (w + 2, None)
+    else:
+        up, low = (w, P.H * 1.14), (w, P.H * 1.04)
+    return Glyph(open_round(P, r, y0, y1, up, low, P.RC, P.H * 1.04), 0, w, (ROUND, OPEN))
 
 
 @glyph("G")
 def G(P):
-    k = Tk(P)
-    nib = P.capnib
-    SC = P.SC
-    w = W(P, "G")
-    wt, wl, wb = nib.width(3.14159), nib.width(-1.5708), nib.width(0)
-    cx = w / 2 + 8
-    sk = Skel(w - (4 if P.serif else 10), P.cap * (0.76 if not P.serif else 0.74))
-    sk.to(cx, P.cap + P.ov - wt / 2, 118 if not P.serif else 112, 180, 0.62, 0.62)
-    sk.to(wl / 2, P.cap * 0.5, 180, -90, 0.6, 0.6)
-    sk.to(cx + 10, -P.ov + wb / 2, -90, 0, 0.62, 0.62)
-    xs = w - SC / 2 - (2 if not P.mono else 4)
-    sk.to(xs, P.cap * 0.14, 0, 70, 0.55, 0.5)
-    sk.line(xs, P.cap * 0.42)
-    st = Stroke(sk, nib, start=term(P, "top"), end=("cut", 0), width=None)
-    h = bar_h(P)
-    bar = k.rect(w * (0.52 if not P.mono else 0.48), P.cap * 0.42 - h, xs + SC / 2, P.cap * 0.42)
-    parts = [st, bar]
-    if P.serif:
-        parts.append(k.rect(w - (P.H * 1.3 + 4) - 4, P.cap * 0.62, w - 4, P.cap + P.ov * 0.4))
-        parts.append(k.rect(xs + SC / 2 - 2, P.cap * 0.42 - h, xs + SC / 2 + 22, P.cap * 0.42))
-    return Glyph(parts, 0, w, (0.74, 0.9))
+    w = width(P, "G")
+    r = w * (1.03 if P.drops else 1.05)
+    y0, y1 = -P.ov, P.cap + P.ov
+    v = P.C * (1 - .0022 * max(P.grow, 0))
+    x = w - v
+    top = .40 * P.cap if P.drops else .46 * P.cap
+    if P.drops:
+        k = drop_r(P, 1.12)
+        up = Drop(w * .97 - k, y1 - .20 * P.cap, k)
+        ink = open_round(P, r, y0, y1, up, (w - P.C * .45, P.H * 1.2), P.RC, P.H * 1.04)
+        ink = ink | stem(P, x, 0, top, v, "lR" if P.serif else "l")
+    else:
+        ink = open_round(P, r, y0, y1, (w * .955, P.H * 1.14), (w - P.C * .45, P.H * 1.1), P.RC, P.H * 1.04)
+        ink = ink | rect(x, .10 * P.cap, w, top) | rect(w * .56, top - P.H, w, top)
+        ink = ink - path(corner(w, -100), corner(w + 200, -100), corner(w + 200, top), corner(w, top))
+    return Glyph(ink, 0, w, (ROUND, FLAT * .9))
 
 
 @glyph("D")
 def D(P):
-    k = Tk(P)
-    nib = P.capnib
-    SC = P.SC
-    w = W(P, "D")
-    x0 = SC / 2
-    wt, wr, wb = nib.width(0), nib.width(-1.5708), nib.width(3.14159)
-    xb = w * 0.46
-    sk = Skel(x0, P.cap - wt / 2)
-    sk.line(xb, P.cap - wt / 2)
-    sk.to(w - wr / 2, P.cap * 0.5, 0, -90, 0.6, 0.6)
-    sk.to(xb, wb / 2, -90, 180, 0.6, 0.6)
-    sk.line(x0, wb / 2)
-    st = Stroke(sk, nib, width=None)
-    parts = [st] + (stem_serifs(k, x0, R=0) if P.serif else [k.stem(x0, P.cap, 0, SC)])
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w, (1.0, 0.74))
-
-
-def lobe(k, x0, xr, top, bottom, xb=None):
-    """A capital bowl leaving the stem at top and returning at bottom (B, P, R)."""
-    P = k.P
-    nib = P.capnib
-    wt, wr, wb = nib.width(0), nib.width(-1.5708), nib.width(3.14159)
-    xb = xb if xb is not None else xr - (top - bottom) * 0.5
-    sk = Skel(x0, top - wt / 2)
-    sk.line(xb, top - wt / 2)
-    sk.to(xr - wr / 2, (top + bottom) / 2, 0, -90, 0.58, 0.6)
-    sk.to(xb, bottom + wb / 2, -90, 180, 0.6, 0.58)
-    sk.line(x0, bottom + wb / 2)
-    return Stroke(sk, nib)
+    w = width(P, "D")
+    return Glyph(beside(P, lobe(P, P.C, 0, w, P.cap, P.RC, bar(P)), -9), 0, w, (FLAT, ROUND))
 
 
 @glyph("B")
 def B(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "B")
-    x0 = SC / 2
-    mid = P.cap * 0.54
-    hb = bar_h(P) * 0.94
-    upper = lobe(k, x0, w * 0.9, P.cap, mid - hb / 2)
-    lower = lobe(k, x0, w, mid + hb / 2, 0)
-    parts = [upper, lower] + (stem_serifs(k, x0, R=0) if P.serif else [k.stem(x0, P.cap, 0, SC)])
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w, (1.0, 0.66))
+    w = width(P, "B")
+    t = bar(P)
+    mid = P.cap * .525
+    R = P.RC * .96
+    ink = lobe(P, P.C, mid - t / 2, w * .92, P.cap, R, t) | lobe(P, P.C, 0, w, mid + t / 2, R, t)
+    return Glyph(beside(P, ink, -9), 0, w, (FLAT, ROUND))
 
 
 @glyph("P")
 def P_(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "P")
-    x0 = SC / 2
-    bottom = P.cap * 0.44
-    parts = [lobe(k, x0, w, P.cap, bottom)]
-    if P.serif:
-        parts += [k.stem(x0, P.cap, 0, SC), k.foot(x0, SC, cap=True, R=sl(k) * 1.15), k.foot(x0, SC, cap=True, y=P.cap, top=True, R=0)]
-    else:
-        parts.append(k.stem(x0, P.cap, 0, SC))
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w, (1.0, 0.66))
+    w = width(P, "P")
+    y = .43 * P.cap
+    return Glyph(beside(P, lobe(P, P.C, y, w, P.cap, P.RC * .97, bar(P)), y), 0, w, (FLAT, ROUND * .9))
 
 
 @glyph("R")
 def R(P):
-    k = Tk(P)
-    SC = P.SC
-    w = W(P, "R")
-    x0 = SC / 2
-    bottom = P.cap * 0.46
-    bw = w * 0.92
-    parts = [lobe(k, x0, bw, P.cap, bottom)]
-    thick = SC * 1.0
-    leg = k.slab((bw * 0.5, bottom + 10), (w - thick * 0.5, 0), thick)
-    parts.append(cut_box(leg, bottom + 40, 0))
-    if P.serif:
-        parts += [k.stem(x0, P.cap, 0, SC), k.foot(x0, SC, cap=True), k.foot(x0, SC, cap=True, y=P.cap, top=True, R=0),
-                  k.foot(w - thick * 0.45, thick * 0.9, cap=True, L=sl(k) * 0.4, R=sl(k) * 0.7)]
-    else:
-        parts.append(k.stem(x0, P.cap, 0, SC))
-    L = sl(k) if P.serif else 0
-    R_ = sl(k) * 0.7 if P.serif else 0
-    return Glyph(parts, -L, w + R_, (1.0, 0.24))
+    w = width(P, "R")
+    mid = .45 * P.cap
+    wt = w * (.89 if not P.mono else .95)
+    t = bar(P)
+    bowl = beside(P, lobe(P, P.C, mid, wt, P.cap, P.RC * .97, t), mid)
+    S = P.C * 1.1
+    x0 = P.C + (wt - P.C) * .30
+    if P.drops:
+        # the leg swells out of the bowl and leaves like a cursive stem
+        x1 = w - S * .88
+        foot = hook(P, x1, 0, P.exit * .95, w=S, turned_=True)
+        leg = path(corner(x0, mid + t * .5), at(x1, .20 * P.cap, 285), *foot[1:5], at(x1 + S, .20 * P.cap, 105),
+                   corner(x0 + S * 1.15, mid + t * .5))
+        return Glyph(bowl | leg, 0, w, (FLAT, FLAT * .8))
+    leg = poly((w - S, 0), (w, 0), (x0 + S * 1.06, mid + t * .5), (x0, mid + t * .5))
+    return Glyph(bowl | leg, 0, w, (FLAT, POINT))
 
 
-@glyph("U")
-def U(P):
-    k = Tk(P)
-    nib = P.capnib
-    SC = P.SC
-    w = W(P, "U")
-    x0, x1 = SC / 2, w - SC * 0.44
-    wb = nib.width(0)
-    sk = Skel(x0, P.cap)
-    sk.line(x0, P.cap * 0.36)
-    sk.to(w * 0.5, -P.ov + wb / 2, -90, 0, 0.62, 0.62)
-    sk.to(x1, P.cap * 0.36, 0, 90, 0.62, 0.62)
-    sk.line(x1, P.cap)
-    st = Stroke(sk, nib, start=("cut", 0), end=("cut", 0), width=None)
-    parts = [st]
-    if P.serif:
-        parts += [k.foot(x0, SC, cap=True, y=P.cap, top=True), k.foot(x1, SC * 0.8, cap=True, y=P.cap, top=True)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.92, 0.92))
+def arms(P, w, *levels):
+    """Level strokes out of a stem: (y, length, end) with end -1 for a wedge down, 1 up, 0 plain."""
+    t = bar(P)
+    parts = []
+    for y, x1, end, size in levels:
+        parts.append(wedge(P, P.C * .5, x1, y, t, end, size) if P.drops and end else rect(P.C * .5, y, x1, y + t))
+    return join(*parts)
 
 
-def vee_cap(k, w, thick, thin, top, bottom, apex=None, flat=12):
-    apex = w / 2 if apex is None else apex
-    a = k.slab((thick * 0.5, top), (apex - flat / 2 + thick * 0.08, bottom), thick)
-    b = k.slab((w - thin * 0.5, top), (apex + flat / 2 - thin * 0.08, bottom), thin)
-    return cut_box(union([a, b]), top, bottom)
+def ease(P, x, y, w, h):
+    """The filled inner corner at the lower left of E, F and L."""
+    if not P.soft:
+        return Shape()
+    k = P.soft * min(w, h)
+    return path(corner(x - 2, y - 2), corner(x + k, y - 2), corner(x + k, y, None, 180), corner(x, y + k * 1.15, 90, None),
+                corner(x - 2, y + k * 1.15))
 
 
-def thin_of(P, f=0.84):
-    return P.SC * f if not P.serif else P.H * 1.4 + P.grow * 0.3
+@glyph("E")
+def E(P):
+    w = width(P, "E")
+    t = bar(P)
+    mid = P.cap * .52 - t / 2
+    k = .16 * P.cap
+    ink = join(cap_stem(P, 0, head="l" if P.drops else "", foot="L" if P.serif else ""),
+               arms(P, w, (P.cap - t, w * .97, -1, k), (mid, w * .80, 0, 0), (0, w, 1, k * 1.2)),
+               ease(P, P.C, t, w - P.C, mid))
+    return Glyph(ink, 0, w, (FLAT, OPEN))
 
 
-@glyph("V")
-def V(P):
-    k = Tk(P)
-    w = W(P, "V")
-    thick, thin = P.SC * 1.02, thin_of(P)
-    parts = [vee_cap(k, w, thick, thin, P.cap, -P.ov * 0.4)]
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(thick / 2, thick, cap=True, y=P.cap, top=True, L=L, R=L * 0.6),
-                  k.foot(w - thin / 2, thin, cap=True, y=P.cap, top=True, L=L * 0.6, R=L)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.1, 0.1))
+@glyph("F")
+def F(P):
+    w = width(P, "F")
+    t = bar(P)
+    mid = P.cap * .49 - t / 2
+    ink = join(cap_stem(P, 0, head="l" if P.drops else ""),
+               arms(P, w, (P.cap - t, w, -1, .17 * P.cap), (mid, w * .82, 0, 0)))
+    return Glyph(ink, 0, w, (FLAT, OPEN))
 
 
-@glyph("W")
-def W_(P):
-    k = Tk(P)
-    w = W(P, "W")
+@glyph("L")
+def L(P):
+    w = width(P, "L")
+    t = bar(P)
+    ink = join(cap_stem(P, 0, foot="L" if P.serif else ""), arms(P, w, (0, w, 1, .19 * P.cap)),
+               ease(P, P.C, t, (w - P.C) * 1.3, P.cap))
+    return Glyph(ink, 0, w, (FLAT, OPEN), anchor=w * .5)
+
+
+@glyph("H")
+def H(P):
+    w = width(P, "H")
+    t = bar(P)
+    y = P.cap * .515 - t / 2
+    ink = join(cap_stem(P, 0), cap_stem(P, w - P.C), rect(P.C * .5, y, w - P.C * .5, y + t))
+    return Glyph(ink, 0, w, (FLAT, FLAT))
+
+
+@glyph("I")
+def I(P):
     if P.mono:
-        thick, thin = P.SC * 0.82, P.SC * 0.7
-    else:
-        thick, thin = P.SC * 0.98, thin_of(P, 0.8)
-    half = w * 0.56
-    a = vee_cap(k, half, thick, thin, P.cap, -P.ov * 0.4)
-    b = vee_cap(k, half, thick, thin, P.cap, -P.ov * 0.4)
-    b = b.transform(1, 0, 0, 1, w - half, 0)
-    parts = [a, b]
-    if P.serif:
-        L = sl(k) * 0.9
-        parts += [k.foot(thick / 2, thick, cap=True, y=P.cap, top=True, L=L, R=L * 0.5),
-                  k.foot(w - thin / 2, thin, cap=True, y=P.cap, top=True, L=L * 0.5, R=L)]
-    L = sl(k) * 0.9 if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.08, 0.08))
-
-
-@glyph("A")
-def A(P):
-    k = Tk(P)
-    w = W(P, "A")
-    thick, thin = P.SC * 1.02, thin_of(P)
-    flat = 16 if not P.serif else 8
-    apex = w / 2
-    a = k.slab((apex - flat / 2 + thin * 0.08, P.cap + P.ov * 0.4), (thin * 0.5, 0), thin)
-    b = k.slab((apex + flat / 2 - thick * 0.08, P.cap + P.ov * 0.4), (w - thick * 0.5, 0), thick)
-    ink = cut_box(union([a, b]), P.cap + P.ov * 0.4, 0)
-    h = bar_h(P)
-    yb = P.cap * (0.28 if not P.serif else 0.3)
-    bar = k.rect(w * 0.2, yb, w * 0.8, yb + h * 0.96)
-    parts = [ink, cut_inside(k, bar, w, apex, P.cap, thin, thick)]
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(thin / 2, thin, cap=True, L=L, R=L * 0.6), k.foot(w - thick / 2, thick, cap=True, L=L * 0.6, R=L)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.1, 0.1))
-
-
-def cut_inside(k, bar, w, apex, top, thin, thick):
-    """Trim a crossbar to the inside of the two diagonals."""
-    import pathops as po
-    tri = __import__("pen").polygon([C(apex, top + 40), C(-40, -40 - top * 0.06), C(w + 40, -40 - top * 0.06)])
-    return po.op(bar, tri, po.PathOp.INTERSECTION)
-
-
-@glyph("X")
-def X(P):
-    k = Tk(P)
-    w = W(P, "X")
-    thick, thin = P.SC * 1.0, thin_of(P, 0.84)
-    a = k.slab((thick * 0.5 + 4, P.cap), (w - thick * 0.5 - 4, 0), thick)
-    b = k.slab((w - thin * 0.5 - 10, P.cap), (thin * 0.5 + 10, 0), thin)
-    parts = [cut_box(union([a, b]), P.cap, 0)]
-    if P.serif:
-        L = sl(k) * 0.9
-        parts += [k.foot(thick * 0.5 + 4, thick, cap=True, y=P.cap, top=True, L=L, R=L * 0.5),
-                  k.foot(w - thin * 0.5 - 10, thin, cap=True, y=P.cap, top=True, L=L * 0.5, R=L),
-                  k.foot(thin * 0.5 + 10, thin, cap=True, L=L, R=L * 0.5),
-                  k.foot(w - thick * 0.5 - 4, thick, cap=True, L=L * 0.5, R=L)]
-    L = sl(k) * 0.9 if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.14, 0.14))
-
-
-@glyph("Y")
-def Y(P):
-    k = Tk(P)
-    w = W(P, "Y")
-    SC = P.SC
-    thick, thin = SC * 1.02, thin_of(P, 0.84)
-    x = w / 2
-    yj = P.cap * 0.42
-    a = k.slab((thick * 0.5, P.cap), (x + thick * 0.02, yj), thick)
-    b = k.slab((w - thin * 0.5, P.cap), (x - thin * 0.1, yj - 30), thin)
-    arms = cut_box(union([a, b]), P.cap, yj - 120)
-    parts = [arms, k.stem(x, yj + 40, 0, SC)]
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(thick / 2, thick, cap=True, y=P.cap, top=True, L=L, R=L * 0.6),
-                  k.foot(w - thin / 2, thin, cap=True, y=P.cap, top=True, L=L * 0.6, R=L),
-                  k.foot(x, SC, cap=True)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.1, 0.1), anchor=x)
-
-
-@glyph("Z")
-def Z(P):
-    k = Tk(P)
-    w = W(P, "Z")
-    h = bar_h(P)
-    d = P.SC * 1.0
-    parts = [k.rect(14, P.cap - h, w - 8, P.cap), k.rect(0, 0, w, h)]
-    diag = cut_box(k.slab((w - d * 0.5 - 8, P.cap - h * 0.5), (d * 0.5, h * 0.5), d), P.cap, 0)
-    diag = cut(cut(diag, (0, 0), 90, (100, 0)), (w, 0), 90, (w - 100, 0))
-    parts.append(diag)
-    if P.serif:
-        parts += [shape_spur(k, 14, P.cap - h, -(0.3 * P.SC + 40), P.H * 1.1 + 4, flip=True),
-                  shape_spur(k, w, h, 0.34 * P.SC + 48, P.H * 1.1 + 4)]
-    return Glyph(parts, 0, w, (0.4, 0.4))
-
-
-def mirror_tk(k):
-    return k
-
-
-@glyph("N")
-def N(P):
-    k = Tk(P)
-    w = W(P, "N")
-    SC = P.SC
-    st = SC * (0.86 if not P.serif else 0.5) if not P.mono else SC * 0.86
-    if P.serif:
-        st = P.H * 1.4 + P.grow * 0.3
-    x0, x1 = st / 2, w - st / 2
-    diag = SC * 1.04
-    d = k.slab((x0 - st / 2 + diag * 0.5, P.cap), (x1 + st / 2 - diag * 0.5, 0), diag)
-    parts = [k.stem(x0, P.cap, 0, st), k.stem(x1, P.cap, 0, st), cut_box(d, P.cap, 0)]
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(x0, st, cap=True, L=L, R=L), k.foot(x0, st, cap=True, y=P.cap, top=True, L=L, R=0),
-                  k.foot(x1, st, cap=True, y=P.cap, top=True, L=L, R=L)]
-        parts[1] = k.stem(x1, P.cap, -P.ov * 0.5, st)
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.94, 0.94))
-
-
-@glyph("M")
-def M(P):
-    k = Tk(P)
-    w = W(P, "M")
-    SC = P.SC
-    st = SC * 0.86 if not P.serif else P.H * 1.4 + P.grow * 0.3
-    if P.mono:
-        st = SC * 0.8
-    x0, x1 = st / 2, w - st / 2
-    apex = w / 2
-    thick = SC * (1.0 if not P.mono else 0.86)
-    thin = SC * 0.8 if not P.serif else st
-    a = k.slab((x0 - st / 2 + thick * 0.5, P.cap), (apex - 4 + thick * 0.05, 0), thick)
-    b = k.slab((x1 + st / 2 - thin * 0.5, P.cap), (apex + 4 - thin * 0.05, 0), thin)
-    ink = cut_box(union([a, b]), P.cap, 0)
-    parts = [k.stem(x0, P.cap, 0, st), k.stem(x1, P.cap, 0, st), ink]
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(x0, st, cap=True, L=L, R=L), k.foot(x1, st, cap=True, L=L, R=L),
-                  k.foot(x0, st, cap=True, y=P.cap, top=True, L=L, R=0),
-                  k.foot(x1, st, cap=True, y=P.cap, top=True, L=0, R=L)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + L, (0.94, 0.94))
-
-
-@glyph("K")
-def K(P):
-    k = Tk(P)
-    w = W(P, "K")
-    SC = P.SC
-    x0 = SC / 2
-    thin, thick = thin_of(P, 0.86), SC * 1.02
-    yj = P.cap * 0.36
-    arm_ = k.slab((w - thin * 0.5 - 14, P.cap), (x0 + SC * 0.3, yj - 30), thin)
-    leg = k.slab((x0 + SC * 0.2, yj + 70), (w - thick * 0.5, 0), thick)
-    arms = cut(cut_box(union([arm_, leg]), P.cap, 0), (x0, 0), 90, (x0 + 100, 0))
-    parts = [arms] + (stem_serifs(k, x0) if P.serif else [k.stem(x0, P.cap, 0, SC)])
-    if P.serif:
-        L = sl(k)
-        parts += [k.foot(w - thin * 0.5 - 14, thin, cap=True, y=P.cap, top=True, L=L * 0.6, R=L * 0.8),
-                  k.foot(w - thick * 0.5, thick * 0.9, cap=True, L=L * 0.4, R=L * 0.7)]
-    L = sl(k) if P.serif else 0
-    return Glyph(parts, -L, w + (sl(k) * 0.7 if P.serif else 0), (1.0, 0.12))
+        w = 372
+        t = P.H * 1.04
+        return Glyph(join(cap_stem(P, w / 2 - P.C / 2), rect(0, 0, w, t), rect(0, P.cap - t, w, P.cap)), 0, w)
+    return Glyph(cap_stem(P, 0), 0, P.C, (FLAT * 1.05, FLAT * 1.05))
 
 
 @glyph("J")
 def J(P):
-    k = Tk(P)
-    nib = P.capnib
-    SC = P.SC
-    w = W(P, "J")
-    x = w - SC / 2
-    wb = nib.width(0)
-    sk = Skel(x, P.cap)
-    sk.line(x, P.cap * 0.3)
-    sk.to(w * 0.46, -P.ov + wb / 2, -90, 180, 0.62, 0.62)
-    sk.to(w * 0.02, P.cap * 0.16, 180, 130, 0.6, 0.6)
-    st = Stroke(sk, nib, start=("cut", 0), end=term(P, "tail"), mod=k.swell(end=0.4) if P.serif else None)
-    parts = [st]
-    if P.serif:
-        L = sl(k)
-        parts.append(k.foot(x, SC, cap=True, y=P.cap, top=True, L=L, R=L))
+    w = width(P, "J")
+    C_ = P.C
+    x = w - C_
+    y0 = -P.ov
+    if P.drops:
+        k = drop_r(P, 1.1)
+        t = P.T * 1.15
+        ink = phrase((x + C_ / 2, P.cap * .5, 270, C_), (x + C_ / 2, .30 * P.cap, 270, C_), (w * .46, y0 + t / 2, 180, t),
+                     end=Drop(k, y0 + .165 * P.cap, k))
+    else:
+        t = P.H * 1.05
+        knee = .32 * P.cap
+        ink = path(corner(w, P.cap * .5), corner(x, P.cap * .5), at(x, knee, 270), at(w * .42, y0 + t, 180),
+                   *cut_end((w * .42, y0), 0, y0 + .06 * P.cap, t, True),
+                   at(w * .44, y0, 0), at(w, knee, 90))
+    ink = ink | cap_stem(P, x, P.cap * .45, foot="")
     if P.mono:
-        h = bar_h(P)
-        parts.append(k.rect(x - SC / 2 - 150, P.cap - h, x + SC / 2, P.cap))
-    return Glyph(parts, 0, w + (sl(k) if P.serif else 0), (0.4, 1.0))
+        ink = ink | rect(w * .24, P.cap - P.H * 1.02, w - C_ * .5, P.cap)
+    return Glyph(ink, 0, w, (OPEN, FLAT), anchor=x + C_ / 2)
+
+
+def legs(P):
+    """Horizontal widths of the full and fine diagonals of a capital."""
+    return (P.C * 1.13, P.H * 1.48) if P.drops else (P.C * 1.08, P.C * .99)
+
+
+def line_at(p, d, dist):
+    x, y = polar(d)
+    return p[0] + x * dist, p[1] + y * dist
+
+
+def full_stroke(P, x0, x1, h, S, head=True, foot=True, k=None, y0=0):
+    """A full diagonal from the upper left (left edge x0) to the lower right (right edge x1), with the
+    spurs of a stem where asked."""
+    k = P.spur if k is None else k
+    a, b = (x0, h), (x1 - S, y0)
+    c, d = (x0 + S, h), (x1, y0)
+    slope = bearing(a, b)
+    lift = P.rise * .8
+    nodes = [corner(*b)]
+    if foot and P.serif:
+        nodes += bracket(P, d, slope + 180, k, 1)
+    elif foot and P.drops:
+        nodes += [corner(d[0] + k, y0), corner(d[0] + k, y0 + P.tip, None, 150), at(line_x(c, d, y0 + lift), y0 + lift, slope + 180)]
+    else:
+        nodes += [corner(*d)]
+    nodes += [corner(*c)]
+    if head and P.serif:
+        nodes += bracket(P, a, slope, -k, -1)
+    elif head and P.drops:
+        nodes += [corner(a[0] - k, h), corner(a[0] - k, h - P.tip, None, 330), at(line_x(a, b, h - lift), h - lift, slope)]
+    else:
+        nodes += [corner(*a)]
+    return path(*nodes)
+
+
+def fine_stroke(P, x0, x1, h, t, head="", foot="", y0=0, k=None):
+    """A fine diagonal from the lower left (left edge x0) to the upper right (right edge x1)."""
+    a, b, c, d = (x0, y0), (x0 + t, y0), (x1, h), (x1 - t, h)
+    ink = poly(a, b, c, d)
+    if P.serif:
+        k = P.spur * .85 if k is None else k
+        slope = bearing(a, d)
+        for code, (left, right), up, leaves in ((foot, (a, b), 1, slope), (head, (d, c), -1, slope + 180)):
+            if not code:
+                continue
+            kl, kr = k * ("l" in code or .6 * ("L" in code)), k * ("r" in code or .6 * ("R" in code))
+            nodes = [bracket(P, left, leaves, -kl, up, home=up == 1), bracket(P, right, leaves, kr, up, home=up == -1)]
+            nodes = nodes[0] + nodes[1] if up == 1 else nodes[1] + nodes[0]
+            nodes += [corner(*line_at(left, leaves, P.crop)), corner(*line_at(right, leaves, P.crop))][::-up]
+            ink = ink | path(*nodes)
+    return ink
+
+
+@glyph("V")
+def V(P):
+    w = width(P, "V")
+    S, t = legs(P)
+    return Glyph(chevron(P, 0, w, P.cap, S, t), 0, w, (POINT, POINT))
+
+
+def chevron(P, x0, x1, h, S, t, head=True, fine_head="lR", flat=None):
+    """V: a full stroke and a fine one closing on a cut foot, as two strokes trimmed to one point."""
+    w = x1 - x0
+    flat = (.28 * S + 6 if P.drops else .66 * S) if flat is None else flat
+    m = x0 + w * .505
+    al, ar = m - flat / 2, m + flat / 2
+    full = poly((x0, h), (al, 0), (al + S, 0), (x0 + S, h))
+    fine = poly((x1 - t, h), (ar - t, 0), (ar, 0), (x1, h))
+    left = poly((x0 - 900, h), (al, 0), (al, -50), (x1 + 900, -50), (x1 + 900, h + 1), (x0 - 900, h + 1))
+    right_edge = poly((ar, 0), (x1, h), (x1, h + 1), (x0 - 900, h + 1), (x0 - 900, 0))
+    left_edge = poly((al, 0), (x1 + 900, 0), (x1 + 900, h + 1), (x0, h + 1), (x0, h))
+    ink = (full & right_edge) | (fine & left_edge)
+    if P.drops and head:
+        d = full_stroke(P, x0, al + S, h, S, foot=False)
+        ink = ink | (d & rect(-900, h - P.crop, x0 + S, h))
+    if P.serif:
+        ink = ink | (fine_stroke(P, ar - t, x1, h, t, head=fine_head) & rect(x0 + S * .8, h * .6, 3000, h))
+        ink = ink | (fine_stroke(P, x0 + S - t, x0 + S, h, t, head="R") & rect(x0 + S * .5, h, x0 + S * .5, h))
+    return ink
+
+
+@glyph("W")
+def W(P):
+    w = width(P, "W")
+    S, t = legs(P)
+    if P.mono:
+        S, t = S * (.80 - .0010 * P.grow), t * (.76 - .0010 * P.grow)
+    one = (w + t) / 2
+    step = w - one
+    flat = None if P.drops else .7 * S
+    ink = chevron(P, 0, one, P.cap, S, t, fine_head="", flat=flat) | chevron(P, step, w, P.cap, S, t, head=False, flat=flat)
+    return Glyph(ink, 0, w, (POINT, POINT))
+
+
+@glyph("A")
+def A(P):
+    w = width(P, "A")
+    S, t = legs(P)
+    h = P.cap + (P.ov * .5 if P.drops else 0)
+    tb = bar(P)
+    if P.drops:
+        apex = w * .455
+        full = full_stroke(P, apex - S * .42, w, h, S, head=True, foot=True, k=P.spur * (.6 if P.opus else .5))
+        # the fine leg runs into the full stroke below its spur
+        top = h * (.93 if P.opus else .90)
+        meet = line_x((apex - S * .42 + S * .5, h), (w - S * .5, 0), top)
+        fine = poly((0, 0), (t, 0), (meet + t * .5, top), (meet - t * .5, top))
+        left = [(0, 0), (meet - t * .5, top)]
+        side = poly((apex + S, h), (w, 0), (-900, 0), (-900, h))
+        ink = join(full, fine)
+        if P.serif:
+            ink = ink | (fine_stroke(P, 0, meet + t * .5, top, t, foot="Lr") & rect(-300, 0, 900, P.crop))
+    else:
+        flat = .74 * S
+        m = w * .5
+        ink = poly((0, 0), (t, 0), line_cross((t, 0), (m - flat / 2 + t, h), (w - S, 0), (m + flat / 2 - S, h)), (w - S, 0), (w, 0),
+                   (m + flat / 2, h), (m - flat / 2, h))
+        left = [(0, 0), (m - flat / 2, h)]
+    y = P.cap * (.265 if P.drops else .235)
+    xl = line_x(*left, y) + t * .4
+    xr = line_x((w - S * .5, 0), (w * .5, h), y)
+    ink = ink | rect(xl, y, xr, y + tb)
+    return Glyph(ink, 0, w, (POINT, POINT), anchor=w * (.47 if P.drops else .5))
+
+
+def line_cross(a, b, c, d):
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = a, b, c, d
+    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    p, q = x1 * y2 - y1 * x2, x3 * y4 - y3 * x4
+    return (p * (x3 - x4) - (x1 - x2) * q) / den, (p * (y3 - y4) - (y1 - y2) * q) / den
+
+
+@glyph("X")
+def X(P):
+    w = width(P, "X")
+    S, t = legs(P)
+    S, t = S * 1.03, t * 1.05
+    full = full_stroke(P, 0, w, P.cap, S)
+    fine = fine_stroke(P, .035 * w, .965 * w, P.cap, t, "Lr", "Lr")
+    return Glyph(full | fine, 0, w, (POINT, POINT))
+
+
+@glyph("Y")
+def Y(P):
+    w = width(P, "Y")
+    S, t = legs(P)
+    C_ = P.C
+    m = w * .5
+    fork = P.cap * .44
+    if P.drops:
+        # the full arm turns into the stem and the fine one lands on it; their inner edges meet in one crotch
+        a, b = m - C_ / 2, m + C_ / 2
+        yl, yr = fork * .90, fork * .98
+        inner = line_cross((S, P.cap), (a + S, yl), (w - t, P.cap), (b - t, yr))
+        ink = poly((a, 0), (b, 0), (b, yr), (w, P.cap), (w - t, P.cap), inner, (S, P.cap), (0, P.cap), (a, yl))
+        ink = ink | (full_stroke(P, 0, a + S, P.cap, S, foot=False, y0=yl) & rect(-300, P.cap - P.crop, S, P.cap))
+        ink = ink | cap_stem(P, a, 0, fork * .8, head="")
+        if P.serif:
+            ink = ink | (fine_stroke(P, b - t, w, P.cap, t, head="lR", y0=yr) & rect(0, P.cap - P.crop, 3000, P.cap))
+    else:
+        ink = join(rect(m - C_ / 2, 0, m + C_ / 2, fork * .9),
+                   path(corner(m - C_ / 2, fork * .8), corner(m + C_ / 2, fork * .8), corner(m + C_ / 2, fork * .92),
+                        corner(w, P.cap), corner(w - S, P.cap), corner(m, fork * 1.28), corner(S, P.cap), corner(0, P.cap),
+                        corner(m - C_ / 2, fork * .92)))
+    return Glyph(ink, 0, w, (POINT, POINT))
+
+
+@glyph("T")
+def T(P):
+    w = width(P, "T")
+    t = bar(P)
+    x = w / 2 - P.C / 2
+    ink = cap_stem(P, x, head="")
+    if P.drops:
+        k = .17 * P.cap
+        half = wedge(P, w * .5, w, P.cap - t, t, -1, k)
+        ink = ink | half | half.mirror(w / 2)
+    else:
+        ink = ink | rect(0, P.cap - t, w, P.cap)
+    return Glyph(ink, 0, w, (OPEN * .6, OPEN * .6))
+
+
+@glyph("Z")
+def Z(P):
+    from lower import zed
+    w = width(P, "Z")
+    S = P.C * 1.14
+    return Glyph(zed(P, w, P.cap, S, bar(P), .13), 0, w, (ROUND * .7, ROUND * .7))
+
+
+@glyph("N")
+def N(P):
+    w = width(P, "N")
+    S, t = legs(P)
+    if P.drops:
+        v = t * .96
+        ink = join(rect(0, 0, v, P.cap), rect(w - v, 0, w, P.cap),
+                   poly((0, P.cap), (w - S * 1.1, 0), (w, 0), (w, S * .1), (S * 1.1, P.cap)))
+        ink = ink | (full_stroke(P, 0, w * 1.6, P.cap, S, foot=False) & rect(-300, P.cap - P.crop, v * .5, P.cap))
+        if P.serif:
+            ink = ink | (stem(P, 0, 0, P.cap, v, "", "Lr") & rect(-300, 0, 900, P.crop)) \
+                | (stem(P, w - v, 0, P.cap, v, "lR", "") & rect(0, P.cap - P.crop, 3000, P.cap))
+    else:
+        v = P.C * (.96 if not P.mono else .92)
+        S = S * (1.0 if not P.mono else .95)
+        ink = poly((0, 0), (v, 0), (v, P.cap - (P.cap) * (v) / (w - S) * .0 - P.cap * .30 * 0 - _drop_at(v, S, w, P.cap)), (w - S, 0), (w, 0),
+                   (w, P.cap), (w - v, P.cap), (w - v, _drop_at(v, S, w, P.cap)), (S, P.cap), (0, P.cap))
+    return Glyph(ink, 0, w, (FLAT, FLAT))
+
+
+def _drop_at(v, S, w, h):
+    """How far below its top corner N's diagonal leaves the inner edge of the stem."""
+    return h * v / (w - S)
+
+
+@glyph("M")
+def M(P):
+    w = width(P, "M")
+    S, t = legs(P)
+    h = P.cap
+    if P.drops:
+        v = t * .96
+        foot = w * .485
+        ink = join(rect(0, 0, v, h), cap_stem(P, w - P.C, head=""))
+        full = poly((0, h), (foot - S * .5, 0), (foot + S * .5, 0), (S * 1.02, h))
+        fine = poly((foot + S * .5 - t, 0), (foot + S * .5, 0), (w - P.C + t, h), (w - P.C, h))
+        cut = poly((foot + S * .5, 0), (w - P.C + t, h), (-900, h), (-900, 0))
+        ink = ink | (full & cut) | fine
+        ink = ink | (full_stroke(P, 0, w, h, S, foot=False) & rect(-300, h - P.crop, v * .5, h))
+        if P.serif:
+            ink = ink | (stem(P, 0, 0, h, v, "", "Lr") & rect(-300, 0, 900, P.crop)) | cap_stem(P, w - P.C, head="R")
+    else:
+        v = P.C * (.96 if not P.mono else .88)
+        S = P.C * (1.12 if not P.mono else .92)
+        low = 0 if not P.mono else h * .30
+        m, flat = w / 2, S * .62
+        a, b = m - flat / 2, m + flat / 2
+        def at_x(p, q, x):
+            return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])
+        inner = line_cross((S, h), (a + S, low), (w - S, h), (b - S, low))
+        ink = poly((0, 0), (v, 0), (v, at_x((0, h), (a, low), v)), (a, low), (b, low), (w - v, at_x((0, h), (a, low), v)),
+                   (w - v, 0), (w, 0), (w, h), (w - S, h), inner, (S, h), (0, h))
+    return Glyph(ink, 0, w, (FLAT, FLAT))
+
+
+@glyph("K")
+def K(P):
+    from lower import fork
+    w = width(P, "K")
+    S, t = legs(P)
+    h = P.cap
+    ax = w * .955
+    y0 = h * (.34 if P.drops else max(.32, fork(t, ax - t - P.C)))
+    def edge(y):
+        return P.C + (ax - t - P.C) * (y - y0) / (h - y0)
+    low = y0 - (t + .2 * P.C) * (h - y0) / (ax - t - P.C)
+    arm = poly((edge(low), low), (edge(low) + t, low), (ax, h), (ax - t, h)) & rect(P.C * .5, -50, 3000, 3000)
+    fx = w + (0 if P.drops else 0)
+    hit = h * .53
+    slope = (edge(hit) + t * .5 - (fx - S)) / hit
+    region = poly((edge(-.2 * h) + t * .5, -.2 * h), (3000, -.2 * h), (3000, 1.3 * h), (edge(1.3 * h) + t * .5, 1.3 * h))
+    top = 1.2 * h
+    leg = full_stroke(P, fx - S + slope * top, fx, top, S, head=False) & region
+    ink = join(cap_stem(P, 0), arm, leg)
+    if P.serif:
+        ink = ink | (fine_stroke(P, edge(y0), ax, h, t, head="lR", y0=y0) & rect(0, h - P.crop, 3000, h))
+    return Glyph(ink, 0, w, (FLAT, POINT))
+
+
+@glyph("U")
+def U(P):
+    w = width(P, "U")
+    if P.drops:
+        v = P.H * 1.34
+        outer, hole = P.ring(0, w, -P.ov, .86 * P.cap, P.C, v, P.H * 1.04, P.turn * .62)
+        cut = rect(-50, -200, w + 50, max(outer.cy, hole.node(270).y))
+        l, b, r = outer.node(270), outer.node(0), outer.node(90)
+        hl, hb, hr = hole.node(270), hole.node(0), hole.node(90)
+        y = P.cap * .6
+        ink = path(corner(0, y), l.but(hi=None), b, r.but(ho=None), corner(w, y), corner(w - v, y),
+                   back(hr).but(x=w - v, hi=None), back(hb), back(hl).but(x=P.C, ho=None), corner(P.C, y))
+        ink = join(ink, cap_stem(P, 0, P.cap * .55, foot=""), stem(P, w - v, P.cap * .55, P.cap, v, "lR" if P.serif else "l"))
+        return Glyph(ink, 0, w, (FLAT, FLAT))
+    outer, hole = P.ring(0, w, -P.ov, .80 * P.cap, P.C, P.C, P.H * 1.04, P.turn * .8)
+    l, b, r = outer.node(270), outer.node(0), outer.node(90)
+    hl, hb, hr = hole.node(270), hole.node(0), hole.node(90)
+    ink = path(corner(0, P.cap), l.but(hi=None), b, r.but(ho=None), corner(w, P.cap), corner(w - P.C, P.cap),
+               back(hr).but(x=w - P.C, hi=None), back(hb), back(hl).but(x=P.C, ho=None), corner(P.C, P.cap))
+    return Glyph(ink, 0, w, (FLAT, FLAT))
 
 
 @glyph("S")
 def S_(P):
-    k = Tk(P)
-    nib = P.capnib
-    w = W(P, "S")
-    wt, wb, wv = nib.width(3.14159), nib.width(0), nib.width(-1.5708)
-    cx = w / 2
-    sk = Skel(w - (8 if P.serif else 14), P.cap * (0.8 if P.serif else 0.8))
-    sk.to(cx + 4, P.cap + P.ov - wt / 2, 116, 180, 0.62, 0.62)
-    sk.to(wv / 2 + 4, P.cap * 0.74, 180, -90, 0.6, 0.6)
-    sk.to(cx, P.cap * 0.52, -90, -16, 0.6, 0.6)
-    sk.to(w - wv / 2 - 4, P.cap * 0.25, -16, -90, 0.6, 0.6)
-    sk.to(cx - 6, -P.ov + wb / 2, -90, 180, 0.62, 0.62)
-    sk.to(8, P.cap * 0.2, 180, 148, 0.6, 0.6)
-    st = Stroke(sk, nib, start=term(P, "top"), end=term(P, "tail"))
-    parts = [st]
-    if P.serif:
-        t = P.H * 1.2 + 4
-        drop = P.H * 0.5
-        parts += [k.beak_on(st, right=True, top=P.cap, t=t, drop=drop),
-                  k.beak_on(st, right=False, top=P.cap, t=t, drop=drop)]
-    return Glyph(parts, 0, w, (0.6, 0.6))
+    from lower import ess
+    w = width(P, "S")
+    return Glyph(ess(P, w, -P.ov, P.cap + P.ov, P.RC * .98, P.H * 1.14, cap=True), 0, w, (ROUND, ROUND))

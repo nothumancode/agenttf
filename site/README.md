@@ -139,7 +139,7 @@ on `#fable`, it’s Fable Bold. All use the same keyed URLs as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
 faces first so the opening view gets the bandwidth. This warms all 112
-WOFF2s (3,167,812 bytes cold) without simultaneously preloading every style.
+WOFF2s (3,049,688 bytes cold) without simultaneously preloading every style.
 The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
@@ -177,7 +177,8 @@ and transitions; switches and direct controls still work.
 Opus starts in four weights: Light O, Regular p, Medium u and Bold s.
 Tap the name or activate the button with Enter or Space. Each letter passes
 through the four real cuts as the staff bends, then the original phrase
-returns. The transition follows the upright nib’s 24° cut. Each letter’s
+returns. The transition runs along the turn of the letters, from the upper
+right, where weight gathers, to the lower left. Each letter’s
 slot accounts for the actual advance of the active drawing. Drag across
 the letters to move the beat in either direction.
 Vertical touch pans remain available. With reduced motion, each activation

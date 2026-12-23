@@ -41,7 +41,7 @@
       const inks = layers.map(layer => Number(layer.style.opacity));
       const masked = layers.filter(layer => layer.style.maskImage);
       if (masked.length) {
-        check(masked.length === 2 && inks.reduce((x, y) => x + y) === 2, "Unpaired nib sweep");
+        check(masked.length === 2 && inks.reduce((x, y) => x + y) === 2, "Unpaired sweep");
       } else {
         check(Math.abs(inks.reduce((x, y) => x + y) - 1) < .001, "Letter lost ink");
       }
