@@ -295,6 +295,18 @@ def cross_strokes(a, b, y0, y1):
     return p.close()
 
 
+def vertex(p, down, up, down_foot, up_foot):
+    """The flat foot shared by a falling and a rising stroke, reached from the right. Whichever
+    stroke reaches further on a side owns that edge down to the baseline."""
+    (cl, cr), (dl, dr) = down_foot, up_foot
+    if cr > dr + 0.5:
+        p.line(*meet(up[1], down[1]))
+    p.line(max(cr, dr), 0)
+    p.line(min(cl, dl), 0)
+    if dl < cl - 0.5:
+        p.line(*meet(down[0], up[0]))
+
+
 # ------------------------------------------------------------------------------ S
 
 

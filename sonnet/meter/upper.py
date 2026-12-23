@@ -16,6 +16,7 @@ from .shapes import (
     meet,
     serif_size,
     uncrown,
+    vertex,
     x_on,
     y_on,
 )
@@ -71,7 +72,7 @@ def arm_top(K, p, x, y, h):
     p.line(x, y)
     if b > h * 1.1:
         p.line(x, y - b)
-        p.curve(P(x - 6, y - b * 0.52), P(x - b * 0.36, y - h), P(x - b * 0.92, y - h))
+        p.curve(P(x - b * 0.18, y - b * 0.60), P(x - b * 0.44, y - h), P(x - b * 0.92, y - h))
     else:
         p.line(x, y - h)
 
@@ -81,7 +82,7 @@ def arm_bottom(K, p, x, y0, hb):
     b = beak(K, hb)
     if b > hb * 1.1:
         p.line(x - b * 0.92, y0 + hb)
-        p.curve(P(x - b * 0.36, y0 + hb), P(x - 6, y0 + b * 0.52), P(x, y0 + b))
+        p.curve(P(x - b * 0.44, y0 + hb), P(x - b * 0.18, y0 + b * 0.60), P(x, y0 + b))
     else:
         p.line(x, y0 + hb)
     p.line(x, y0)
@@ -533,7 +534,7 @@ def T(K):
     p.line(xs, cap - h)
     if b > h * 1.1:
         p.line(b * 0.92, cap - h)
-        p.curve(P(b * 0.36, cap - h), P(6, cap - b * 0.52), P(0, cap - b))
+        p.curve(P(b * 0.44, cap - h), P(b * 0.18, cap - b * 0.60), P(0, cap - b))
     else:
         p.line(0, cap - h)
     p.line(0, cap)
@@ -610,17 +611,9 @@ def W_(K):
     p.line(apex_r, top)
     p.line(*meet(c[1], d[0]))
     diag_head(K, p, d[0], d[1], top)
-    p.line(s4[3], 0)
-    p.line(s4[2], 0)
-    p.line(*meet(c[0], d[0]))
-    p.line(s3[3], 0)
-    p.line(s3[2], 0)
+    vertex(p, c, d, s3[2:], s4[2:])
     p.line(*meet(b[1], c[0]))
-    p.line(s2[3], 0)
-    p.line(s2[2], 0)
-    p.line(*meet(a[0], b[0]))
-    p.line(s1[3], 0)
-    p.line(s1[2], 0)
+    vertex(p, a, b, s1[2:], s2[2:])
     p.close()
     return Glyph([p], "D", "D")
 
@@ -667,7 +660,7 @@ def Z(K):
     p.line(W - 8 - fat, cap - h)
     if b > h * 1.1:
         p.line(14 + b * 0.92, cap - h)
-        p.curve(P(14 + b * 0.36, cap - h), P(20, cap - b * 0.52), P(14, cap - b))
+        p.curve(P(14 + b * 0.44, cap - h), P(14 + b * 0.18, cap - b * 0.60), P(14, cap - b))
     else:
         p.line(14, cap - h)
     p.close()

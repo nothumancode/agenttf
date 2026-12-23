@@ -51,7 +51,9 @@ def shifted(paths, dx, dy=0.0):
 
 def superior(K, ch, table=FIGURES):
     scale = 0.60
-    factor = 1.28 if K.weight < 600 else 1.0 if ch == "a" else 1.16
+    factor = 1.28 if K.weight < 600 else 1.16
+    if ch == "a":
+        factor = max(1.0, min(factor, 118 / K.T))
     return reduced(K, table, ch, scale, factor, K.cap - K.cap * scale + 6)
 
 
@@ -213,9 +215,9 @@ def sterling(K):
     p.line(W, 0)
     b = max(hb, cut * 0.86)
     p.line(W, b)
-    p.curve(P(W - 6, b * 0.5), P(W - b * 0.4, hb), P(W - b * 0.95, hb))
+    p.curve(P(W - b * 0.18, b * 0.60), P(W - b * 0.44, hb), P(W - b * 0.95, hb))
     p.line(x1 - W * 0.02, hb)
-    p.curve(P(x1 + W * 0.02, cap * 0.12), P(x1 + W * 0.06, cap * 0.19), P(x1 + W * 0.06, cap * 0.29))
+    p.curve(P(x1 + W * 0.01, hb + cap * 0.05), P(x1 + W * 0.06, cap * 0.19), P(x1 + W * 0.06, cap * 0.29))
     p.curve(P(x1 + W * 0.06, cap * 0.42), P(x1, cap * 0.52), P(x1, cap * 0.68))
     p.curve(P(x1, cap * 0.86), P(x1 + (W - x1) * 0.22, cap + K.ov - h), P(x1 + (W - x1) * 0.40, cap + K.ov - h))
     crown(p, P(a.real, a.imag - cut), 0.5, 0.2, 0.5)
@@ -393,7 +395,7 @@ def at(K):
     bowl_outer.curve(P(W * 0.80, y1), P(W, y1 - cap * 0.21), P(W, cy + cap * 0.04))
     bowl_outer.curve(P(W, cy - cap * 0.18), P(W - (W - ix1) * 0.38, iy0), P(ix1 + (W - ix1) * 0.34, iy0))
     bowl_outer.curve(P(ix1 - stem_w * 0.30, iy0), P(ix1 - stem_w, iy0 + 20), P(ix1 - stem_w, iy0 + 46))
-    bowl_outer.curve(P(ix0 + iw * 0.62, iy0 + 8), P(ix0 + iw * 0.56, iy0), P(ix0 + iw * 0.44, iy0))
+    bowl_outer.curve(P(ix1 - stem_w - iw * 0.08, iy0 + 20), P(ix0 + iw * 0.56, iy0), P(ix0 + iw * 0.44, iy0))
     bowl_outer.hv(ix0, cy, K.k)
     bowl_outer.close()
     counter_ = ellipse((ix0 + t + ix1 - stem_w) / 2, cy, (ix1 - stem_w - ix0 - t) / 2, (iy1 - iy0) / 2 - h, K.k + 0.02)

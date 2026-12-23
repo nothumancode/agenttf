@@ -24,6 +24,7 @@ from .shapes import (
     serif_size,
     shoulder,
     uncrown,
+    vertex,
     x_on,
     y_on,
 )
@@ -249,7 +250,8 @@ def m_parts(K):
     t, T = K.t, K.T
     mid = K.S
     if K.mono:
-        W = K.w(524, 540)
+        t, T, mid = t * 0.90, T * 0.86, mid * 0.84
+        W = K.w(528, 548)
         c = (W - t - mid - T) / 2
     else:
         c = counter(K) * 0.84
@@ -535,7 +537,7 @@ def t_(K):
 
 @glyph("r")
 def r_(K):
-    t, h = K.t, K.h
+    t, h = K.S * 0.97, K.h
     top = K.xh
     w = t + width(K, 222, 244, 262)
     cut = K.cut * 1.16 if not K.sans else K.cut * 1.02
@@ -615,17 +617,9 @@ def w_(K):
     p.line(*meet(c[1], d[0]))
     p.line(W - heavy, top)
     p.line(W, top)
-    p.line(s4[3], 0)
-    p.line(s4[2], 0)
-    p.line(*meet(c[0], d[0]))
-    p.line(s3[3], 0)
-    p.line(s3[2], 0)
+    vertex(p, c, d, s3[2:], s4[2:])
     p.line(*meet(b[1], c[0]))
-    p.line(s2[3], 0)
-    p.line(s2[2], 0)
-    p.line(*meet(a[0], b[0]))
-    p.line(s1[3], 0)
-    p.line(s1[2], 0)
+    vertex(p, a, b, s1[2:], s2[2:])
     p.close()
     return Glyph([p], "D", "D")
 
@@ -693,15 +687,19 @@ def z(K):
     p = Path(14, top)
     p.line(W - 10, top)
     p.line(cut, hb)
-    p.line(W - (0 if K.sans or K.mono else 8), hb)
-    if not (K.sans or K.mono):
-        p.line(W, hb + beak * 0.4)
+    if K.sans or K.mono:
+        p.line(W, hb)
+    else:
+        p.line(W - 24, hb)
+        p.line(W - 9, hb + beak * 0.5)
+        p.line(W, hb + beak * 0.5)
     p.line(W, 0)
     p.line(0, 0)
     p.line(W - 10 - cut, top - h)
     if not (K.sans or K.mono):
-        p.line(22, top - h)
-        p.line(14, top - h - beak * 0.4)
+        p.line(38, top - h)
+        p.line(23, top - h - beak * 0.5)
+        p.line(14, top - h - beak * 0.5)
     else:
         p.line(14, top - h)
     p.close()

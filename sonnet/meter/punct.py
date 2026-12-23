@@ -77,9 +77,16 @@ def comma_shape(K, x, base, r=None, tail=1.0):
     return p.close()
 
 
+def stop_comma(K):
+    """The comma that ends a clause: its tail is longer than a quotation mark's, so it never
+    reads as a full stop at text sizes."""
+    tail = {"display": 1.16, "serif": 1.16, "sans": 1.24, "mono": 1.55}[K.family]
+    return comma_shape(K, 0, 0, dot_radius(K) * 1.06, tail)
+
+
 @punct(",")
 def comma(K):
-    return Glyph([comma_shape(K, 0, 0)], "p", "p")
+    return Glyph([stop_comma(K)], "p", "p")
 
 
 @punct(":")
@@ -91,7 +98,7 @@ def colon(K):
 @punct(";")
 def semicolon(K):
     r = dot_radius(K)
-    return Glyph([comma_shape(K, 0, 0), dot(K, 0, K.xh - r + K.ov * 0.4)], "p", "p")
+    return Glyph([stop_comma(K), dot(K, 0, K.xh - r + K.ov * 0.4)], "p", "p")
 
 
 @punct("\u2026")
@@ -466,8 +473,8 @@ def brace_shape(K, w, side):
     p.line(W, lo + h)
     p.curve(P(xs + w + reach * 0.25, lo + h), P(xs + w, lo + h + r * 0.2), P(xs + w, lo + r * 1.1))
     p.line(xs + w, mid - r * 0.8)
-    p.curve(P(xs + w, mid - r * 0.3), P(xs + w * 0.62, mid), P(xs + w * 0.3, mid))
-    p.curve(P(xs + w * 0.62, mid), P(xs + w, mid + r * 0.3), P(xs + w, mid + r * 0.8))
+    p.curve(P(xs + w, mid - r * 0.3), P(xs + w * 0.66, mid - h * 0.30), P(xs + w * 0.30, mid))
+    p.curve(P(xs + w * 0.66, mid + h * 0.30), P(xs + w, mid + r * 0.3), P(xs + w, mid + r * 0.8))
     p.line(xs + w, hi - r * 1.1)
     p.curve(P(xs + w, hi - h - r * 0.2), P(xs + w + reach * 0.25, hi - h), P(W, hi - h))
     p.close()

@@ -239,7 +239,7 @@ def seven(K):
     p.curve(P(xb, top * 0.34), P(W * 0.40, top * 0.66), P(W - T * 0.96, top - h))
     if b > h * 1.1:
         p.line(14 + b * 0.92, top - h)
-        p.curve(P(14 + b * 0.36, top - h), P(20, top - b * 0.52), P(14, top - b))
+        p.curve(P(14 + b * 0.44, top - h), P(14 + b * 0.18, top - b * 0.60), P(14, top - b))
     else:
         p.line(14, top - h)
     p.close()

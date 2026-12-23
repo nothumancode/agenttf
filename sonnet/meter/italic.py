@@ -69,9 +69,9 @@ def entry(K, p, x0, x1, y, long=1.0):
     return p
 
 
-def leave(K, p, x1, x0, y=0.0, run=None):
+def leave(K, p, x1, x0, y=0.0, run=None, back=0.28):
     """Moving down the right edge of a stem at x1: turn out to the right, cut the end upright
-    and come back under the turn to the left edge x0."""
+    and come back under the turn to the left edge x0, at `back` of the x-height."""
     run = reach(K) if run is None else run
     ex = x1 + run
     tip = y + K.xh * 0.135
@@ -81,7 +81,7 @@ def leave(K, p, x1, x0, y=0.0, run=None):
     crown(p, P(ex, tip), 0.55, 0.2, 0.55)
     p.line(ex, tip - cut)
     uncrown(p, P(x1 + run * 0.30, y - K.ov), 0.55, 0.2, 0.55)
-    p.hv(x0, y + K.xh * 0.28, K.k + 0.03)
+    p.hv(x0, y + K.xh * back, K.k + 0.03)
     return p
 
 
@@ -91,7 +91,8 @@ def leave_back(K, p, x0, x1, y=0.0, run=None):
     ex = x1 + run
     tip = y + K.xh * 0.135
     cut = terminal(K)
-    p.line(x0, y + K.xh * 0.28)
+    if p.cur.imag > y + K.xh * 0.28:
+        p.line(x0, y + K.xh * 0.28)
     p.vh(x1 + run * 0.30, y - K.ov, K.k + 0.03)
     crown(p, P(ex, tip - cut), 0.55, 0.2, 0.55)
     p.line(ex, tip)
@@ -192,7 +193,8 @@ def h_(K):
 def m(K):
     t, T, mid = K.t, K.T, K.S
     if K.mono:
-        W = K.w(486, 510)
+        t, T, mid = t * 0.90, T * 0.86, mid * 0.84
+        W = K.w(496, 524)
         c = (W - t - mid - T) / 2
     else:
         c = inner(K) * 0.82
@@ -243,9 +245,8 @@ def u(K):
     p.curve(P(apex_in + (xs - apex_in) * 0.62, -K.ov + K.hb), P(xs, y_in * 0.75), P(xs, y_in + 30))
     p.line(xs, top)
     p.line(W, top)
-    leave(K, p, W, xs)
-    p.line(xs, top * 0.12)
-    p.curve(P(xs - c * 0.20, -K.ov * 0.2), P(xs - c * 0.40, -K.ov), P(apex_in - 10, -K.ov))
+    leave(K, p, W, xs, back=0.15)
+    p.curve(P(xs - c * 0.16, top * 0.02), P(xs - c * 0.40, -K.ov), P(apex_in - 10, -K.ov))
     p.hv(0, top * 0.36, K.k + 0.02)
     p.close()
     return Glyph([p], "i" if cursive(K) else "S", "r", anchor=W * 0.48)
@@ -260,7 +261,7 @@ def micro(K):
 
 @glyph("r")
 def r_(K):
-    t, h = K.t, K.h
+    t, h = K.S * 0.97, K.h
     top = K.xh
     w = t + width(K, 206, 228, 250)
     cut = K.cut * 1.12 if not K.sans else K.cut * 1.02
@@ -622,8 +623,8 @@ def y(K):
     p.line(xs, top)
     p.line(W, top)
     descender_hook(K, p, W, xs)
-    p.line(xs, top * 0.12)
-    p.curve(P(xs - c * 0.20, -K.ov * 0.2), P(xs - c * 0.40, -K.ov), P(apex_in - 10, -K.ov))
+    p.line(xs, top * 0.14)
+    p.curve(P(xs - c * 0.16, top * 0.02), P(xs - c * 0.40, -K.ov), P(apex_in - 10, -K.ov))
     p.hv(0, top * 0.36, K.k + 0.02)
     p.close()
     return Glyph([p], "i" if cursive(K) else "S", "S", anchor=W * 0.48)
@@ -651,8 +652,9 @@ def z(K):
     p.curve(P(W * 0.56, -K.ov), P(W * 0.48, 0), P(W * 0.36, 0))
     p.line(0, 0)
     p.line(W - 10 - cut, top - h)
-    p.line(22, top - h)
-    p.line(14, top - h - beak * 0.6)
+    p.line(40, top - h)
+    p.line(24, top - h - beak * 0.55)
+    p.line(14, top - h - beak * 0.55)
     p.close()
     return Glyph([p], "r", "r")
 

@@ -2,7 +2,7 @@
 curves that leave and arrive along a chosen direction. There are no boolean operations; every
 join is part of the outline that makes it."""
 
-from .geom import P, at_extrema, flatten, intersect, lerp, unit
+from .geom import P, at_extrema, cross, flatten, intersect, lerp, unit
 
 KAPPA = 0.5523
 
@@ -54,7 +54,20 @@ class Path:
         if abs(self.cur - self.start) > 0.51:
             self.segs.append((self.cur, self.start))
         self.cur = self.start
+        self._join_ends()
         return self
+
+    def _join_ends(self):
+        """A contour that starts part way along a straight edge would otherwise run down the
+        edge and back again; make the two pieces one."""
+        if len(self.segs) < 3 or len(self.segs[-1]) != 2 or len(self.segs[0]) != 2:
+            return
+        last, first = self.segs[-1], self.segs[0]
+        u, v = last[1] - last[0], first[1] - first[0]
+        if abs(cross(u, v)) < 1e-6 * abs(u) * abs(v):
+            self.segs[0] = (last[0], first[1])
+            self.segs.pop()
+            self.start = self.cur = last[0]
 
     def points(self, steps=16):
         out = []

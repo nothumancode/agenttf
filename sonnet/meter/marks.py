@@ -143,8 +143,8 @@ def diaeresis(K, cap):
 
 @mark(RING)
 def ring(K, cap):
-    r = 90 + (K.T - 100) * 0.12
-    w = max(K.h * 0.86, min(K.S * 0.56, 58))
+    r = 90 + max(0.0, K.T - 100) * 0.42
+    w = min(max(K.h * 0.86, min(K.S * 0.56, 58)), r * 0.54)
     y = 0
     return [ellipse(0, y + r, r, r), ellipse(0, y + r, r - w, r - w * 0.96)]
 
@@ -193,9 +193,9 @@ def ogonek_shape(K):
     p = Path(-stem_ * 0.30, 26)
     p.line(stem_ * 0.70, 26)
     p.curve(P(stem_ * 0.10, -40), P(-58 + thick, -66), P(-58 + thick, -122))
-    p.curve(P(-58 + thick, -160), P(-18 + thick, -176), P(84, -150))
+    p.curve(P(-58 + thick, -162), P(-34 + thick, -174), P(84, -150))
     p.line(84, -150 - thick * 0.96)
-    p.curve(P(54, -205), P(30, -212), P(4, -212))
+    p.curve(P(54, -150 - thick * 0.96 - 22), P(30, -212), P(4, -212))
     p.curve(P(-42, -212), P(-78, -180), P(-78, -126))
     p.curve(P(-78, -62), P(-stem_ * 0.30 - 14, -24), P(-stem_ * 0.30, 26))
     p.close()
