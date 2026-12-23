@@ -36,7 +36,7 @@
     const settled = name => ink.hidden && current(name) && view.scrollY === 0 &&
       [...doc.querySelectorAll(".collection")].every(section =>
         (height(section) > 0 && !section.inert) === (section.id === name) && !section.classList.contains("leaving"));
-    check(links.length === 4 && current("fable"), "Shared navigation did not select the deep-linked collection");
+    check(links.length === 5 && current("fable"), "Shared navigation did not select the deep-linked collection");
     await until(() => aligned(find("#fable-mono")), "Specimen is not below the masthead");
     await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Font warm-up did not finish");
     find('[data-family="fable-mono"]').click();
@@ -105,8 +105,31 @@
       check(!ink.hidden, "A redirected print finished early");
       step(1);
       check(settled("astra") && !frames.size, "Reversal did not land at 555 ms");
+      select("sonnet");
+      step(16);
+      step(360);
+      check(current("sonnet") && !ink.hidden, "Sonnet did not take over");
+      const charcoal = ink.toDataURL();
+      select("opus");
+      check(ink.toDataURL() === charcoal, "Leaving Sonnet lost the live mask");
+      step(554);
+      check(!ink.hidden, "A print redirected from Sonnet finished early");
+      step(1);
+      check(settled("opus") && !frames.size, "Leaving Sonnet did not land at 555 ms");
+      select("sonnet");
+      step(849);
+      check(!ink.hidden, "The print into Sonnet finished early");
+      step(1);
+      check(settled("sonnet") && !frames.size, "The print into Sonnet did not land at 850 ms");
+      select("astra");
+      step(849);
+      check(!ink.hidden, "The print out of Sonnet finished early");
+      step(1);
+      check(settled("astra") && !frames.size, "The print out of Sonnet did not land at 850 ms");
     } else {
       check(settled("astra") && !frames.size, "Reduced motion started a transition");
+      select("sonnet");
+      check(settled("sonnet") && !frames.size, "Reduced motion did not go straight to Sonnet");
     }
     return "Direct fragment, controls, tester, history, redirection and settling";
   }

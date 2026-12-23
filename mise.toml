@@ -56,12 +56,13 @@ tools = { "github:antithesishq/bombadil" = "0.8.1" }
 run = "bombadil"
 
 [tasks."worker:build"]
-description = "Build the four public collections and stage the static Worker"
+description = "Build the five public collections and stage the static Worker"
 depends = ["public"]
 run = [
   "uv run --frozen python astra/build.py",
   "uv run --frozen python opus/build.py",
   "uv run --frozen python fable/build.py",
+  "uv run --frozen python sonnet/build.py",
   "python site/build.py",
   "python worker/stage.py",
 ]

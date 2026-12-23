@@ -8,7 +8,7 @@
     const load = FontFace.prototype.load;
     const gates = new Map();
     window.release = {};
-    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif", "Fable Mono"]) {
+    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif", "Fable Mono", "Sonnet Sans"]) {
       gates.set(family, new Promise(resolve => release[family] = resolve));
     }
     FontFace.prototype.load = async function () {
@@ -81,7 +81,7 @@
     choose("astra-mono");
     view.release["Codex Mono"]();
     view.release["Codex Serif"]();
-    await until(() => [...doc.fonts].filter(face => !/^(Opus|Fable)/.test(face.family)).every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => !/^(Opus|Fable|Sonnet)/.test(face.family)).every(face => face.status === "loaded"),
       "Did not warm the original styles");
     check(showing("Astra Mono", "italic"), "Stale completion overrode a reselected face");
     choose("opus");
@@ -98,6 +98,16 @@
     check(nodes.every((node, i) => node.style.fontFamily === ready[i]), "A pending Sans cut replaced a ready proof");
     view.release["Opus Sans"]();
     await until(() => showing("Opus Sans", "italic"), "Selected Opus Sans waited for older requests");
+    choose("sonnet-sans");
+    check(showing("Opus Sans", "italic"), "Pending Sonnet Sans replaced a ready proof");
+    choose("sonnet");
+    await until(() => showing("Sonnet", "italic"), "Could not bypass a pending Sonnet selection");
+    view.release["Sonnet Sans"]();
+    await until(() => [...doc.fonts].filter(face => face.family === "Sonnet Sans" && face.style === "italic").every(face => face.status === "loaded"),
+      "Sonnet Sans did not load");
+    check(showing("Sonnet", "italic"), "Stale Sonnet Sans overrode Sonnet");
+    choose("opus-sans");
+    await until(() => showing("Opus Sans", "italic"), "Could not return to Opus Sans");
     view.release["Opus Mono"]();
     view.release["Opus Serif"]();
     await until(() => [...doc.fonts].filter(face => face.family !== "Fable Mono").every(face => face.status === "loaded"),

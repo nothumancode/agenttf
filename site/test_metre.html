@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sonnet metre check</title>
+<pre id="result">Running Sonnet checks…</pre>
+<iframe title="Specimen under test" width="1120" height="730"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function run() {
+    const iframe = document.querySelector("iframe");
+    const loaded = new Promise(resolve => iframe.onload = resolve);
+    iframe.src = "../build/showcase/#sonnet";
+    await loaded;
+    const view = iframe.contentWindow, doc = iframe.contentDocument;
+    const stage = doc.querySelector(".metre");
+    const button = doc.querySelector("#beat");
+    check(stage && button, "Stage build/showcase/ first");
+    const deadline = performance.now() + 6000;
+    while (button.hidden) {
+      check(performance.now() < deadline, "Sonnet did not mount");
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    const title = stage.querySelector("h2");
+    const strokes = [...stage.querySelectorAll(".strokes span")];
+    const syllables = [...stage.querySelectorAll(".verse span")];
+    const kinds = row => row.map(element => element.classList[0]).join();
+    const metre = [...Array(5).fill("light,heavy"), "close"].join();
+    check(title.textContent === "Sonnet", "Wrong title");
+    check(kinds(strokes) === metre && kinds(syllables) === metre, "Strokes and syllables do not share one metre");
+    check(syllables.map(node => node.textContent).join("|") === "Shall|I|com|pare|thee|to|a|sum|mer’s|day|?", "Wrong syllables");
+    const box = title.getBoundingClientRect();
+    for (const stroke of strokes) {
+      const { x, y, width, height } = stroke.getBoundingClientRect();
+      check(stroke.textContent === "Sonnet" && Math.abs(x - box.x) + Math.abs(width - box.width) + Math.abs(height - box.height) < .1 &&
+        Math.abs(y - box.y) < .1, "A stroke does not sit on the title");
+    }
+    const hit = element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return doc.elementFromPoint(x + width / 2, y + height / 2);
+    };
+    check(hit(title) === button && hit(syllables[3]) === button, "The word or verse does not reach the button");
+    for (const link of doc.querySelectorAll("header a, #sonnet .actions a")) {
+      check(hit(link)?.closest("a") === link, "Covered navigation or actions");
+    }
+    const count = () => {
+      const on = row => row.filter(element => element.classList.contains("on")).length;
+      const sounded = on(strokes);
+      check(sounded === on(syllables), "The verse left the strokes behind");
+      check(strokes.slice(0, sounded).every(stroke => stroke.classList.contains("on")), "A beat was skipped");
+      return sounded;
+    };
+    const atRest = () => count() === 11 && !stage.classList.contains("scanning") &&
+      view.getComputedStyle(title).color === "rgb(255, 255, 255)" &&
+      view.getComputedStyle(stage.querySelector(".strokes")).visibility === "hidden";
+    check(atRest(), "The word is not complete at rest");
+    const frames = new Map();
+    let now = 0, id = 0;
+    view.performance.now = () => now;
+    view.requestAnimationFrame = callback => {
+      check(!frames.size, "Two lines scheduled at once");
+      frames.set(++id, callback);
+      return id;
+    };
+    view.cancelAnimationFrame = token => frames.delete(token);
+    function step(ms) {
+      for (const end = now + ms; now < end;) {
+        now = Math.min(end, now + 10);
+        const callbacks = [...frames.values()];
+        frames.clear();
+        for (const callback of callbacks) callback(now);
+      }
+    }
+    const key = key => button.dispatchEvent(new view.KeyboardEvent("keydown", { key, cancelable: true }));
+    if (view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      button.click();
+      check(count() === 11 && stage.classList.contains("scanning") && !frames.size, "Expected the finished beat at once");
+      check(button.getAttribute("aria-pressed") === "true", "The still did not report its state");
+      check(view.getComputedStyle(strokes[1]).transitionDuration === "0s", "A stroke moved with reduced motion");
+      check(view.getComputedStyle(strokes[0]).color !== view.getComputedStyle(strokes[1]).color, "Light and heavy look the same");
+      button.click();
+      check(!frames.size && !button.hasAttribute("aria-pressed"), "The second tap did not restore the word");
+    } else {
+      button.click();
+      check(count() === 0, "The strokes did not lift");
+      const heard = [];
+      let last = 0;
+      for (let ms = 0; ms < 4600 && stage.classList.contains("scanning"); ms += 10) {
+        step(10);
+        if (count() !== last) {
+          check(count() === last + 1, "Two beats sounded together");
+          heard.push(now);
+          last = count();
+        }
+      }
+      check(heard.length === 11 && atRest() && !frames.size, "The line did not play through to rest");
+      const heavy = [1, 3, 5, 7, 9].map(i => heard[i]);
+      check(heavy.slice(1).every((time, i) => Math.abs(time - heavy[i] - 640) <= 40), "The heavy beats are not even");
+      check(heavy.every((time, i) => time - heard[2 * i] < 300), "A light beat lasts as long as a heavy one");
+      button.click();
+      step(500);
+      check(count() === 2, "The first foot did not sound");
+      button.click();
+      check(count() === 2, "A tap on the beat sounded it twice");
+      step(330);
+      button.click();
+      check(count() === 4, "A tap did not land the next heavy beat");
+      step(330);
+      button.click();
+      check(count() === 6 || count() === 8, "Tapping did not carry the line forward");
+      step(60);
+      const held = count();
+      key("ArrowLeft");
+      step(2000);
+      check(count() === held - 1 && !frames.size, "An arrow key did not hold one beat back");
+      button.click();
+      step(6000);
+    }
+    check(atRest() && !frames.size, "Did not return to the finished word");
+    key("ArrowRight");
+    check(count() === 1 && !frames.size, "The right arrow did not start the line");
+    key("ArrowRight");
+    check(count() === 2, "The right arrow did not reach the heavy stroke");
+    key("Escape");
+    check(atRest() && !frames.size, "Escape did not restore the word");
+    button.click();
+    doc.querySelector("#sonnet").dispatchEvent(new view.Event("retire"));
+    check(atRest() && !frames.size, "Leaving the collection left strokes behind");
+    const lamp = doc.querySelector("#lamp"), stairs = doc.querySelector(".stairs");
+    const ground = () => view.getComputedStyle(stairs).getPropertyValue("--ground").trim();
+    const dark = ground();
+    lamp.click();
+    check(lamp.checked && ground() !== dark, "The stair light did not turn on");
+    lamp.click();
+    check(ground() === dark, "The stair light did not turn off");
+  }
+
+  const result = document.querySelector("#result");
+  run().then(() => result.textContent = "PASS — Ten strokes and syllables, tapping in time, keyboard, resolution and the stair light")
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

@@ -31,7 +31,7 @@
       return doc.elementFromPoint(x + width / 2, y + height / 2);
     };
     const links = doc.querySelectorAll("header .collections a");
-    check(links.length === 4, "Missing collection navigation");
+    check(links.length === 5, "Missing collection navigation");
     for (const link of links) {
       check(hit(link) === link, "Letter overlays covered collection navigation");
     }

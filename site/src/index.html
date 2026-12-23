@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all <!-- style count --> styles of Astra, Codex, Opus and Fable from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
-  <title>agenTTF — Astra, Codex, Opus &amp; Fable</title>
+  <meta name="description" content="Try all <!-- style count --> styles of Astra, Codex, Opus, Fable and Sonnet from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <title>agenTTF — Astra, Codex, Opus, Fable &amp; Sonnet</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,7 +20,8 @@
     document.documentElement.dataset.collection =
       /^#(codex|mono|serif|specimens)(-|$)/.test(opening) ? "codex" :
       /^#(opus|quartet|conduct|score)(-|$)/.test(opening) ? "opus" :
-      /^#(fable|find-fox|fox)(-|$)/.test(opening) ? "fable" : "astra";
+      /^#(fable|find-fox|fox)(-|$)/.test(opening) ? "fable" :
+      /^#(sonnet|beat|lamp)(-|$)/.test(opening) ? "sonnet" : "astra";
   </script>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="screen.css">
@@ -29,6 +30,7 @@
   <script src="matrix.js" defer></script>
   <script src="crescendo.js" defer></script>
   <script src="fox.js" defer></script>
+  <script src="metre.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -49,7 +51,7 @@
     </nav>
   </header>
   <main>
-    <h1 class="sr-only">agenTTF — four type collections</h1>
+    <h1 class="sr-only">agenTTF — five type collections</h1>
     <canvas id="ink" hidden aria-hidden="true"></canvas>
     <section id="astra" class="collection" aria-labelledby="astra-title">
       <div class="sky" aria-hidden="true">
@@ -282,6 +284,82 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         </article>
       </div>
     </section>
+    <section id="sonnet" class="collection" aria-labelledby="sonnet-title">
+      <div class="metre">
+        <div class="word">
+          <h2 id="sonnet-title">Sonnet</h2>
+          <div class="strokes" aria-hidden="true"></div>
+        </div>
+        <div class="line">
+          <p class="verse"><span class="light">Shall</span> <span class="heavy">I</span> <span class="light">com</span><span class="heavy">pare</span> <span class="light">thee</span> <span class="heavy">to</span> <span class="light">a</span> <span class="heavy">sum</span><span class="light">mer’s</span> <span class="heavy">day</span><span class="close">?</span></p>
+          <p class="source"><cite>Shakespeare, Sonnet 18</cite><button type="button" id="beat" hidden aria-describedby="beat-note"><span class="cue">Tap in time or drag</span></button></p>
+          <p class="sr-only" id="beat-note">Ten syllables, light then heavy. In the word Sonnet the first stroke of each letter is light and the second is heavy, and the two keep the same time. Use the left and right arrow keys to move one beat.</p>
+        </div>
+      </div>
+      <div class="wrap caption">
+        <div class="title">
+          <p class="name" aria-hidden="true">Sonnet</p>
+          <p>Display · Medium</p>
+        </div>
+        <div class="actions">
+          <a class="try" data-family="sonnet" href="#tester">Try Sonnet <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="direct" href="Sonnet.zip" download aria-label="Download Sonnet" title="Download Sonnet"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+      <div class="stairs">
+        <section id="sonnet-mono" aria-labelledby="sonnet-mono-title">
+          <div class="proof-head">
+            <h3 id="sonnet-mono-title">Sonnet Mono</h3>
+            <a href="#tester" data-family="sonnet-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <pre aria-label="The first two lines of the poem below with a mark over every syllable: a cross for light, a slash for heavy. Fourteen lines, seventy feet, one hundred and forty syllables."><b>$</b> scan -n 2 third-floor.txt
+
+<span>x   /   x     /   x /   x  /     x  /</span>
+I know your step before I hear the key:
+
+<span>x  /     x    /     x     /  x  /  x /</span>
+a light foot first, and then a heavy one.
+
+<span>lines</span>  14   <span>feet</span>  70   <span>syllables</span> 140
+<span>rhyme</span>  abab cdcd efef gg</pre>
+        </section>
+        <section id="sonnet-sans" aria-labelledby="sonnet-sans-title">
+          <div class="proof-head">
+            <h3 id="sonnet-sans-title">Sonnet Sans</h3>
+            <a href="#tester" data-family="sonnet-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>House rules <span>No. 14</span></h4>
+          <dl>
+            <div><dt>Radios</dt><dd>Low after 22:00</dd></div>
+            <div><dt>Bicycles</dt><dd>Not in the hall</dd></div>
+          </dl>
+          <label for="lamp">Stair light <input type="checkbox" role="switch" id="lamp"></label>
+        </section>
+        <article id="sonnet-serif" aria-labelledby="sonnet-serif-title">
+          <div class="proof-head">
+            <h3 id="sonnet-serif-title">Sonnet Serif</h3>
+            <a href="#tester" data-family="sonnet-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Third floor, <em>left.</em></h4>
+          <div class="poem">
+          <p><span>I know your step before I hear the key:</span>
+            <span>a light foot first, and then a heavy one.</span>
+            <span>It climbs the dark from ground to one, two, three,</span>
+            <span>and rests a moment when the flight is done.</span></p>
+          <p><span>The neighbour’s radio is turned down low.</span>
+            <span>A bicycle is leaning in the hall.</span>
+            <span>You pass them both. You take it very slow,</span>
+            <span>one hand, as always, trailing on the wall.</span></p>
+          <p><span>I could have lit the lamp. I let you climb</span>
+            <span>and count the treads the way I always do,</span>
+            <span>ten steps, a turn, ten more, and all in time,</span>
+            <span>until the last one, and the last is you.</span></p>
+          <p><span>The key goes in. You whisper, “Still awake?”</span>
+            <span>“I am. I know the sound your two feet make.”</span></p>
+          </div>
+        </article>
+      </div>
+    </section>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
@@ -330,7 +408,12 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         <p>Fable, Mono, Sans and Serif<br><!-- fable version --> · 32 TTFs + 32 WOFF2s<br><a href="Fable-OFL.txt">SIL Open Font License</a> · <a href="Fable.zip.sha256" download>SHA-256</a></p>
         <a class="try" href="Fable.zip" download>Download Fable <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>All four kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose a Mono family. These kits don’t include Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <div class="release">
+        <h3 class="sonnet">Sonnet</h3>
+        <p>Sonnet, Mono, Sans and Serif<br><!-- sonnet version --> · 32 TTFs + 32 WOFF2s<br><a href="Sonnet-OFL.txt">SIL Open Font License</a> · <a href="Sonnet.zip.sha256" download>SHA-256</a></p>
+        <a class="try" href="Sonnet.zip" download>Download Sonnet <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <p>All five kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose a Mono family. These kits don’t include Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">

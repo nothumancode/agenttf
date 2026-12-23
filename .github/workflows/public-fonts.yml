@@ -35,7 +35,11 @@ jobs:
         run: |
           mise exec -- uv run --frozen python fable/build.py
           mise exec -- uv run --frozen pytest -q fable/test_fable.py
-      - name: Verify all four public kits and stage release files
+      - name: Build and verify Sonnet, Sonnet Mono, Sonnet Sans and Sonnet Serif
+        run: |
+          mise exec -- uv run --frozen python sonnet/build.py
+          mise exec -- uv run --frozen pytest -q sonnet/test_sonnet.py
+      - name: Verify all five public kits and stage release files
         run: |
           mise exec -- python tools/package_public.py
           python3 -m unittest discover -s site
@@ -44,23 +48,26 @@ jobs:
           cmp build/Codex-Fonts-2.401.zip build/showcase/Codex-typefaces.zip
           cmp dist/opus/Opus.zip build/showcase/Opus.zip
           cmp dist/fable/Fable.zip build/showcase/Fable.zip
+          cmp dist/sonnet/Sonnet.zip build/showcase/Sonnet.zip
           mkdir build/release
-          cp dist/astra/Astra.zip dist/opus/Opus.zip dist/fable/Fable.zip build/release/
+          cp dist/astra/Astra.zip dist/opus/Opus.zip dist/fable/Fable.zip dist/sonnet/Sonnet.zip build/release/
           cp build/Codex-Fonts-2.401.zip build/release/Codex-Fonts.zip
           cd build/release
-          for kit in Astra Codex-Fonts Opus Fable; do
+          for kit in Astra Codex-Fonts Opus Fable Sonnet; do
             unzip -q "$kit.zip" -d "$RUNNER_TEMP/$kit"
             (cd "$RUNNER_TEMP/$kit" && sha256sum --check SHA256SUMS)
             sha256sum "$kit.zip" | tee "$kit.zip.sha256"
           done
           cmp Opus.zip.sha256 ../../dist/opus/Opus.zip.sha256
           cmp Fable.zip.sha256 ../../dist/fable/Fable.zip.sha256
+          cmp Sonnet.zip.sha256 ../../dist/sonnet/Sonnet.zip.sha256
       - name: Rebuild and compare release hashes
         run: |
           mise run public
           mise exec -- uv run --frozen python astra/build.py
           mise exec -- uv run --frozen python opus/build.py
           mise exec -- uv run --frozen python fable/build.py
+          mise exec -- uv run --frozen python sonnet/build.py
           mise exec -- python tools/package_public.py
           cmp dist/astra/Astra.zip build/release/Astra.zip
           cmp build/Codex-Fonts-2.401.zip build/release/Codex-Fonts.zip
@@ -68,6 +75,8 @@ jobs:
           cmp dist/opus/Opus.zip.sha256 build/release/Opus.zip.sha256
           cmp dist/fable/Fable.zip build/release/Fable.zip
           cmp dist/fable/Fable.zip.sha256 build/release/Fable.zip.sha256
+          cmp dist/sonnet/Sonnet.zip build/release/Sonnet.zip
+          cmp dist/sonnet/Sonnet.zip.sha256 build/release/Sonnet.zip.sha256
           (cd build/release && sha256sum --check *.zip.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -107,5 +116,15 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: build/release/Fable.zip.sha256
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Sonnet.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: build/release/Sonnet.zip.sha256
           archive: false
           if-no-files-found: error

@@ -20,10 +20,11 @@ from astra.styles import FAMILIES as ASTRA, STYLES as ASTRA_STYLES
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
 from fable.styles import FAMILIES as FABLE, STYLES as FABLE_STYLES
 from opus.styles import FAMILIES as OPUS, STYLES as OPUS_STYLES
+from sonnet.styles import FAMILIES as SONNET, STYLES as SONNET_STYLES
 
 
 CODEX = tuple(f"Codex {family}" for family in FAMILY_NAMES)
-COLLECTIONS = ("Astra", "Codex", "Opus", "Fable")
+COLLECTIONS = ("Astra", "Codex", "Opus", "Fable", "Sonnet")
 
 
 def stem(family, style):
@@ -41,6 +42,7 @@ def route_preloads() -> str:
         "#tester": [f"fonts/{stem('Astra', style)}.woff2" for style, _, italic in ASTRA_STYLES
                     if not italic and style != "Regular"],
         "#fable": ["fonts/Fable-Bold.woff2"],
+        "#sonnet": ["fonts/Sonnet-Medium.woff2", "fonts/SonnetSerif-Regular.woff2"],
     })
 
 
@@ -106,14 +108,21 @@ def kit_version(folder: Path, name: str, roster: tuple[str, ...]) -> str:
     return metadata["version"]
 
 
-def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> None:
-    for name, families in (("Opus", OPUS), ("Fable", FABLE)):
+def stage_checksum(folder: Path, stage: Path, name: str) -> None:
+    checksum = f"{sha256((stage / f'{name}.zip').read_bytes()).hexdigest()}  {name}.zip\n"
+    if (folder / f"{name}.zip.sha256").read_bytes() != checksum.encode():
+        raise ValueError(f"Invalid {name}.zip.sha256")
+    shutil.copyfile(folder / f"{name}.zip.sha256", stage / f"{name}.zip.sha256")
+
+
+def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, output: Path) -> None:
+    for name, families in (("Opus", OPUS), ("Fable", FABLE), ("Sonnet", SONNET)):
         if families != (name, f"{name} Mono", f"{name} Sans", f"{name} Serif"):
             raise ValueError(f"{name} requires its original face plus Mono, Sans and Serif")
-    for cuts in (ASTRA_STYLES, OPUS_STYLES, FABLE_STYLES):
+    for cuts in (ASTRA_STYLES, OPUS_STYLES, FABLE_STYLES, SONNET_STYLES):
         roster = {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts}
         if len(cuts) != len(STYLES) or roster != STYLES:
-            raise ValueError("The type tester requires identical Astra, Codex, Opus and Fable styles")
+            raise ValueError("The type tester requires identical Astra, Codex, Opus, Fable and Sonnet styles")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "site"
@@ -126,13 +135,13 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> N
         stage_kit(astra, stage, "Astra", ASTRA)
         stage_kit(opus, stage, "Opus", OPUS, manifest=True)
         stage_kit(fable, stage, "Fable", FABLE, manifest=True)
-        checksum = f"{sha256((stage / 'Fable.zip').read_bytes()).hexdigest()}  Fable.zip\n"
-        if (fable / "Fable.zip.sha256").read_bytes() != checksum.encode():
-            raise ValueError("Invalid Fable.zip.sha256")
-        shutil.copyfile(fable / "Fable.zip.sha256", stage / "Fable.zip.sha256")
+        stage_kit(sonnet, stage, "Sonnet", SONNET, manifest=True)
+        stage_checksum(fable, stage, "Fable")
+        stage_checksum(sonnet, stage, "Sonnet")
         rules = []
         families = (dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web")
-                    | dict.fromkeys(OPUS, opus) | dict.fromkeys(FABLE, fable))
+                    | dict.fromkeys(OPUS, opus) | dict.fromkeys(FABLE, fable)
+                    | dict.fromkeys(SONNET, sonnet))
         for family, folder in families.items():
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
@@ -165,6 +174,7 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, output: Path) -> N
         html = html.replace("<!-- codex version -->", FONT_VERSION)
         html = html.replace("<!-- opus version -->", kit_version(opus, "Opus", OPUS))
         html = html.replace("<!-- fable version -->", kit_version(fable, "Fable", FABLE))
+        html = html.replace("<!-- sonnet version -->", kit_version(sonnet, "Sonnet", SONNET))
         index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)
@@ -181,9 +191,11 @@ if __name__ == "__main__":
                         help="dist/opus from the Opus build (default: this checkout)")
     parser.add_argument("--fable", type=Path, default=ROOT / "dist/fable",
                         help="dist/fable from the Fable build (default: this checkout)")
+    parser.add_argument("--sonnet", type=Path, default=ROOT / "dist/sonnet",
+                        help="dist/sonnet from the Sonnet build (default: this checkout)")
     args = parser.parse_args()
     try:
-        build(args.public, args.astra, args.opus, args.fable, ROOT / "build/showcase")
+        build(args.public, args.astra, args.opus, args.fable, args.sonnet, ROOT / "build/showcase")
     except FileNotFoundError as error:
-        parser.exit(1, f"Missing {error.filename}. Build all four public kits first (see site/README.md).\n")
+        parser.exit(1, f"Missing {error.filename}. Build all five public kits first (see site/README.md).\n")
     print("Staged build/showcase/ — serve this directory, not the repository or dist/.")

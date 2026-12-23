@@ -6,12 +6,13 @@
   const canvas = document.querySelector("#ink");
   const pen = canvas.getContext("2d");
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-  const stock = { astra: 8, codex: 244, opus: 222, fable: 250 };
+  const stock = { astra: 8, codex: 244, opus: 222, fable: 250, sonnet: 52 };
   const titles = {
     astra: ["Astra", 400],
     codex: ["Codex Mono", 700],
     opus: ["Opus", 300, 400, 500, 700],
     fable: ["Fable", 700],
+    sonnet: ["Sonnet", 500],
   };
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   const impressions = new WeakMap();
@@ -49,7 +50,7 @@
         print(letter, letter.textContent[0], cut?.style.fontWeight);
       }
     } else {
-      const title = section.querySelector(".display, #fable-title");
+      const title = section.querySelector(".display, #fable-title, #sonnet-title");
       print(title, title.textContent);
     }
     const image = ctx.getImageData(0, 0, width, height);

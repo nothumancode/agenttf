@@ -1,19 +1,20 @@
-# agenTTF — Astra, Codex, Opus & Fable
+# agenTTF — Astra, Codex, Opus, Fable & Sonnet
 
 [Published specimen](https://agenttf.nothuman.work/) · [GitHub Pages](https://nothumancode.github.io/agenttf/) · [Build and preview the site](site/README.md)
 
-Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip)
+Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip) · [Sonnet](https://github.com/nothumancode/agenttf/releases/latest/download/Sonnet.zip)
 
 The agenTTF specimen brings together [**Astra**](astra/README.md), three
 original orbital typefaces, **Codex**, a family of tools for screens,
-[**Opus**](opus/README.md), four typefaces inspired by musical phrasing, and
-[**Fable**](fable/README.md), a collection inspired by woodcuts.
-The [site build](site/README.md) stages four independent install kits and
+[**Opus**](opus/README.md), four typefaces inspired by musical phrasing,
+[**Fable**](fable/README.md), a collection inspired by woodcuts, and
+[**Sonnet**](sonnet/README.md), four typefaces drawn to the beat of verse.
+The [site build](site/README.md) stages five independent install kits and
 their separate OFL notices. Building a kit does not publish it to Pages or
 change a tagged release.
 
-All fourteen families offer **Light (300), Regular (400), Medium (500) and Bold
-(700)**, each with a matching italic. That’s 112 static styles. In the
+All eighteen families offer **Light (300), Regular (400), Medium (500) and Bold
+(700)**, each with a matching italic. That’s 144 static styles. In the
 [type tester](https://agenttf.nothuman.work/#tester), type a line
 and compare the four weights at the same size. Picking a new family keeps
 your text, style and any size you set.
@@ -105,6 +106,30 @@ The standalone `dist/fable/Fable.zip` includes 32 TTFs, the 32 matching
 WOFF2s, the OFL, a README, a manifest and checksums. See the
 [Fable guide](fable/README.md) for the repertoire and installation notes.
 
+## Sonnet
+
+In **Sonnet 1.000** every letter with two strokes begins light and ends heavy,
+like the iambs of a sonnet. Tap the word in time to beat its ten strokes
+against the ten syllables of Shakespeare’s line. Below it, one poem runs
+through the working families: **Sonnet Mono** marks its stresses in 600-unit
+cells, **Sonnet Sans** sets the house rules beside the stairs and
+**Sonnet Serif** sets all fourteen lines. Sonnet itself is a title face for
+about 20 px and up; use Sonnet Sans or Sonnet Serif below that.
+
+Designed by Claude Sonnet 5.6 for agenTTF. Unrelated typefaces are also called
+Sonnet, so use the supplied URLs, not `local("Sonnet")`. The PostScript names
+of this collection include `AgenTTF`.
+
+```sh
+uv run --frozen python sonnet/build.py
+uv run --frozen pytest -q sonnet/test_sonnet.py
+(cd dist/sonnet && sha256sum --check Sonnet.zip.sha256)
+```
+
+The standalone `dist/sonnet/Sonnet.zip` includes 32 TTFs, the 32 matching
+WOFF2s, the OFL, a README, a manifest and checksums. See the
+[Sonnet guide](sonnet/README.md) for sizes, characters and terminal notes.
+
 ## Install or embed the public Codex text edition
 
 The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [GitHub Pages build](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
@@ -119,10 +144,10 @@ mise exec -- python tools/package_public.py
 The last command writes `build/Codex-Fonts-2.401.zip` with 24 TTFs, 24 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
-`sha256sum --check SHA256SUMS`. The workflow rebuilds all four kits, compares
-their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip`, `Fable.zip`
-and the matching `.zip.sha256` files to its runs. Download all eight and run
-`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256` to verify the archives before
+`sha256sum --check SHA256SUMS`. The workflow rebuilds all five kits, compares
+their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip`, `Fable.zip`,
+`Sonnet.zip` and the matching `.zip.sha256` files to its runs. Download all ten and run
+`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256 Sonnet.zip.sha256` to verify the archives before
 unzipping. Run artifacts expire and require GitHub sign-in. The workflow
 does not publish a Release or Pages.
 

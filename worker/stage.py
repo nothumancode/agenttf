@@ -18,8 +18,8 @@ RELEASE = json.loads((HERE / "release.json").read_text())
 DOWNLOADS = f"https://github.com/nothumancode/agenttf/releases/download/{RELEASE['tag']}/"
 PUBLIC = (
     "index.html", "fonts.css", "screen.css", "mark.svg", "codex.svg", "cells.txt",
-    "controls.js", "crescendo.js", "eclipse.js", "fox.js", "matrix.js", "stage.js",
-    "OFL.txt", "Astra-OFL.txt", "Fable-OFL.txt", "Opus-OFL.txt", "LICENSE-CODE.txt",
+    "controls.js", "crescendo.js", "eclipse.js", "fox.js", "matrix.js", "metre.js", "stage.js",
+    "OFL.txt", "Astra-OFL.txt", "Fable-OFL.txt", "Opus-OFL.txt", "Sonnet-OFL.txt", "LICENSE-CODE.txt",
 )
 
 
@@ -35,8 +35,8 @@ def check_release():
 
 
 def stage():
-    if set(RELEASE["archives"]) != {"Astra.zip", "Codex-Fonts.zip", "Opus.zip", "Fable.zip"}:
-        raise ValueError("The Worker needs all four public release kits")
+    if set(RELEASE["archives"]) != {"Astra.zip", "Codex-Fonts.zip", "Opus.zip", "Fable.zip", "Sonnet.zip"}:
+        raise ValueError("The Worker needs all five public release kits")
     with TemporaryDirectory(dir=BUILD) as temp:
         assets = Path(temp) / "public"
         (assets / "fonts").mkdir(parents=True)
