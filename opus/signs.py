@@ -40,6 +40,14 @@ def space(P):
     return Glyph(Shape(), 0, w, (0, 0), width=round(w))
 
 
+def line_cross(a, b, c, d):
+    """Where the line through a and b meets the line through c and d."""
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = a, b, c, d
+    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    p, q = x1 * y2 - y1 * x2, x3 * y4 - y3 * x4
+    return (p * (x3 - x4) - (x1 - x2) * q) / den, (p * (y3 - y4) - (y1 - y2) * q) / den
+
+
 # ---------------------------------------------------------------- points and quotes
 
 def point_r(P):
@@ -47,16 +55,19 @@ def point_r(P):
 
 
 def comma_at(P, x, y, r=None):
-    """A struck point with a tail that draws out to the lower left; turned, it opens a quotation."""
+    """A struck point whose right side runs on into a tail; turned, it opens a quotation."""
     r = point_r(P) if r is None else r
-    head = dot(P, x, y, r)
+    lean = 24 if P.drops else 20
+    ux, uy = polar(lean)
+    # the right end of the point, where its edge climbs at lean + 90
+    qx, qy = x + 1.1 * r * ux, y + 1.1 * r * uy
     if P.drops:
-        tail = path(at(x + r * 1.02, y + r * .12, 270), corner(x - r * .62, y - r * 2.25, 226, None),
-                    corner(x - r * .86, y - r * 2.02, None, 42), corner(x + r * .18, y - r * .5, 72, None), corner(x + r * .2, y + r * .2))
+        tail = path(corner(x - r * .62, y - r * 2.25, None, 40), corner(qx, qy, lean + 90, None), corner(x, y),
+                    corner(x + r * .14, y - r * .55, 262, None), corner(x - r * .90, y - r * 2.0, 222, None))
     else:
-        tail = path(at(x + r * 1.03, y + r * .10, 270), corner(x - r * .30, y - r * 2.1, 238, None),
-                    corner(x - r * .98, y - r * 1.94, None, 58), corner(x + r * .1, y - r * .6), corner(x + r * .2, y + r * .2))
-    return head | tail
+        tail = path(corner(x - r * .30, y - r * 2.1, None, 50), corner(qx, qy, lean + 90, None), corner(x, y),
+                    corner(x + r * .06, y - r * .6), corner(x - r * .98, y - r * 1.94, 236, None))
+    return dot(P, x, y, r) | tail
 
 
 @glyph(".")
@@ -399,7 +410,6 @@ def angle_quote(P, x, h, w, y):
     c = h / w
     a, b = (x + w, y + h), (x + w + fine * 1.15, y + h)
     e, d = (x + w, y - h), (x + w + heavy * 1.15, y - h)
-    from capitals import line_cross
     inner = line_cross(b, (b[0] - w, y), d, (d[0] - w, y)) if abs(fine - heavy) > 1 else (x + fine * 1.15, y)
     if P.drops:
         up = poly((x, y), a, b, (b[0] - w, y))
@@ -550,7 +560,6 @@ def divide(P):
 def less(P):
     t, w, y = line_w(P), sum_w(P) * .96, math_y(P)
     h, v = 218, t * 1.10
-    from capitals import line_cross
     a, b = (w, y + h - v), (w, y + h)
     p = (0, y + v * .52)
     slope = (b[1] - p[1]) / w
@@ -595,7 +604,6 @@ def asciicircum(P):
     h = 290
     v = t * 1.18
     m = w / 2
-    from capitals import line_cross
     inner = line_cross((v, y1 - h), (m - v * .42 + v, y1), (w - v, y1 - h), (m + v * .42 - v, y1))
     return Glyph(poly((0, y1 - h), (v, y1 - h), inner, (w - v, y1 - h), (w, y1 - h), (m + v * .42, y1), (m - v * .42, y1)), 0, w, (.8, .8))
 

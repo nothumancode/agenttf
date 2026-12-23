@@ -31,20 +31,22 @@ def upright_pairs():
     ]
 
 
-def italic_pairs():
-    rows = upright_pairs()
-    rows += [("f", "f", -10)]
-    return rows
+# characters each voice never kerns
+TABULAR = {"sans": "0123456789"}
 
 
-def designed(chars, italic, rows=None):
+def pairs(kind, italic):
+    """The drawn pairs, scaled to each voice's fit."""
+    f = {"opus": 1.0, "serif": .95, "sans": .8}[kind]
+    return [(a, b, round(v * f)) for a, b, v in upright_pairs() + ([("f", "f", -10)] if italic else [])]
+
+
+def designed(chars, rows):
     """The drawn pairs, applied to every accented form of their letters."""
     groups = {}
     for ch in chars:
         groups.setdefault(unicodedata.normalize("NFD", ch)[0], []).append(ch)
     out = {}
-    if rows is None:
-        rows = italic_pairs() if italic else upright_pairs()
     for left, right, value in rows:
         for a in (c for base in left for c in groups.get(base, [])):
             for b in (c for base in right for c in groups.get(base, [])):
@@ -52,14 +54,14 @@ def designed(chars, italic, rows=None):
     return out
 
 
-def features(cmap, glyphs, grown, italic, rows=None, fixed=""):
+def features(cmap, glyphs, grown, rows, fixed=""):
     """kern: give back what the box took (two class lookups), then the drawn pairs with every
     pair held at least fit.CLEARANCE units apart (one glyph-pair lookup). Characters in fixed
     (tabular figures) are never kerned, on either side."""
     fitter = Fitter(glyphs)
     name = {chr(code): glyph for code, glyph in cmap.items()}
     grown = {ch: sides for ch, sides in given_back(grown).items() if ch not in fixed}
-    drawn = designed(glyphs, italic, rows)
+    drawn = designed(glyphs, rows)
     inked = [ch for ch in glyphs if ch in fitter.left and ch not in fixed]
     pairs = {}
     for a in inked:
@@ -72,6 +74,11 @@ def features(cmap, glyphs, grown, italic, rows=None, fixed=""):
                     given += ceil(need - total)
             if given:
                 pairs[a, b] = given
+    # a tail that hangs back under a word space gives half of it back
+    for ch, (left, _) in grown.items():
+        if left:
+            for space in " \xa0":
+                pairs[space, ch] = round(left * .5)
     everything = " ".join(name[ch] for ch in sorted(glyphs) if ch not in fixed)
     lines = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", f"@ALL = [{everything}];"]
     for side, index in (("right", 1), ("left", 0)):

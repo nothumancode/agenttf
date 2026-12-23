@@ -247,11 +247,14 @@ def ess(P, w, y0, y1, R, t, lean=None, cap=False):
     spine = R * (1.08 if P.drops else 1.0)
     nx, ny = polar(lean + 90)
     out, inn = .260 * h, (.212 if P.drops else .235) * h
-    # the inside of the turn keeps moving: long handles into the extreme, short ones out of it
-    edge = [at(cx - .01 * w, y1, 180, 1.03), at(0, y1 - out, 270, 1.0, ho=.115 * h),
-            at(cx - nx * spine / 2, cy - ny * spine / 2, lean, 1.0, ho=(.165 if P.drops else .19) * w),
-            at(w - side, y0 + inn, 270, hi=(.088 if P.drops else .09) * h)]
-    edge[2].hi = .27 * w
+    if P.drops and R > .27 * w:
+        # a heavy spine runs from turn to turn as one curve
+        edge = [at(cx - .01 * w, y1, 180, 1.03), at(0, y1 - .285 * h, 270, ho=.245 * h), at(w - R * .87, y0 + .214 * h, 270, hi=.135 * h)]
+    else:
+        # the inside of the turn keeps moving: long handles into the extreme, short ones out of it
+        edge = [at(cx - .01 * w, y1, 180, 1.03), at(0, y1 - out, 270, 1.0, ho=.115 * h),
+                at(cx - nx * spine / 2, cy - ny * spine / 2, lean, 1.0, hi=.27 * w, ho=(.165 if P.drops else .19) * w),
+                at(w - side, y0 + inn, 270, hi=(.088 if P.drops else .09) * h)]
     if P.drops:
         k = (.28 if cap else .31) * R + 12
         o_ = Oval.mid(k + .015 * w, y0 + .21 * h, k, k * 1.1, -.24)

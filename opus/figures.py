@@ -206,7 +206,6 @@ def whorl(P, w, F):
     top = F * (.625 if P.drops else .635)
     outer, hole = P.ring(0, w, y0, top, R, R, t)
     mid = (y0 + top) / 2
-    shoulder = F * .425
     if P.drops:
         k = drop_r(P)
         o = Oval.mid(w * .95 - k, y1 - .195 * F, k, k * 1.1, -.24)
@@ -217,7 +216,7 @@ def whorl(P, w, F):
         c = t * 1.12
         head = [corner(w * .925, y1 - .10 * F - c, 336, None), corner(w * .925, y1 - .10 * F, None, 153)]
         crest, inner = w * .585, w * .585
-    back_ = path(at(crest, y1, 180), corner(0, mid, 270, None), corner(R, mid), at(R, shoulder - .02 * F, 90),
+    back_ = path(at(crest, y1, 180), corner(0, mid, 270, None), corner(R, mid), at(hole.node(270).x, hole.node(270).y, 90),
                  at(inner, y1 - t * 1.08, 0), *head)
     return (back_ - hole.shape) | (outer.shape - hole.shape)
 
