@@ -1,6 +1,6 @@
 """Letters built from others: ligatures, barred and crossed letters, eszett, eth and thorn."""
 
-from outline import Drop, Oval, Shape, at, bearing, corner, join, path, polar, poly, rect
+from outline import Drop, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect
 from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bowl, drop_r, feet, hook, line_x, slab, stem, tail, wedge)
 from signs import draw
 
@@ -105,14 +105,15 @@ def eth(P):
     outer, hole = P.ring(0, w, -P.ov, top)
     R, y1 = P.R, P.asc + P.ov * .5
     x = w * .30
-    tip = P.end if P.drops else P.H
-    back_ = path(outer.node(90).but(into=None, hi=None), corner(x, y1, 158, None), corner(x + tip * .2, y1 - tip * (1.6 if P.drops else 1.06), None, 340),
-                 at(w - R, outer.cy + .02 * P.xh, 270), corner(w - R, outer.cy - 5), corner(w, outer.cy - 5))
+    if P.drops:
+        back_ = phrase((x, y1 - 4, 330, P.H * .7), (w * .66, P.xh * 1.13, 304, P.S * .62), (w - R / 2, outer.cy, 270, R))
+    else:
+        back_ = phrase((x - .02 * w - .4 * max(P.grow, 0), y1 - .03 * P.xh, 332, P.H * .92), (w * .67, P.xh * 1.10, 304, P.S * .78), (w - R / 2, outer.cy, 270, R), start=90)
     ring_ = outer.shape - hole.shape
     ink = (back_ - hole.shape) | ring_
-    t = P.H * (1.0 if P.drops else .9)
+    t = P.H * (1.0 if P.drops else .9 - .0016 * max(P.grow, 0))
     cx, cy = w * .575, P.xh + (P.asc - P.xh) * .47
-    k = .17 * P.xh
+    k = .17 * P.xh + .16 * max(P.grow, 0)
     bar = rect(cx - k, cy - t / 2, cx + k, cy + t / 2).rotate(26, cx, cy)
     return Glyph(ink | bar, 0, w, (ROUND, ROUND))
 
@@ -158,10 +159,9 @@ def germandbls(P):
 @glyph("œ")
 def oe(P):
     if P.mono:
-        q = P.heavier(.80 - .001 * P.grow, .86)
-        q.ow = 322 + q.S / 2
-        a, e = draw(q, "o"), draw(q, "e")
-        return Glyph(a.shape | (e.shape.move(552 - e.right, 0) - Shape()), 0, 552)
+        # both rings share the wall between them
+        P = P.heavier(.80 - .001 * P.grow, .86)
+        P.ow = (560 + P.R) / 2 / (.965 if P.italic else 1)
     a, e = draw(P, "o"), draw(P, "e")
     x = a.right - P.R * .96
     hole = P.ring(0, a.right, -P.ov, P.xh + P.ov)[1]
@@ -182,9 +182,9 @@ def ae(P):
     a = draw(q, "a")
     if P.italic:
         w = q.ow - .02 * q.S
-        ink = bowl(q, 0, w, -q.ov, q.xh + q.ov, "r")
-        x = w - q.S * .98
-        ink = ink | e.shape.move(x)
+        # the bowl's stem shows its corners over and under the e, so it is never read as œ
+        x = w - q.S * .94
+        ink = bowl(q, 0, w, -q.ov, q.xh + q.ov, "r") | rect(w - q.S, 0, w, q.xh) | e.shape.move(x)
         return Glyph(ink, 0, x + e.right, (ROUND, ROUND * .9)) if not P.mono else Glyph(ink, 0, x + e.right)
     x = a.right - q.S * 1.0
     e_hole = q.ring(0, q.ow * (.985 if not q.mono else 1.0), -q.ov, q.xh + q.ov)[1]
@@ -201,24 +201,32 @@ def AE(P):
     h = P.cap
     if P.mono:
         q = P.C * .92
-        x = 232
-        w = 552
-        a = poly((0, 0), (q * .98, 0), (x + q, h), (x, h))
+        more = max(P.grow, 0)
+        x = 232 + .7 * more
+        w = 552 + .3 * more
+        a = poly((0, 0), (q * (.98 - .004 * more), 0), (x + q, h), (x, h))
         ink = join(rect(x, 0, x + q, h), a, rect(x, h - t, w, h), rect(x, h * .5 - t / 2, w * .95, h * .5 + t / 2), rect(x, 0, w, t),
-                   rect(x * .42, h * .235, x + 10, h * .235 + t))
+                   rect(x * .42, h * (.235 - .0011 * more), x + 10, h * (.235 - .0011 * more) + t))
         return Glyph(ink, 0, w)
     C_ = P.C
-    x = .47 * h + .2 * C_
+    x = .47 * h + .2 * C_ + (0 if P.drops else .6 * max(P.grow, 0))
     fine = t_ if P.drops else S * .96
-    a = poly((0, 0), (fine, 0), (x + C_ * .35 + fine * .5, h), (x + C_ * .35 - fine * .5, h)) & rect(-100, 0, x + C_ * .5, h)
+    a = poly((0, 0), (fine, 0), (x + fine, h), (x, h)) & rect(-100, 0, x + C_ * .5, h)
     mid = h * .52 - t / 2
     k = .16 * h
     ink = join(rect(x, 0, x + C_, h), a, arms(P, we, (h - t, we * .95, -1, k), (mid, we * .80, 0, 0), (0, we, 1, k * 1.2)).move(x, 0),
-               ease(P, C_, t, we - C_, mid).move(x, 0), rect(line_x((0, 0), (x + C_ * .35, h), h * .27) + 2, h * .27, x + 10, h * .27 + t))
+               ease(P, C_, t, we - C_, mid).move(x, 0), rect(line_x((0, 0), (x, h), h * .27 + t) + fine * .3, h * .27, x + 10, h * .27 + t))
     if P.serif:
         from capitals import fine_stroke
-        ink = ink | (fine_stroke(P, 0, x + C_ * .35 + fine * .5, h, fine, foot="Lr") & rect(-300, 0, 900, P.rise))
+        ink = ink | (fine_stroke(P, 0, x + fine, h, fine, foot="Lr") & rect(-300, 0, 900, P.crop))
     return Glyph(ink, 0, x + we, (POINT, OPEN))
+
+
+def _open_right(P, w, x, R, thin):
+    """The left of an O w wide whose outside runs on level into a stem at x."""
+    outer, hole = P.ring(0, w, -P.ov, P.cap + P.ov, R, R, thin)
+    return path(corner(x, 0), corner(x, P.cap, None, None), outer.node(180).but(hi=None), outer.node(270),
+                outer.node(0).but(ho=None)) - (hole.shape & rect(-10, -100, x, 2000))
 
 
 @glyph("Œ")
@@ -229,15 +237,12 @@ def OE(P):
     if P.mono:
         q = P.C * .92
         w, x = 552, 270
-        outer, hole = P.ring(0, x + q * 1.3, -P.ov, h + P.ov, q, q, P.H)
-        ring_ = (outer.shape - hole.shape) & rect(-10, -100, x + q * .6, 2000)
-        ink = join(ring_, rect(x, 0, x + q, h), rect(x, h - t, w, h), rect(x, h * .5 - t / 2, w * .95, h * .5 + t / 2), rect(x, 0, w, t))
+        ink = join(_open_right(P, x + q * 1.3, x + q * .5, q, P.H), rect(x, 0, x + q, h), rect(x, h - t, w, h), rect(x, h * .5 - t / 2, w * .95, h * .5 + t / 2), rect(x, 0, w, t))
         return Glyph(ink, 0, w)
     o = draw(P, "O")
     we = width(P, "E")
     x = o.right * .72
-    outer, hole = P.ring(0, o.right, -P.ov, h + P.ov, P.RC, thin=P.H * 1.04)
-    left = (outer.shape - hole.shape) & rect(-10, -100, x + P.C * .5, 2000)
+    left = _open_right(P, o.right, x + P.C * .5, P.RC, P.H * 1.04)
     k = .16 * h
     mid = h * .52 - t / 2
     ink = join(left, rect(x, 0, x + P.C, h), arms(P, we, (h - t, we * .95, -1, k), (mid, we * .80, 0, 0), (0, we, 1, k * 1.2)).move(x, 0),

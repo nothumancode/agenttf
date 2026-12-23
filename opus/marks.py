@@ -139,12 +139,13 @@ def breve(P, y, cap=False):
 def cedilla(P, y, cap=False):
     heavy, fine = pens(P)
     neck = fine * (1.3 if P.drops else 1.0)
-    r = 62 + .10 * P.S
+    r = 62 + .10 * P.S + .35 * max(P.grow, 0)
+    side = min(heavy * .98, r + 10)
     b = y - 196
     thin = fine * (1.05 if P.drops else .92)
     return path(corner(-neck * .5, y + 24), corner(neck * .5, y + 24), corner(neck * .42, y - 46, None, 356), at(r, y - 118, 270),
                 at(-14, b, 180), corner(-r - 14, b + 16, 160, None), corner(-r - 14, b + 16 + thin, None, 340), at(-14, b + thin, 0),
-                at(r - heavy * .98, y - 118, 90), corner(-neck * .52, y - 46 - thin * .8, 176, None))
+                at(r - side, y - 118, 90), corner(-neck * .52, y - 46 - thin * .8, 176, None))
 
 
 @mark(0x0328)
@@ -152,9 +153,12 @@ def ogonek(P, y, cap=False):
     heavy, fine = pens(P)
     b = y - 190
     thin = fine * (1.05 if P.drops else .95)
-    return path(corner(heavy * .5, y + 20), corner(-heavy * .55, y + 20, None, 226), at(-66, y - 104, 270), at(16, b, 0),
-                corner(84, b + 20, 24, None), corner(84, b + 20 + thin, None, 204), at(26, b + thin, 180),
-                at(-66 + heavy * .96, y - 98, 90), corner(heavy * .5, y + 20, 50, None))
+    left = -66 - .20 * max(P.grow, 0)
+    inner = left + heavy * (.96 - .0016 * max(P.grow, 0))
+    end = max(84, inner + 58)
+    return path(corner(heavy * .5, y + 20), corner(-heavy * .55, y + 20, None, 226), at(left, y - 104, 270), at(16, b, 0),
+                corner(end, b + 20, 24, None), corner(end, b + 20 + thin, None, 204), at(max(26, inner + 8), b + thin, 180),
+                at(inner, y - 98, 90), corner(heavy * .5, y + 20, 50, None))
 
 
 @mark(0x0326)

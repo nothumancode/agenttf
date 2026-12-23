@@ -10,6 +10,8 @@ import signs
 from outline import Shape, join
 from voice import Voice
 
+# capitals stand a little further apart than the lowercase, by family
+CAPITAL_FIT = {"opus": 1.08, "serif": 1.30, "sans": 1.10}
 UPRIGHT_ONLY = set("+−=±×÷<>¬~^←↑→↓|¦_")
 
 
@@ -79,9 +81,10 @@ class Face:
                     shift = round(g.width - room - x1)
             self.anchors[ch] = g.anchor + shift
             return round(g.width), ink.move(shift)
-        shift = round(g.sb[0] * P.U - left)
+        unit = P.U * (CAPITAL_FIT[P.kind] if ch.isupper() else 1)
+        shift = round(g.sb[0] * unit - left)
         self.anchors[ch] = g.anchor + shift
-        return round(right + shift + g.sb[1] * P.U), ink.move(shift)
+        return round(right + shift + g.sb[1] * unit), ink.move(shift)
 
     def in_cell(self, ch, g, ink, middle):
         """Mono: letters sit by their body, signs by their ink."""
@@ -170,4 +173,5 @@ class Face:
         for ch in chars:
             if ch not in self.glyphs:
                 self.glyphs[ch] = self.composite(ch)
+        self.glyphs = {ch: (advance, ink.tidy() if ink else ink) for ch, (advance, ink) in self.glyphs.items()}
         return self.glyphs

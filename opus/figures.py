@@ -1,7 +1,7 @@
 """Lining figures. In Opus Sans and Opus Mono they share one width; 9 is 6 turned."""
 
 from outline import Drop, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect
-from parts import FLAT, OPEN, POINT, ROUND, Glyph, back, drop_r, line_x, slab, stem, wedge
+from parts import FLAT, OPEN, POINT, ROUND, Glyph, back, cut_end, drop_r, line_x, slab, stem, wedge
 
 GLYPHS = {}
 
@@ -42,7 +42,7 @@ def set_figure(P, shape, w, sb=(ROUND, ROUND)):
 def zero(P):
     w = width(P, "0")
     S, R, t = pens(P)
-    outer, hole = P.ring(0, w, -P.ov, P.fig + P.ov, R, R, t)
+    outer, hole = P.ring(0, w, -P.ov, P.fig + P.ov, R, R, t, most=min(P.most, 1.7))
     ink = outer.shape - hole.shape
     if P.mono:
         ink = ink | Oval.mid(w / 2, P.fig / 2, 26 + .30 * P.S, 62 + .34 * P.S, .34).shape
@@ -94,8 +94,7 @@ def two(P):
         o = Oval.mid(k + .02 * w, y1 - .20 * F, k, k * 1.1, -.24)
         nodes += [o.node(270).but(hi=None), o.node(0), o.node(90).but(ho=None), inner_top]
     else:
-        cut = t * 1.14
-        nodes += [corner(.035 * w, y1 - .115 * F, 208, None), corner(.035 * w, y1 - .115 * F - cut, None, 30), inner_top]
+        nodes += [*cut_end((w * .5, y1), .035 * w, y1 - .10 * F, t), inner_top]
     nodes += [at(w * .985 - heavy, F * .69, 270), corner(0, base * .72, 224, None)]
     return set_figure(P, path(*nodes), w)
 
@@ -119,9 +118,8 @@ def lobes(P, w, wt, F, mid):
         q = Oval.mid(k + .0 * w, y0 + .205 * F, k, k * 1.1, -.24)
         tail = [q.node(90).but(hi=None), q.node(180), q.node(270).but(ho=None)]
     else:
-        c = t * 1.12
-        head += [corner(.06 * w, y1 - .10 * F, 206, None), corner(.06 * w, y1 - .10 * F - c, None, 28)]
-        tail = [corner(.0 * w, y0 + .115 * F + c, 154, None), corner(.0 * w, y0 + .115 * F, None, 332)]
+        head += cut_end((wt * .5, y1), .06 * w, y1 - .09 * F, t)
+        tail = cut_end((w * .5, y0), 0, y0 + .10 * F, t, True)
     top = path(corner(xl, a), at(wt * .5, a, 0), at(wt, up, 90), *head, at(wt * (.50 - lean), y1 - t * 1.08, 0),
                at(wt - Ru, up - lean * hu, 270), at(wt * (.46 + lean), b, 180), corner(xl, b))
     bottom = path(at(w * .50, y0, 0), at(w, low, 90), at(w * .5, b, 180), corner(xl, b), corner(xl, a),
@@ -175,8 +173,7 @@ def five(P):
         flag = path(corner(x0, F - t * 1.05), at(x0 + w * .45, F - t * 1.05, 0), corner(w * .955, F - t * 2.1, 344, None),
                     corner(w * .985, F), corner(x0, F))
     else:
-        c = t * 1.12
-        tail = [corner(0, y0 + .115 * F + c, 154, None), corner(0, y0 + .115 * F, None, 332)]
+        tail = cut_end((w * .49, y0), 0, y0 + .10 * F, t, True)
         flag = rect(x0, F - t * 1.02, w * .94, F)
     start = F * .47
     bowl = path(at(w * .49, y0, 0), at(w, low, 90), at(w * .56, top, 180), corner(x0 + v * .5, F * .552, 210, None),
@@ -213,9 +210,8 @@ def whorl(P, w, F):
         crest = w * .60
         inner = w * .55
     else:
-        c = t * 1.12
-        head = [corner(w * .925, y1 - .10 * F - c, 336, None), corner(w * .925, y1 - .10 * F, None, 153)]
         crest, inner = w * .585, w * .585
+        head = cut_end((crest, y1), w * .945, y1 - .085 * F, t, True)
     back_ = path(at(crest, y1, 180), corner(0, mid, 270, None), corner(R, mid), at(hole.node(270).x, hole.node(270).y, 90),
                  at(inner, y1 - t * 1.08, 0), *head)
     return (back_ - hole.shape) | (outer.shape - hole.shape)

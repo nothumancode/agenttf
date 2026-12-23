@@ -3,7 +3,7 @@
 from math import cos, radians, sin
 
 from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
-from parts import (FLAT, OPEN, POINT, ROUND, Glyph, back, bowl, dot, drop_r, fine_end, line_x, open_round, slab, stem,
+from parts import (FLAT, OPEN, POINT, ROUND, Glyph, back, bowl, cut_end, dot, drop_r, fine_end, line_x, open_round, slab, stem,
                    wedge)
 
 GLYPHS = {}
@@ -62,10 +62,10 @@ def comma_at(P, x, y, r=None):
     # the right end of the point, where its edge climbs at lean + 90
     qx, qy = x + 1.1 * r * ux, y + 1.1 * r * uy
     if P.drops:
-        tail = path(corner(x - r * .62, y - r * 2.25, None, 40), corner(qx, qy, lean + 90, None), corner(x, y),
+        tail = path(corner(x - r * .62, y - r * 2.25, None, 40), corner(qx, qy, lean + 90, None, hi=r * 1.05), corner(x, y),
                     corner(x + r * .14, y - r * .55, 262, None), corner(x - r * .90, y - r * 2.0, 222, None))
     else:
-        tail = path(corner(x - r * .30, y - r * 2.1, None, 50), corner(qx, qy, lean + 90, None), corner(x, y),
+        tail = path(corner(x - r * .30, y - r * 2.1, None, 50), corner(qx, qy, lean + 90, None, hi=r * 1.15), corner(x, y),
                     corner(x + r * .06, y - r * .6), corner(x - r * .98, y - r * 1.94, 236, None))
     return dot(P, x, y, r) | tail
 
@@ -230,9 +230,8 @@ def question(P):
                    at(w * .49, y1, 180), *head, at(w * .45, y1 - t, 0), at(w - R, y1 - .285 * P.cap, 270),
                    at(xm - v0 * .45, foot + .09 * P.cap, 268), corner(xm - v1 / 2, foot))
     else:
-        c = t * 1.1
         ink = path(corner(xm + S / 2, foot), corner(xm + S / 2, foot + .06 * P.cap, None, 90), at(w, y1 - .27 * P.cap, 90),
-                   at(w * .49, y1, 180), corner(.02 * w, y1 - .115 * P.cap, 206, None), corner(.02 * w, y1 - .115 * P.cap - c, None, 28),
+                   at(w * .49, y1, 180), *cut_end((w * .49, y1), .02 * w, y1 - .10 * P.cap, t),
                    at(w * .48, y1 - t * 1.02, 0), at(w - R, y1 - .285 * P.cap, 270), corner(xm - S / 2, foot + .08 * P.cap, 270, None),
                    corner(xm - S / 2, foot))
     return lone(ink | dot(P, xm, base, r), (ROUND, ROUND))
@@ -404,19 +403,11 @@ def braceright(P):
 
 def angle_quote(P, x, h, w, y):
     """A chevron pointing left: fine above, heavy below, as the whole note has it."""
-    heavy, fine = (P.S * .98, P.H * 1.35) if P.drops else (P.S * .96, P.S * .94)
-    top, tip, bot = (x + w, y + h), (x, y), (x + w, y - h)
-    up = poly((x, y), (top[0] - fine * 0, top[1]), (top[0] + fine * 1.1, top[1]), (x + fine * 1.25, y))
-    c = h / w
-    a, b = (x + w, y + h), (x + w + fine * 1.15, y + h)
-    e, d = (x + w, y - h), (x + w + heavy * 1.15, y - h)
-    inner = line_cross(b, (b[0] - w, y), d, (d[0] - w, y)) if abs(fine - heavy) > 1 else (x + fine * 1.15, y)
-    if P.drops:
-        up = poly((x, y), a, b, (b[0] - w, y))
-        dn = poly((x, y), e, d, (d[0] - w, y))
-        trim = poly((x, y), a, (a[0] + 900, a[1]), (e[0] + 900, e[1]), e)
-        return (up | dn) & trim
-    return poly((x, y), e, d, inner, b, a)
+    heavy, fine = (P.S * 1.10, P.H * 1.50) if P.drops else (P.S * 1.10, P.S * 1.08)
+    slope = h / w
+    # the inner edges meet where they cross, so the two strokes turn one clean corner
+    inner = (x + (heavy + fine) / 2, y + (heavy - fine) / 2 * slope)
+    return poly((x, y), (x + w, y - h), (x + w + heavy, y - h), inner, (x + w + fine, y + h), (x + w, y + h))
 
 
 @glyph("‹")
@@ -684,28 +675,23 @@ def draw_roman(P, ch):
 
 @glyph("£")
 def sterling(P):
+    """An f that stands on the foot of an L."""
     S, R, t = fig_pens(P)
     F = P.fig
-    w = {"opus": 430, "serif": 432, "sans": 440, "mono": 460}[P.kind] + .6 * P.grow * (0 if P.mono else 1)
-    x = w * .20
-    y1 = F + P.ov
-    knee = F * .70
-    base = t * 1.04
+    w = {"opus": 430, "serif": 432, "sans": 440, "mono": 460}[P.kind] + .8 * P.grow * (0 if P.mono else 1)
+    x = w * .19
+    y1, knee, crest = F + P.ov, F * .70, w * .60
     if P.drops:
         k = drop_r(P)
         o = Oval.mid(w * .93 - k, y1 - .195 * F, k, k * 1.1, -.24)
         head = [o.node(270).but(hi=None), o.node(0), o.node(90).but(ho=None)]
-        crest = w * .60
     else:
-        c = t * 1.12
-        head = [corner(w * .93, y1 - .10 * F - c, 336, None), corner(w * .93, y1 - .10 * F, None, 153)]
-        crest = w * .60
-    post = path(at(crest, y1, 180), at(x, knee, 270), corner(x, F * .3, 270, None), corner(0, base * .6, 236, None) if P.drops else
-                corner(.03 * w, base * .8, 232, None), corner(0 if P.drops else .03 * w, 0), corner(S * 1.4, 0), corner(x + S * .82, base, None, 62),
-                at(x + S, F * .32, 90), at(x + S, knee - .02 * F, 90), at(crest - w * .02, y1 - t * 1.06, 0), *head)
-    foot = wedge(P, 0, w * .97, 0, base, 1, .13 * F) if P.drops else rect(.03 * w, 0, w * .96, base)
-    bar_ = rect(.02 * w, F * .455, w * .70, F * .455 + t * .98)
-    return figure(P, join(post, foot, bar_), w)
+        head = cut_end((crest, y1), w * .94, y1 - .085 * F, t, True)
+    post = path(at(crest, y1, 180), at(x, knee, 270), corner(x, 0), corner(x + S, 0), at(x + S, knee - .02 * F, 90),
+                at(crest - w * .02, y1 - t * 1.06, 0), *head)
+    base = t * 1.04
+    foot = wedge(P, 0, w * .97, 0, base, 1, .13 * F) if P.drops else rect(0, 0, w * .96, base)
+    return figure(P, join(post, foot, rect(0, F * .455, w * .70, F * .455 + t * .98)), w)
 
 
 @glyph("¥")
@@ -774,41 +760,25 @@ def currency(P):
 
 @glyph("§")
 def section(P):
-    from lower import ess
-    w = {"opus": 330, "serif": 334, "sans": 350, "mono": 380}[P.kind] + .5 * P.grow * (0 if P.mono else 1)
+    """Two slurs that close round one turned hole; either is the other, turned."""
+    w = {"opus": 356, "serif": 358, "sans": 366, "mono": 390}[P.kind] + .7 * P.grow * (0 if P.mono else 1)
     y0, y1 = P.desc * .60, P.cap + P.ov
     h = y1 - y0
-    q = P.heavier(.86, .95)
-    s = ess(q, w, 0, h * .60, q.R, q.H * 1.1)
-    return Glyph(join(s.move(0, y0 + h * .40), s.move(0, y0)), 0, w, (ROUND, ROUND)) if False else Glyph(_section(P, w, y0, y1), 0, w,
-                                                                                                        (ROUND, ROUND))
-
-
-def _section(P, w, y0, y1):
-    """Two slurs that share a turned hole."""
-    h = y1 - y0
     cx, cy = w / 2, (y0 + y1) / 2
-    R, t = P.R * .84, P.H * 1.02
-    top = cy + .235 * h
-    lean = -30
-    nx, ny = polar(lean + 90)
-    k = .30 * R + 11
-    ring_ = Oval(0, cy - .245 * h, w, cy + .245 * h, .30 if P.drops else .22, 1.0)
-    hole = Oval(R, cy - .245 * h + t * 1.5, w - R, cy + .245 * h - t * 1.5, .46 if P.drops else .34, 1.0)
-    mid = ring_.shape - hole.shape
-    # the upper hook leaves the ring on its left and closes at the upper right
-    hx = .10 * w
+    R, t = P.R * .82, P.H * 1.02
+    l = .10 * w
+    yl, yr = y1 - .175 * h, cy - .005 * h
     if P.drops:
+        k = drop_r(P, .92)
         o = Oval.mid(w * .93 - k, y1 - .115 * h, k, k * 1.1, -.24)
         head = [o.node(270).but(hi=None), o.node(0), o.node(90).but(ho=None)]
     else:
-        c = t * 1.1
-        head = [corner(w * .90, y1 - .062 * h - c, 334, None), corner(w * .90, y1 - .062 * h, None, 153)]
-    side = R * 1.0
-    arc = path(at(w * .50, y1, 180), at(hx, y1 - .155 * h, 270), corner(w * .42, cy + .215 * h, 326, None),
-               corner(w * .70, cy + .225 * h), at(hx + side, y1 - .150 * h, 90), at(w * .49, y1 - t * 1.05, 0), *head)
-    arc = arc - hole.shape
-    return join(mid, arc, arc.turn(cx, cy))
+        head = cut_end((w * .50, y1), w * .92, y1 - .055 * h, t, True)
+    end = cy - .165 * h
+    slur = path(at(w * .50, y1, 180), at(l, yl, 270, ho=.15 * h), at(w - R, yr - .035 * h, 270, hi=.10 * h),
+                corner(w * .47, end + t * .3, 216, None), corner(w * .51, end - t * .5, None, 30), at(w, yr + .035 * h, 90, ho=.15 * h),
+                at(l + R, yl + .03 * h, 90, hi=.075 * h), at(w * .49, y1 - t * 1.05, 0), *head)
+    return Glyph(slur | slur.turn(cx, cy), 0, w, (ROUND, ROUND))
 
 
 @glyph("¶")
@@ -833,7 +803,7 @@ def at_sign(P):
     q.xh = P.xh * (.80 if not P.mono else .72)
     q.notch = q.xh * .08
     t = q.H * 1.05
-    outer, hole = q.ring(0, w, y0, y1, q.S * 1.06, q.S * 1.0, t, P.turn * (.55 if P.drops else .4))
+    outer, hole = q.ring(0, w, y0, y1, q.S * .92, q.S * .92, t, P.turn * (.45 if P.drops else .4), most=1.5 if P.drops else P.most)
     # the letter: a ring and a stem that carries on into the outer oval
     base = (y0 + y1) / 2 - q.xh * .50
     cx = w * (.47 if not P.mono else .45)
@@ -842,53 +812,41 @@ def at_sign(P):
     let = bowl(q, x, x + aw, base - q.ov, base + q.xh + q.ov, "r", R=q.S * 1.02)
     sx = x + aw - q.S
     let = let | rect(sx, base + q.xh * .3, sx + q.S, base + q.xh)
-    # its tail runs up into the outer oval on the right
-    rx = w - q.S
-    mid = outer.cy
-    tail_ = path(at(sx, base + .24 * q.xh, 270), at((sx + q.S + rx) / 2 + q.S * .25, base - q.ov, 0),
-                 at(w, mid, 90, ho=None), corner(w, mid + 30), corner(rx, mid + 30), at(rx, mid - .02 * (y1 - y0), 270),
-                 at((sx + q.S + rx) / 2 + q.S * .34, base - q.ov + t, 180), at(sx + q.S, base + .26 * q.xh, 90),
-                 corner(sx + q.S, base + .4 * q.xh), corner(sx, base + .4 * q.xh))
+    # its foot runs up into the outer oval on the right
+    side, inner = outer.node(90), hole.node(90)
+    mid = (sx + q.S + inner.x) / 2
+    foot = path(at(sx, base + .24 * q.xh, 270), at(mid + q.S * .1, base - q.ov, 0), corner(side.x, side.y, 90, None),
+                corner(inner.x, inner.y, None, 270), at(mid + q.S * .1, base - q.ov + t, 180), at(sx + q.S, base + .26 * q.xh, 90),
+                corner(sx + q.S, base + .4 * q.xh), corner(sx, base + .4 * q.xh))
     low = outer.where(x=w * .80, near=3.5)
     d, a, b = fine_end(P, outer, low, q.end if P.drops else t, cut=None if P.drops else 90)
     arc = outer.arc(0, low)
-    big = path(corner(w, mid - 5) if False else arc[0].but(into=None, hi=None), *arc[1:-1], arc[-1].but(out=None),
+    big = path(arc[0].but(into=None, hi=None), *arc[1:-1], arc[-1].but(out=None),
                corner(*b, None, d + 180 - (8 if P.drops else 0)), back(hole.node(0)).but(hi=None), back(hole.node(270)),
-               back(hole.node(180)), back(hole.node(90)).but(out=None, ho=None), corner(rx, mid - .02 * (y1 - y0)))
-    return Glyph(join(big, tail_, let), 0, w, (.8, .8) if not P.mono else (0, 0))
+               back(hole.node(180)), back(inner).but(out=None, ho=None))
+    return Glyph(join(big, foot, let), 0, w, (.8, .8) if not P.mono else (0, 0))
 
 
 @glyph("&")
 def ampersand(P):
-    """One phrase: down the full stroke, round a whole turned bowl and out over its own path."""
-    w = {"opus": 640, "serif": 640, "sans": 606, "mono": 520}[P.kind] + .8 * P.grow * (0 if P.mono else 1)
-    S, R, t = P.C * (1.04 if not P.mono else .92), P.RC * (.96 if not P.mono else .90), P.H * 1.06
+    """One phrase: over a small loop, down the full stroke, round a wide bowl and up into a drop."""
+    from capitals import full_stroke
+    w = {"opus": 640, "serif": 640, "sans": 606, "mono": 530}[P.kind] + 1.1 * P.grow * (0 if P.mono else 1)
+    S, R, t = P.C * (1.08 if not P.mono else .92), P.RC * (.98 if not P.mono else .88), P.H * (1.08 if P.drops else 1.0)
     F, y1 = P.cap, P.cap + P.ov
-    low = F * .56
-    lw = w * (.70 if not P.mono else .76)
-    outer, hole = P.ring(0, lw, -P.ov, low, R, S * .8, t, P.turn * .9)
-    # the upper loop
-    ux, uw = w * (.13 if not P.mono else .14), w * (.40 if not P.mono else .48)
-    up, uh = P.ring(ux, ux + uw, F * .50, y1, R * .82, R * .78, t * .95, P.turn * .8)
-    # the full stroke, from the loop's left side to the lower right
-    x0, x1 = ux + S * .02, w
-    foot = S * 1.18
-    yb = F * .70
-    full = path(corner(x1 - foot, 0), corner(x1, 0), corner(ux + S * 1.05, yb, 122, None) if False else corner(ux + R * .82 + S * .30, yb),
-                corner(ux + .02 * w, yb))
-    ink = join(outer.shape - hole.shape, up.shape - uh.shape)
-    ink = (ink | (full & rect(-90, 0, 3000, F * .72))) - uh.shape
-    # the arm that comes up on the right
-    ax, ay = w * .97, F * .47
+    lx, lw = w * .155, w * (.42 if not P.mono else .48)
+    side = R * (.80 - .0022 * max(P.grow, 0))
+    loop, eye = P.ring(lx, lx + lw, F * .50, y1, side, side, t * .95, P.turn * .8)
     if P.drops:
-        k = drop_r(P, .94)
-        o = Oval.mid(ax - k, F * .50 - k, k, k * 1.1, -.24)
-        arm = path(corner(w * .60, F * .03), corner(w * .66, F * .0 + 10), at(o.node(90).x, o.node(90).y, 90), corner(ax - t * 1.4, o.cy, None, 262))
-        ink = join(ink, arm, o.shape)
+        k = drop_r(P)
+        o = Oval.mid(w * .97 - k, F * .47 - k, k, k * 1.1, -.24)
+        end = [o.node(90).but(hi=None), o.node(180), o.node(270).but(ho=None)]
     else:
-        arm = poly((w * .62, F * .06), (w * .74, F * .06), (ax, ay), (ax - S * .96, ay))
-        ink = ink | arm
-    return Glyph(ink, 0, w, (ROUND, POINT))
+        end = [corner(w * .97, F * .47, 82, None), corner(w * .97 - S * .92, F * .47, None, 262)]
+    bowl_ = path(corner(lx + lw * .84, F * .64, None, 196), at(0, F * .27, 270), at(w * .36, -P.ov, 0), *end, at(w * .42, t, 180),
+                 at(R, F * .285, 90), corner(lx + 2 + (.135 / .70) * (w - S - lx - 2) + .30 * S, F * .565, 20, None))
+    full = full_stroke(P, lx + 2, w, F * .70, S, head=False, k=P.spur * .8)
+    return Glyph(join(loop.shape - eye.shape, bowl_ - eye.shape, full - eye.shape), 0, w, (ROUND, POINT))
 
 
 @glyph("#")
@@ -936,16 +894,13 @@ for _ch, _d in (("¹", "1"), ("²", "2"), ("³", "3")):
 def fraction(P, num, den):
     if P.mono:
         h = P.fig * .47
-        a, wa = small(P, num, h, .60)[0], 0
-        c, wc = small(P, den, h, .60)[0], 0
+        a, c = small(P, num, h, .60)[0], small(P, den, h, .60)[0]
+        W, t = 576, P.H * .80
         a = a.move(-a.bounds[0], P.cap - h)
-        c = c.move(-c.bounds[0], 0)
-        wa, wc = a.bounds[2], c.bounds[2]
-        t = P.H * .72
-        W = 580
-        ink = join(a, c.move(W - wc, 0))
-        y = P.cap / 2
-        return Glyph(ink | rect(40, y - t / 2, W - 40, y + t / 2).rotate(0, W / 2, y), 0, W)
+        c = c.move(W - c.bounds[2], 0)
+        m, run = (a.bounds[2] + c.bounds[0]) / 2, 128
+        bar_ = poly((m - run - t * .56, 0), (m - run + t * .56, 0), (m + run + t * .56, P.cap), (m + run - t * .56, P.cap))
+        return Glyph(join(a, bar_, c), 0, W)
     h = P.fig * .58
     a = small(P, num, h, .80)[0]
     c = small(P, den, h, .80)[0]
@@ -1065,6 +1020,6 @@ def trademark(P):
 def mu(P):
     if P.italic:
         g = draw(P, "u")
-        return Glyph(g.shape | rect(0, P.desc, P.S, P.xh * .4), g.left, g.right, g.sb, g.anchor)
+        return Glyph(g.shape | stem(P, 0, P.desc, P.xh * .7, foot="r" if P.drops else ""), g.left, g.right, g.sb, g.anchor)
     g = draw(P, "u")
     return Glyph(g.shape | stem(P, 0, P.desc, P.xh * .5, foot="Lr" if P.serif else "r"), g.left, g.right, g.sb, g.anchor)

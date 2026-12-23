@@ -10,6 +10,7 @@ anticlockwise around ink, in units of 1/1000 em with y up.
 from math import asin, atan2, cos, degrees, hypot, pi, radians, sin, sqrt, tan
 
 import pathops
+from fontTools.pens.recordingPen import RecordingPen
 
 UNION, CUT, KEEP = pathops.PathOp.UNION, pathops.PathOp.DIFFERENCE, pathops.PathOp.INTERSECTION
 
@@ -162,6 +163,41 @@ class Shape:
         c, s = polar(deg)
         return self._map(c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy)
 
+    def tidy(self, least=3.0, speck=150):
+        """The same shape without the crumbs booleans leave: a side shorter than least closes up,
+        its neighbours meeting in its place, and a contour smaller than speck is dropped."""
+        out = pathops.Path()
+        pen = out.getPen()
+        for sides in contours(self):
+            while len(sides) > 2:
+                k = min(range(len(sides)), key=lambda i: length(sides[i]))
+                if length(sides[k]) >= least:
+                    break
+                (a, b), after = (sides[k][0], sides[k][-1]), sides[(k + 1) % len(sides)]
+                before = sides[k - 1]
+                # the longer neighbour keeps its end, so the curve that shows most is not disturbed
+                if length(before) >= length(after):
+                    dx, dy, near = a[0] - b[0], a[1] - b[1], after
+                    near[0] = a
+                    if len(near) == 4:
+                        near[1] = (near[1][0] + dx, near[1][1] + dy)
+                else:
+                    dx, dy, near = b[0] - a[0], b[1] - a[1], before
+                    near[-1] = b
+                    if len(near) == 4:
+                        near[2] = (near[2][0] + dx, near[2][1] + dy)
+                del sides[k]
+            if len(sides) < 2 or abs(area(sides)) < speck:
+                continue
+            pen.moveTo(sides[0][0])
+            for i, side in enumerate(sides):
+                if len(side) == 4:
+                    pen.curveTo(*side[1:])
+                elif i < len(sides) - 1:
+                    pen.lineTo(side[1])
+            pen.closePath()
+        return Shape(out)
+
     @property
     def bounds(self):
         return self.path.bounds if self else (0, 0, 0, 0)
@@ -174,6 +210,50 @@ class Shape:
         """Leftmost and rightmost ink between two heights, or None."""
         part = self & rect(-3000, y0, 5000, y1)
         return (part.bounds[0], part.bounds[2]) if part else None
+
+
+def contours(shape):
+    """The closed contours of a shape, each a list of sides: [p, q] or [p, handle, handle, q]."""
+    pen = RecordingPen()
+    shape.path.draw(pen)
+    out, sides, here = [], [], None
+    for op, points in pen.value:
+        if op == "moveTo":
+            sides, here = [], points[0]
+        elif op in ("lineTo", "curveTo"):
+            if hypot(points[-1][0] - here[0], points[-1][1] - here[1]) > 1e-6:
+                sides.append([here, *points])
+            here = points[-1]
+        elif op == "closePath":
+            if sides:
+                first = sides[0][0]
+                if hypot(first[0] - here[0], first[1] - here[1]) > 1e-6:
+                    sides.append([here, first])
+                out.append(sides)
+        else:
+            raise ValueError(op)
+    return out
+
+
+def spot(side, t):
+    """The point at t on a side."""
+    points = side
+    while len(points) > 1:
+        points = [((1 - t) * p[0] + t * q[0], (1 - t) * p[1] + t * q[1]) for p, q in zip(points, points[1:])]
+    return points[0]
+
+
+def length(side):
+    if len(side) == 2:
+        return hypot(side[1][0] - side[0][0], side[1][1] - side[0][1])
+    points = [spot(side, k / 8) for k in range(9)]
+    return sum(hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(points, points[1:]))
+
+
+def area(sides):
+    """The signed area a contour encloses, measured on eight chords to a curve."""
+    points = [spot(side, k / 8) for side in sides for k in (range(8) if len(side) == 4 else (0,))]
+    return sum(p[0] * q[1] - p[1] * q[0] for p, q in zip(points, points[1:] + points[:1])) / 2
 
 
 def join(*shapes):

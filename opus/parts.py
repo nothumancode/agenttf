@@ -9,7 +9,7 @@ an Opus letter half a revolution and its parts land where they were.
 
 from math import cos, hypot, radians, sin, tan
 
-from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
+from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned, wrap)
 
 
 class Glyph:
@@ -47,6 +47,26 @@ def stem(P, x, y0, y1, w=None, head="", foot="", spur=None, lean=30):
     k, up = size(head, "l")
     nodes += [corner(x - k, y1), corner(x - k, y1 - tip, None, 360 - lean), at(x, y1 - up, 270)] if k else [corner(x, y1)]
     return path(*nodes)
+
+
+def bracket(P, p, edge, k, up, home=False):
+    """The spur of an Opus Serif diagonal at p, where the stroke's edge leaves its flat end in the
+    direction edge: k units out (left if negative), up 1 at a foot and -1 at a head. Both handles
+    point at the crossing of the spur's line and the edge, so the curve bends once. Nodes run from
+    the flat into the stroke, or the other way home."""
+    (x, y), (vx, vy) = p, polar(edge)
+    if not k:
+        return [corner(x, y)]
+    tx, ty = x + k, y + up * P.tip
+    out = 180 - 18 * up if k > 0 else 18 * up
+    dx, dy = polar(out)
+    den = dx * vy - dy * vx
+    a = ((x - tx) * vy - (y - ty) * vx) / den
+    reach_ = ((x - tx) * dy - (y - ty) * dx) / den + .45 * a
+    lx, ly = x + vx * reach_, y + vy * reach_
+    if home:
+        return [at(lx, ly, edge + 180), corner(tx, ty, out + 180, None), corner(tx, y)]
+    return [corner(tx, y), corner(tx, ty, None, out), at(lx, ly, edge)]
 
 
 def feet(P):
@@ -122,6 +142,19 @@ def fine_end(P, outer, u, w=None, spread=10, cut=None):
     return d, (x, y), (x + nx * w, y + ny * w)
 
 
+def cut_end(crest, x, y, t, inner_first=False):
+    """A level cut in Opus Sans and Opus Mono: the two corners at x where a stroke t thick stops after
+    leaving its crest. The angle comes from the arc itself, so the curve never kinks on its way."""
+    level = 0 if x > crest[0] else 180
+    lean = 1.55 * wrap(bearing(crest, (x, y)) - level)
+    d = level + lean
+    c = t / cos(radians(lean)) * (-1 if y < crest[1] else 1)
+    ends = [(x, y), (x, y + c)]
+    if inner_first:
+        ends.reverse()
+    return [corner(*ends[0], d, None), corner(*ends[1], None, d + 180)]
+
+
 def back(node):
     """The same node travelled the other way."""
     return Node(node.x, node.y, node.into + 180, node.out + 180, node.s, node.ho, node.hi)
@@ -154,9 +187,9 @@ def tail(P, x, y, end, bottom, w=None):
         k = drop_r(P)
         return phrase((x + w / 2, y, 270, w), (x + w / 2, knee, 270, w), (mid, bottom + t / 2, 180, t),
                       end=Drop(end + k, bottom + .2 * P.xh, k))
-    rise = P.LEVEL * P.xh
-    return path(at(x + w, knee, 270), at(mid, bottom, 180), corner(end, bottom + rise, 180 - P.FALL, None),
-                corner(end, bottom + rise + t * 1.12, None, 360 - P.FALL), at(mid + .02 * w, bottom + t, 0),
+    rise = min(P.LEVEL * P.xh, .26 * (mid - end))
+    inner = min(mid + .02 * w, x - .42 * w)
+    return path(at(x + w, knee, 270), at(mid, bottom, 180), *cut_end((mid, bottom), end, bottom + rise, t), at(inner, bottom + t, 0),
                 at(x, knee + .02 * P.xh, 90), corner(x, y), corner(x + w, y))
 
 
@@ -185,8 +218,8 @@ def hook(P, edge, y0, reach=None, rise=None, w=None, turned_=False):
     t = P.H * 1.06
     knee, lift = .2 * P.xh + .25 * w, .02 * P.xh if rise is None else rise
     x1 = edge + w + reach
-    return [at(edge, y0 + knee, 270), at(edge + w + reach * .34, y0 - P.ov * .6, 0), corner(x1, y0 + lift, 14, None),
-            corner(x1, y0 + lift + t, None, 194), at(edge + w + reach * .42, y0 - P.ov * .6 + t, 180),
+    return [at(edge, y0 + knee, 270), at(edge + w + reach * .36, y0 - P.ov * .6, 0), corner(x1, y0 + lift, 17, None),
+            corner(x1, y0 + lift + t, None, 197), at(edge + w + reach * .50, y0 - P.ov * .6 + t, 180),
             at(edge + w, y0 + knee, 90)]
 
 

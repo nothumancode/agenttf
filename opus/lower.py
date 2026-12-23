@@ -3,7 +3,7 @@
 from math import cos, hypot, radians, sin, tan
 
 from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
-from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bowl, dot, drop_r, feet, fine_end, hook, line_x, open_round, slab,
+from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bowl, bracket, cut_end, dot, drop_r, feet, fine_end, hook, line_x, open_round, slab,
                    stem, tail, under)
 
 GLYPHS = {}
@@ -131,9 +131,9 @@ def g_serif(P):
     outer, hole = q.ring(.04 * w, .80 * w, top, P.xh + P.ov)
     low, loop = q.ring(0, .93 * w, bot, .10 * P.xh, q.R * .92, q.R * .92, P.H * .95, P.turn * .8)
     neck = phrase((.24 * w, top + .1 * P.xh, 262, P.H), (.12 * w, .20 * P.xh, 270, P.R * .62),
-                  (.40 * w, .068 * P.xh, 0, P.T * 1.5), (.62 * w, .06 * P.xh, 0, P.T * 1.4))
+                  (.40 * w, .068 * P.xh, 0, P.T * 1.5), (.72 * w, -.030 * P.xh, 334, P.T * 1.1))
     k = drop_r(P, .86)
-    ear = phrase((.60 * w, P.xh * .93, 40, P.H), (.80 * w, P.xh + P.ov - P.T * .5, 0, P.H),
+    ear = phrase((.60 * w, P.xh * .93, 40, P.H), (min(.80 * w, w - 2.7 * k), P.xh + P.ov - P.T * .5, 0, P.H),
                  end=Drop(w - k, P.xh * .955, k * .95, 1.0))
     ink = join(outer.shape - hole.shape, low.shape - loop.shape, (neck - loop.shape) - hole.shape, ear - hole.shape)
     return Glyph(ink, 0, .93 * w, (ROUND * .8, OPEN * .6), anchor=.42 * w)
@@ -295,7 +295,7 @@ def f(P):
     else:
         t_ = P.H * 1.1
         hook = path(corner(x, P.xh * .8), corner(x + S, P.xh * .8), at(x + S, knee, 90), at(cx + 30, y1 - t_, 0),
-                    corner(w, y1 - t_ * 1.02 - .016 * P.xh, 354, None), corner(w, y1 - .016 * P.xh, None, 172),
+                    *cut_end((cx + 34, y1), w, y1 - .022 * P.xh, t_, True),
                     at(cx + 34, y1, 180), at(x, knee - .02 * P.xh, 270))
     bar = rect(0, P.xh - (P.H if P.drops else P.H * .98), w * (.88 if P.drops else .95), P.xh)
     return Glyph(ink | hook | bar, 0, w, (OPEN * .7, -.1 if not P.mono else 0), anchor=x + S / 2 + 20)
@@ -390,12 +390,16 @@ def _along(top, foot, drop):
 def _cap_left(P, top, foot, k):
     """Spur on the left of a diagonal's head, listed from the flat top round to the stroke."""
     d = bearing(top, foot)
+    if P.serif:
+        return bracket(P, top, d, -k, -1)[::-1]
     x, y = _along(top, foot, P.rise * .8)
     return [at(x, y, d), corner(top[0] - k, top[1] - P.tip, None, 330), corner(top[0] - k, top[1])]
 
 
 def _cap_right(P, top, foot, k):
     d = bearing(foot, top)
+    if P.serif:
+        return bracket(P, top, d + 180, k, -1, home=True)
     x, y = _along(top, foot, P.rise * .8)
     return [at(x, y, d), corner(top[0] + k, top[1] - P.tip, 30, None), corner(top[0] + k, top[1])]
 
@@ -482,6 +486,12 @@ def y(P):
     return Glyph(arm | (leg & side), 0, w, (POINT, POINT), low=0)
 
 
+def fork(t, run):
+    """How high (as a share of its height) the arm of k or K leaves a stem run units from its end, so
+    that a stroke t wide meets the stem clear of the foot."""
+    return (.09 + t / run) / (1 + t / run)
+
+
 @glyph("k")
 def k_(P):
     S = P.S
@@ -491,10 +501,10 @@ def k_(P):
     if P.drops:
         t_ *= 1.1
     ax = w * (.95 if P.drops else .97)
-    y0 = P.xh * (.36 if P.drops else .33)
+    y0 = P.xh * (.36 if P.drops else max(.33, fork(t_, ax - t_ - S)))
     def edge(yy):
         return S + (ax - t_ - S) * (yy - y0) / (P.xh - y0)
-    foot_y = y0 - .2 * P.xh
+    foot_y = y0 - (t_ + .2 * S) * (P.xh - y0) / (ax - t_ - S)
     arm = poly((edge(foot_y), foot_y), (edge(foot_y) + t_, foot_y), (ax, P.xh), (ax - t_, P.xh))
     top = P.xh * 1.1
     fx = w + (4 if P.drops else 0)
@@ -504,8 +514,8 @@ def k_(P):
     region = poly((edge(-.2 * P.xh) + t_ * .5, -.2 * P.xh), (2000, -.2 * P.xh), (2000, 1.2 * P.xh), (edge(1.2 * P.xh) + t_ * .5, 1.2 * P.xh))
     ink = join(st, arm & rect(S * .5, -50, 2000, 2000), leg & region)
     if P.serif:
-        ink = ink | path(*_cap_right(P, (ax, P.xh), (S - 6 + t_, y0), P.spur * .7),
-                         *_cap_left(P, (ax - t_, P.xh), (S - 6, y0), P.spur * .7)[::-1])
+        ink = ink | path(*_cap_right(P, (ax, P.xh), (S + t_, y0), P.spur * .7),
+                         *_cap_left(P, (ax - t_, P.xh), (S, y0), P.spur * .7)[::-1])
         ink = ink | under(P, fx, "r", lean=slope)
     return Glyph(ink, 0, w, (FLAT, POINT * .7))
 
@@ -520,6 +530,9 @@ def x(P):
     full = poly((w - S, 0), (w, 0), (S, h), (0, h))
     fine = poly((a, 0), (a + t_, 0), (b_, h), (b_ - t_, h))
     ink = full | fine
+    if P.serif:
+        from capitals import fine_stroke, full_stroke
+        ink = full_stroke(P, 0, w, h, S, k=P.spur * .85) | fine_stroke(P, a, b_, h, t_, "Lr", "Lr", k=P.spur * .75)
     if P.opus:
         nodes = [corner(S * .9, h)] + _cap_left(P, (0, h), (w - S, 0), P.spur * .8)[::-1]
         ink = ink | path(corner(_along((0, h), (w - S, 0), P.rise * .8)[0] + S * .5, h - P.rise * .8), *nodes)

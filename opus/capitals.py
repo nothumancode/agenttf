@@ -1,7 +1,7 @@
 """The capitals of all four voices, upright and (slanted by the face) italic."""
 
 from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned)
-from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, crotch, dot, drop_r, fine_end, hook, line_x, open_round,
+from parts import (FLAT, OPEN, POINT, ROUND, Glyph, arch, back, bracket, crotch, cut_end, dot, drop_r, fine_end, hook, line_x, open_round,
                    slur, stem, wedge)
 
 GLYPHS = {}
@@ -95,9 +95,8 @@ def O(P):
 
 @glyph("Q")
 def Q(P):
-    base = O(P)
-    w = base.right
-    H = P.H
+    w = width(P, "O")
+    outer, hole = P.ring(0, w, -P.ov, P.cap + P.ov, P.RC, thin=P.H * 1.04)
     if P.mono:
         tail = path(corner(.46 * w, .20 * P.cap), corner(.46 * w + P.C * .98, .20 * P.cap), corner(w + 10, -.10 * P.cap),
                     corner(w + 10 - P.C * 1.1, -.10 * P.cap))
@@ -110,7 +109,7 @@ def Q(P):
         tail = path(corner(w * .37, 4, None, 328), at(w * .80, low, 0), corner(w * 1.07, low + .085 * P.cap, 32, None),
                     corner(w * 1.07 - tip * .5, low + .085 * P.cap + tip * .9, None, 206),
                     at(w * .80, low + thick, 180), corner(w * .50, 4, 146, None))
-    return Glyph(base.shape | tail, 0, w, (ROUND, ROUND), low=0)
+    return Glyph((outer.shape | tail) - hole.shape, 0, w, (ROUND, ROUND), low=0)
 
 
 @glyph("C")
@@ -271,7 +270,7 @@ def J(P):
         t = P.H * 1.05
         knee = .32 * P.cap
         ink = path(corner(w, P.cap * .5), corner(x, P.cap * .5), at(x, knee, 270), at(w * .42, y0 + t, 180),
-                   corner(0, y0 + .055 * P.cap + t, 158, None), corner(0, y0 + .055 * P.cap, None, 338),
+                   *cut_end((w * .42, y0), 0, y0 + .06 * P.cap, t, True),
                    at(w * .44, y0, 0), at(w, knee, 90))
     ink = ink | cap_stem(P, x, P.cap * .45, foot="")
     if P.mono:
@@ -284,6 +283,11 @@ def legs(P):
     return (P.C * 1.13, P.H * 1.48) if P.drops else (P.C * 1.08, P.C * .99)
 
 
+def line_at(p, d, dist):
+    x, y = polar(d)
+    return p[0] + x * dist, p[1] + y * dist
+
+
 def full_stroke(P, x0, x1, h, S, head=True, foot=True, k=None, y0=0):
     """A full diagonal from the upper left (left edge x0) to the lower right (right edge x1), with the
     spurs of a stem where asked."""
@@ -293,12 +297,16 @@ def full_stroke(P, x0, x1, h, S, head=True, foot=True, k=None, y0=0):
     slope = bearing(a, b)
     lift = P.rise * .8
     nodes = [corner(*b)]
-    if foot and P.drops:
+    if foot and P.serif:
+        nodes += bracket(P, d, slope + 180, k, 1)
+    elif foot and P.drops:
         nodes += [corner(d[0] + k, y0), corner(d[0] + k, y0 + P.tip, None, 150), at(line_x(c, d, y0 + lift), y0 + lift, slope + 180)]
     else:
         nodes += [corner(*d)]
     nodes += [corner(*c)]
-    if head and P.drops:
+    if head and P.serif:
+        nodes += bracket(P, a, slope, -k, -1)
+    elif head and P.drops:
         nodes += [corner(a[0] - k, h), corner(a[0] - k, h - P.tip, None, 330), at(line_x(a, b, h - lift), h - lift, slope)]
     else:
         nodes += [corner(*a)]
@@ -311,19 +319,14 @@ def fine_stroke(P, x0, x1, h, t, head="", foot="", y0=0, k=None):
     ink = poly(a, b, c, d)
     if P.serif:
         k = P.spur * .85 if k is None else k
-        lift = P.rise * .6
-        for code, (left, right), y, up in ((foot, (a, b), y0, 1), (head, (d, c), h, -1)):
+        slope = bearing(a, d)
+        for code, (left, right), up, leaves in ((foot, (a, b), 1, slope), (head, (d, c), -1, slope + 180)):
             if not code:
                 continue
-            xl, xr = line_x(a, d, y + up * lift), line_x(b, c, y + up * lift)
-            slope = bearing(a, d)
             kl, kr = k * ("l" in code or .6 * ("L" in code)), k * ("r" in code or .6 * ("R" in code))
-            if up == 1:
-                nodes = [at(xl, y + lift, slope + 180), corner(left[0] - kl, y + P.tip, 210, None), corner(left[0] - kl, y),
-                         corner(right[0] + kr, y), corner(right[0] + kr, y + P.tip, None, 150), at(xr, y + lift, slope)]
-            else:
-                nodes = [at(xr, y - lift, slope), corner(right[0] + kr, y - P.tip, 30, None), corner(right[0] + kr, y),
-                         corner(left[0] - kl, y), corner(left[0] - kl, y - P.tip, None, 330), at(xl, y - lift, slope + 180)]
+            nodes = [bracket(P, left, leaves, -kl, up, home=up == 1), bracket(P, right, leaves, kr, up, home=up == -1)]
+            nodes = nodes[0] + nodes[1] if up == 1 else nodes[1] + nodes[0]
+            nodes += [corner(*line_at(left, leaves, P.crop)), corner(*line_at(right, leaves, P.crop))][::-up]
             ink = ink | path(*nodes)
     return ink
 
@@ -349,7 +352,7 @@ def chevron(P, x0, x1, h, S, t, head=True, fine_head="lR", flat=None):
     ink = (full & right_edge) | (fine & left_edge)
     if P.drops and head:
         d = full_stroke(P, x0, al + S, h, S, foot=False)
-        ink = ink | (d & rect(-900, h - P.rise, x0 + S, h))
+        ink = ink | (d & rect(-900, h - P.crop, x0 + S, h))
     if P.serif:
         ink = ink | (fine_stroke(P, ar - t, x1, h, t, head=fine_head) & rect(x0 + S * .8, h * .6, 3000, h))
         ink = ink | (fine_stroke(P, x0 + S - t, x0 + S, h, t, head="R") & rect(x0 + S * .5, h, x0 + S * .5, h))
@@ -379,14 +382,14 @@ def A(P):
         apex = w * .455
         full = full_stroke(P, apex - S * .42, w, h, S, head=True, foot=True, k=P.spur * (.6 if P.opus else .5))
         # the fine leg runs into the full stroke below its spur
-        top = h * .93
+        top = h * (.93 if P.opus else .90)
         meet = line_x((apex - S * .42 + S * .5, h), (w - S * .5, 0), top)
         fine = poly((0, 0), (t, 0), (meet + t * .5, top), (meet - t * .5, top))
         left = [(0, 0), (meet - t * .5, top)]
         side = poly((apex + S, h), (w, 0), (-900, 0), (-900, h))
         ink = join(full, fine)
         if P.serif:
-            ink = ink | (fine_stroke(P, 0, meet + t * .5, top, t, foot="Lr") & rect(-300, 0, 900, P.rise))
+            ink = ink | (fine_stroke(P, 0, meet + t * .5, top, t, foot="Lr") & rect(-300, 0, 900, P.crop))
     else:
         flat = .74 * S
         m = w * .5
@@ -430,10 +433,10 @@ def Y(P):
         yl, yr = fork * .90, fork * .98
         inner = line_cross((S, P.cap), (a + S, yl), (w - t, P.cap), (b - t, yr))
         ink = poly((a, 0), (b, 0), (b, yr), (w, P.cap), (w - t, P.cap), inner, (S, P.cap), (0, P.cap), (a, yl))
-        ink = ink | (full_stroke(P, 0, a + S, P.cap, S, foot=False, y0=yl) & rect(-300, P.cap - P.rise, S, P.cap))
+        ink = ink | (full_stroke(P, 0, a + S, P.cap, S, foot=False, y0=yl) & rect(-300, P.cap - P.crop, S, P.cap))
         ink = ink | cap_stem(P, a, 0, fork * .8, head="")
         if P.serif:
-            ink = ink | (fine_stroke(P, b - t, w, P.cap, t, head="lR", y0=yr) & rect(0, P.cap - P.rise, 3000, P.cap))
+            ink = ink | (fine_stroke(P, b - t, w, P.cap, t, head="lR", y0=yr) & rect(0, P.cap - P.crop, 3000, P.cap))
     else:
         ink = join(rect(m - C_ / 2, 0, m + C_ / 2, fork * .9),
                    path(corner(m - C_ / 2, fork * .8), corner(m + C_ / 2, fork * .8), corner(m + C_ / 2, fork * .92),
@@ -473,10 +476,10 @@ def N(P):
         v = t * .96
         ink = join(rect(0, 0, v, P.cap), rect(w - v, 0, w, P.cap),
                    poly((0, P.cap), (w - S * 1.1, 0), (w, 0), (w, S * .1), (S * 1.1, P.cap)))
-        ink = ink | (full_stroke(P, 0, w * 1.6, P.cap, S, foot=False) & rect(-300, P.cap - P.rise, v * .5, P.cap))
+        ink = ink | (full_stroke(P, 0, w * 1.6, P.cap, S, foot=False) & rect(-300, P.cap - P.crop, v * .5, P.cap))
         if P.serif:
-            ink = ink | (stem(P, 0, 0, P.cap, v, "", "Lr") & rect(-300, 0, 900, P.rise)) \
-                | (stem(P, w - v, 0, P.cap, v, "lR", "") & rect(0, P.cap - P.rise, 3000, P.cap))
+            ink = ink | (stem(P, 0, 0, P.cap, v, "", "Lr") & rect(-300, 0, 900, P.crop)) \
+                | (stem(P, w - v, 0, P.cap, v, "lR", "") & rect(0, P.cap - P.crop, 3000, P.cap))
     else:
         v = P.C * (.96 if not P.mono else .92)
         S = S * (1.0 if not P.mono else .95)
@@ -503,9 +506,9 @@ def M(P):
         fine = poly((foot + S * .5 - t, 0), (foot + S * .5, 0), (w - P.C + t, h), (w - P.C, h))
         cut = poly((foot + S * .5, 0), (w - P.C + t, h), (-900, h), (-900, 0))
         ink = ink | (full & cut) | fine
-        ink = ink | (full_stroke(P, 0, w, h, S, foot=False) & rect(-300, h - P.rise, v * .5, h))
+        ink = ink | (full_stroke(P, 0, w, h, S, foot=False) & rect(-300, h - P.crop, v * .5, h))
         if P.serif:
-            ink = ink | (stem(P, 0, 0, h, v, "", "Lr") & rect(-300, 0, 900, P.rise)) | cap_stem(P, w - P.C, head="R")
+            ink = ink | (stem(P, 0, 0, h, v, "", "Lr") & rect(-300, 0, 900, P.crop)) | cap_stem(P, w - P.C, head="R")
     else:
         v = P.C * (.96 if not P.mono else .88)
         S = P.C * (1.12 if not P.mono else .92)
@@ -522,14 +525,15 @@ def M(P):
 
 @glyph("K")
 def K(P):
+    from lower import fork
     w = width(P, "K")
     S, t = legs(P)
     h = P.cap
-    y0 = h * (.34 if P.drops else .32)
     ax = w * .955
+    y0 = h * (.34 if P.drops else max(.32, fork(t, ax - t - P.C)))
     def edge(y):
         return P.C + (ax - t - P.C) * (y - y0) / (h - y0)
-    low = y0 - .2 * h
+    low = y0 - (t + .2 * P.C) * (h - y0) / (ax - t - P.C)
     arm = poly((edge(low), low), (edge(low) + t, low), (ax, h), (ax - t, h)) & rect(P.C * .5, -50, 3000, 3000)
     fx = w + (0 if P.drops else 0)
     hit = h * .53
@@ -539,7 +543,7 @@ def K(P):
     leg = full_stroke(P, fx - S + slope * top, fx, top, S, head=False) & region
     ink = join(cap_stem(P, 0), arm, leg)
     if P.serif:
-        ink = ink | (fine_stroke(P, edge(y0), ax, h, t, head="lR", y0=y0) & rect(0, h - P.rise, 3000, h))
+        ink = ink | (fine_stroke(P, edge(y0), ax, h, t, head="lR", y0=y0) & rect(0, h - P.crop, 3000, h))
     return Glyph(ink, 0, w, (FLAT, POINT))
 
 
