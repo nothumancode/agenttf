@@ -78,7 +78,7 @@ def tittle_y(K):
 
 
 def tittle(K, cx, cy=None):
-    r = K.S * (0.62 if not K.display else 0.64)
+    r = max(K.S * (0.62 if not K.display else 0.64), 36 + K.S * 0.16)
     cy = tittle_y(K) if cy is None else cy
     return ellipse(cx, cy, r, r * 1.02)
 
