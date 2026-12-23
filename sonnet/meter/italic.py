@@ -41,6 +41,11 @@ def terminal(K):
     return K.cut * (0.86 if not K.sans else 0.96)
 
 
+def nib(K):
+    """The upright cut that begins and ends a running stroke: a hairline, never a knob."""
+    return max(K.h * (0.70 if cursive(K) else 0.84), 26)
+
+
 def reach(K):
     """How far an exit stroke travels past its stem."""
     if K.mono:
@@ -48,60 +53,72 @@ def reach(K):
     return {"display": 104, "serif": 92, "sans": 62}[K.family] + (K.T - 100) * 0.20
 
 
-# ------------------------------------------------------------------------------ stem ends
+# ------------------------------------------------------------------------------ the way in and the way out
 
 
 def entry_out(K, long=1.0):
     """How far an entry stroke reaches left of its stem."""
-    return (74 if K.display else 64) * long + (K.T - 100) * 0.10 if cursive(K) else 0.0
+    return (76 if K.display else 66) * long + (K.T - 100) * 0.10 if cursive(K) else 0.0
 
 
 def entry(K, p, x0, x1, y, long=1.0):
-    """From the left edge of a stem (current x = x0), out along a rising entry stroke and over
-    the head to the right edge."""
+    """The one way in. From the left edge of a stem (current x = x0): a stroke that starts at a
+    hairline cut and climbs into a sloped head, hollow underneath."""
     if not cursive(K):
         p.line(x0, y)
         p.line(x1, y)
         return p
     out = entry_out(K, long)
-    cut = K.cut * 0.62
-    low = y - (132 if K.display else 120)
-    p.line(x0, low + cut * 0.5)
-    p.curve(P(x0 - out * 0.20, y - 90), P(x0 - out * 0.62, low), P(x0 - out, low - 8))
-    p.line(x0 - out, low - 8 + cut)
-    p.curve(P(x0 - out * 0.45, low + cut + 16), P(x0 - out * 0.18, y + K.ov), P(x0 + (x1 - x0) * 0.50, y + K.ov))
-    p.curve(P(x0 + (x1 - x0) * 0.86, y + K.ov), P(x1, y - 4), P(x1, y - 34))
+    e = nib(K)
+    low = y - K.xh * 0.25
+    join = y - K.xh * 0.15
+    w = x1 - x0
+    rise = y - low - e
+    p.line(x0, join)
+    p.curve(P(x0 - out * 0.22, join - (join - low) * 0.62), P(x0 - out * 0.62, low + 1), P(x0 - out, low))
+    p.line(x0 - out, low + e)
+    p.curve(P(x0 - out * 0.45, low + e + rise * 0.34), P(x0 + w * 0.14, y + K.ov * 0.6), P(x0 + w * 0.66, y + K.ov))
+    p.curve(P(x0 + w * 0.89, y + K.ov), P(x1, y + 3), P(x1, y - 20))
     return p
 
 
-def leave(K, p, x1, x0, y=0.0, run=None, back=0.28):
-    """Moving down the right edge of a stem at x1: turn out to the right, cut the end upright
-    and come back under the turn to the left edge x0, at `back` of the x-height."""
+def way_out(K, x1, y, run):
+    """The points of the one way out: the tip, where each edge of the turn lies lowest, and the
+    handles of the two edges as they rise to the tip."""
     run = reach(K) if run is None else run
-    ex = x1 + run
-    tip = y + K.xh * 0.135
-    cut = terminal(K)
-    p.line(x1, y + K.xh * 0.24)
-    p.vh(x1 + run * 0.46, y + K.hb - K.ov, K.k + 0.02)
-    crown(p, P(ex, tip), 0.55, 0.2, 0.55)
-    p.line(ex, tip - cut)
-    uncrown(p, P(x1 + run * 0.30, y - K.ov), 0.55, 0.2, 0.55)
+    e = nib(K)
+    top = y + K.xh * 0.17
+    tip_hi, tip_lo = P(x1 + run, top), P(x1 + run, top - e)
+    over = P(x1 + run * 0.48, y + K.hb - K.ov)
+    under = P(x1 + run * 0.26, y - K.ov)
+    above = P(x1 + run * 0.72, over.imag), P(x1 + run - max(run * 0.14, e * 0.34), top - e * 0.45)
+    below = P(x1 + run * 0.80, y + (top - e - y) * 0.32), P(x1 + run * 0.60, under.imag)
+    return tip_hi, tip_lo, over, under, above, below
+
+
+def leave(K, p, x1, x0, y=0.0, run=None, back=0.28):
+    """Moving down the right edge of a stem at x1: the stem turns along the line, thins, and
+    ends at a hairline cut. It returns to the left edge x0 at `back` of the x-height."""
+    tip_hi, tip_lo, over, under, above, below = way_out(K, x1, y, run)
+    if p.cur.imag > y + K.xh * 0.25:
+        p.line(x1, y + K.xh * 0.24)
+    p.vh(over.real, over.imag, K.k + 0.02)
+    p.curve(above[0], above[1], tip_hi)
+    p.line(tip_lo)
+    p.curve(below[0], below[1], under)
     p.hv(x0, y + K.xh * back, K.k + 0.03)
     return p
 
 
 def leave_back(K, p, x0, x1, y=0.0, run=None):
-    """The same exit, reached down the left edge x0 and left up the right edge x1."""
-    run = reach(K) if run is None else run
-    ex = x1 + run
-    tip = y + K.xh * 0.135
-    cut = terminal(K)
+    """The same way out, reached down the left edge x0 and left up the right edge x1."""
+    tip_hi, tip_lo, over, under, above, below = way_out(K, x1, y, run)
     if p.cur.imag > y + K.xh * 0.28:
         p.line(x0, y + K.xh * 0.28)
-    p.vh(x1 + run * 0.30, y - K.ov, K.k + 0.03)
-    crown(p, P(ex, tip - cut), 0.55, 0.2, 0.55)
-    p.line(ex, tip)
-    uncrown(p, P(x1 + run * 0.46, y + K.hb - K.ov), 0.55, 0.2, 0.55)
+    p.vh(under.real, under.imag, K.k + 0.03)
+    p.curve(below[1], below[0], tip_lo)
+    p.line(tip_hi)
+    p.curve(above[1], above[0], over)
     p.hv(x1, y + K.xh * 0.24, K.k + 0.02)
     return p
 
@@ -270,7 +287,7 @@ def r_(K):
     t, h = K.S * 0.97, K.h
     top = K.xh
     w = t + width(K, 206, 228, 250)
-    cut = K.cut * 1.12 if not K.sans else K.cut * 1.02
+    cut = K.cut * 0.94 if not K.sans else K.cut * 1.02
     y1 = top + K.ov
     ay = top * 0.93
     apex = t + (w - t) * 0.66
@@ -479,15 +496,7 @@ def k(K):
     p.hv(lx, top * 0.77, K.k + 0.02)
     p.curve(P(lx, top * 0.63), P(W * 0.74, top * 0.54), P(W * 0.56, waist + h * 0.40))
     p.curve(P(W * 0.80, waist * 0.96), P(W - leg * 0.10, top * 0.36), P(W - leg * 0.10, top * 0.22))
-    run = reach(K) * 0.66
-    ex = W - leg * 0.10 + run
-    tip = top * 0.135
-    cut = terminal(K)
-    p.vh(W - leg * 0.10 + run * 0.46, K.hb - K.ov, K.k + 0.02)
-    crown(p, P(ex, tip), 0.55, 0.2, 0.55)
-    p.line(ex, tip - cut)
-    uncrown(p, P(W - leg * 0.10 + run * 0.22, -K.ov), 0.55, 0.2, 0.55)
-    p.hv(W - leg * 1.10, top * 0.22, K.k + 0.03)
+    leave(K, p, W - leg * 0.10, W - leg * 1.10, run=reach(K) * 0.66, back=0.22)
     p.curve(P(W - leg * 1.10, waist * 0.80), P(W * 0.45, waist - h * 0.55), P(t, waist - h * 0.55))
     foot(K, p, t, 0, left=False, right=False)
     p.close()
@@ -565,22 +574,25 @@ def q_(K):
     return Glyph([p, q], "R", ("S", W), anchor=xs * 0.5)
 
 
+def right_arm(p, W, T, top):
+    """The last stroke of v and w: up the right side, leaning in a little, and level at the top."""
+    p.curve(P(W - T, top * 0.66), P(W - T * 1.04, top * 0.84), P(W - T * 1.14, top))
+    p.line(W - T * 0.14, top)
+    p.curve(P(W - T * 0.03, top * 0.84), P(W, top * 0.66), P(W, top * 0.46))
+
+
 @glyph("v")
 def v(K):
     t, T, hb = K.t * 1.04, K.T * 0.98, K.hb
     top = K.xh
     W = width(K, 414, 454, 452)
     cx = W * 0.47
-    y1 = top + K.ov
-    cut = terminal(K)
     p = Path(0, top * 0.40)
     entry(K, p, 0, t, top)
     p.line(t, top * 0.40)
     p.vh(cx - 2, -K.ov + hb, K.k + 0.02)
     p.hv(W - T, top * 0.44, K.k + 0.02)
-    p.curve(P(W - T, top * 0.68), P(W - T * 1.15, top * 0.86), P(W - T * 1.62, top * 0.89))
-    p.line(W - T * 1.62, top * 0.89 + cut)
-    p.curve(P(W - T * 0.80, y1 + 18), P(W, top * 0.82), P(W, top * 0.46))
+    right_arm(p, W, T, top)
     p.vh(cx + 4, -K.ov, K.k + 0.02)
     p.hv(0, top * 0.40, K.k + 0.02)
     p.close()
@@ -595,8 +607,6 @@ def w_(K):
     if K.mono:
         t, T = t * 0.90, T * 0.88
     mid = K.S * (0.92 if not K.mono else 0.80)
-    y1 = top + K.ov
-    cut = terminal(K)
     m0 = W * 0.49 - mid / 2
     m1 = m0 + mid
     c1 = (t + m0) / 2
@@ -611,9 +621,7 @@ def w_(K):
     p.line(m1, top * 0.40)
     p.vh(c2, -K.ov + hb, K.k + 0.02)
     p.hv(W - T, top * 0.44, K.k + 0.02)
-    p.curve(P(W - T, top * 0.68), P(W - T * 1.15, top * 0.86), P(W - T * 1.60, top * 0.89))
-    p.line(W - T * 1.60, top * 0.89 + cut)
-    p.curve(P(W - T * 0.78, y1 + 18), P(W, top * 0.82), P(W, top * 0.46))
+    right_arm(p, W, T, top)
     p.vh(c2 + 6, -K.ov, K.k + 0.03)
     p.curve(P(c2 - (c2 - m1) * 0.55, -K.ov), P(m1 - 10, top * 0.06), P(m0 + mid * 0.5, top * 0.17))
     p.curve(P(m0 + 6, top * 0.06), P(c1 + (m0 - c1) * 0.55, -K.ov), P(c1, -K.ov))
