@@ -164,7 +164,7 @@ def ogonek(P, y, cap=False):
 @mark(0x0326)
 def commaaccent(P, y, cap=False):
     r = point_r(P) * .84
-    return comma_at(P, 6, y - 58 - r * .87, r)
+    return comma_at(P, 6, y - 52 - r * .87, r, 2.5 - .013 * max(P.grow, 0))
 
 
 def apostrophe_caron(P, top):

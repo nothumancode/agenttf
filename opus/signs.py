@@ -54,19 +54,20 @@ def point_r(P):
     return P.dot * (1.02 if not P.mono else 1.12)
 
 
-def comma_at(P, x, y, r=None):
-    """A struck point whose right side runs on into a tail; turned, it opens a quotation."""
+def comma_at(P, x, y, r=None, fall=3.05):
+    """A struck point whose right side runs on into a tail that falls to fall radii below its middle,
+    far enough to be told from a period at text sizes; turned, it opens a quotation."""
     r = point_r(P) if r is None else r
     lean = 24 if P.drops else 20
     ux, uy = polar(lean)
     # the right end of the point, where its edge climbs at lean + 90
     qx, qy = x + 1.1 * r * ux, y + 1.1 * r * uy
     if P.drops:
-        tail = path(corner(x - r * .62, y - r * 2.25, None, 40), corner(qx, qy, lean + 90, None, hi=r * 1.05), corner(x, y),
-                    corner(x + r * .14, y - r * .55, 262, None), corner(x - r * .90, y - r * 2.0, 222, None))
+        tail = path(corner(x - r * .78, y - r * fall, None, 44), corner(qx, qy, lean + 90, None, hi=r * 1.25), corner(x, y),
+                    corner(x + r * .12, y - r * .55, 266, None), corner(x - r * 1.06, y - r * (fall - .26), 222, None))
     else:
-        tail = path(corner(x - r * .30, y - r * 2.1, None, 50), corner(qx, qy, lean + 90, None, hi=r * 1.15), corner(x, y),
-                    corner(x + r * .06, y - r * .6), corner(x - r * .98, y - r * 1.94, 236, None))
+        tail = path(corner(x - r * .42, y - r * fall, None, 56), corner(qx, qy, lean + 90, None, hi=r * 1.35), corner(x, y),
+                    corner(x + r * .06, y - r * .6), corner(x - r * 1.16, y - r * (fall - .14), 238, None))
     return dot(P, x, y, r) | tail
 
 
