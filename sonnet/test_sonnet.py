@@ -343,6 +343,8 @@ def test_lookalikes_stay_apart_at_text_sizes(file):
         groups = ["0Oo", ".,:;", "()[]{}", "vw", "ij", "ce", "ao", "+-=~", "5S", "-–—"]
         if file in MONO:
             groups.append("1Il|")
+        if file.name.startswith("SonnetSans-"):
+            groups.append("1Il")
         for group in groups:
             assert len({masks[ch] for ch in group}) == len(group), (px, group)
 

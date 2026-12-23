@@ -490,10 +490,10 @@ def l(K):
     T = K.S
     p = Path(0, 0)
     head(K, p, 0, T, K.asc, left=True, force=K.mono)
-    if K.mono:
+    if K.mono or K.sans:
         # a turned foot keeps l apart from I, 1 and |
         top = K.xh
-        reach = 150
+        reach = 150 if K.mono else 92 + (T - 80) * 0.2
         p.line(T, top * 0.24)
         p.vh(T + reach * 0.45, K.hb - K.ov, K.k + 0.03)
         ex = T + reach
@@ -504,7 +504,7 @@ def l(K):
     else:
         foot(K, p, T, 0)
     p.close()
-    return Glyph([p], "S", "S")
+    return Glyph([p], "S", "r" if K.sans else "S")
 
 
 @glyph("t")
