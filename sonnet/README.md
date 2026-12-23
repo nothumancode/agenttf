@@ -15,7 +15,7 @@ hairline. Capitals and figures are sloped with them.
 
 | Family | File prefix | Try it in |
 | --- | --- | --- |
-| Sonnet | `Sonnet` | Titles, pull quotes and short passages from 20 px. The strongest contrast. |
+| Sonnet | `Sonnet` | Titles, pull quotes and short passages at about 20 px and up. The strongest contrast; below that its fine joins fade, so use Sonnet Sans or Sonnet Serif. |
 | Sonnet Mono | `SonnetMono` | Code and terminals at 14–16 px. The contrast is eased; zero carries one dot, and `0 O o`, `1 l I` and `rn m` stay apart. |
 | Sonnet Sans | `SonnetSans` | Labels and controls from 12 px. Gentle contrast, tabular figures, and a turned `l` that never reads as `I`. |
 | Sonnet Serif | `SonnetSerif` | Long reading from 15 px at 1.45–1.6 line spacing. A shorter lowercase, bracketed serifs, beaks on open curves and a two-storey upright `g`. |
