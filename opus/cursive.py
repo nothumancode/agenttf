@@ -207,28 +207,45 @@ def e(P):
 
 @glyph("k")
 def k(P):
-    """A stem, a small closed loop and a leg that leaves like every other stem."""
-    S = P.S
-    w = {"opus": 408, "serif": 410, "sans": 400, "mono": 430}[P.kind] + (1.15 if P.grow > 0 else .75) * P.grow * (0 if P.mono else 1)
+    """A stem, a fine arm that rises to the upper right as the slur of x does, and the leg of x: the
+    white between stem and arm is open at the top, where h is closed."""
+    S, h_ = P.S, P.xh
+    w = {"opus": 404, "serif": 408, "sans": 408, "mono": 440}[P.kind] + (1.45 if P.grow > 0 else .75) * P.grow * (0 if P.mono else 1)
     st = cstem(P, 0, 0, P.asc, enter=P.enter)
-    y1, y0 = P.xh + P.ov, .40 * P.xh
-    top = Oval(S * .4, y0 - .02 * P.xh, w * .90, y1, 0, P.sq)
-    R = P.R * .82
-    hole = Oval(S + 2, y0 + P.H * .9, w * .90 - R, y1 - P.H * 1.25, .35 if P.drops else .2)
-    loop = (top.shape - hole.shape) & rect(S * .5, -50, 2000, 2000)
-    D = S * .97
-    x1 = w - D * 1.02
-    foot = hook(P, x1, 0, P.exit * .8, w=D)
-    (ax, ay), (bx, by) = top.point(2.86), top.point(3.36)
-    lift = P.H * .6
+    x0, y0 = S * .7, .40 * h_
     if P.drops:
-        leg = path(corner(ax, ay + lift, None, 312), corner(x1, 0, 266, 0), *foot[2:4], at(x1 + D, .25 * P.xh, 102),
-                   corner(bx - lift * .5, by + lift * .7))
+        t, k_, y1 = P.H * 1.5, drop_r(P), h_ + P.ov
+        o_ = Oval.mid(w * .97 - k_, y1 - .17 * h_, k_, k_ * 1.1, -.24)
+        crest = o_.l - k_ * .34
+        rise = bearing((x0, y0), (crest, y1))
+        mx, my = polar(rise + 90)
+        arm = path(at(crest + k_ * .12, y1, 180), corner(x0 + mx * t / 2, y0 + my * t / 2, rise + 184, None),
+                   corner(x0 - mx * t / 2, y0 - my * t / 2, None, rise + 4), at(crest, y1 - P.H * 1.2, 0),
+                   o_.node(270).but(hi=None), o_.node(0), o_.node(90).but(ho=None))
     else:
-        leg = path(corner(ax, ay + lift), at(x1, .24 * P.xh, 276), *foot[1:5],
-                   at(x1 + D, foot[4].y + .10 * P.xh, 98), corner(bx - lift * .5, by + lift * .7))
-    leg = leg - hole.shape
-    return Glyph(join(st, loop, leg), 0, w, (P.before, P.after))
+        t, y1 = S * .98, h_
+        crest = w * .97 - t
+        low = y0 - .3 * S * (y1 - y0) / (crest - x0)
+        arm = poly((x0 - t * .5 - .3 * S, low), (x0 + t * .5 - .3 * S, low), (crest + t, y1), (crest, y1)) & rect(S * .5, 0, 2000, 2000)
+
+    def along(share):
+        return x0 + (crest - x0) * share, y0 + (y1 - y0) * share
+    bx, by = along(.38 - (.0012 if P.drops else .0016) * max(0, P.grow))
+    dx, dy = polar(FALLS - 90)
+    ax, ay = bx + S * .98 * dx, by + S * .98 * dy
+    if P.drops:
+        out, tip = P.exit * .5, P.end
+        nx, ny = polar(142)
+        foot = [at(w * .86, -P.ov, 0), corner(w + out, .13 * h_, 52, None), corner(w + out + nx * tip, .13 * h_ + ny * tip, None, 224),
+                at(w * .90, -P.ov + P.T * 1.1, 180)]
+    else:
+        _, under_, cut, top, inner, _ = hook(P, w - S, 0, P.exit * .8)
+        foot = [under_.but(x=w * .90), cut, top, inner.but(x=max(inner.x, w * .96))]
+    leg = path(corner(ax, ay, None, bearing((ax, ay), (foot[0].x, foot[0].y)) - 10), *foot, corner(bx, by, FALLS - 184, None))
+    return Glyph(join(st, arm, leg), 0, w, (P.before, ROUND if P.drops else .75))
+
+
+FALLS = 306
 
 
 def cvee(P, w, head=True):

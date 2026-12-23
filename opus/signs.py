@@ -536,10 +536,9 @@ def plusminus(P):
 
 @glyph("×")
 def multiply(P):
-    t, y = line_w(P), math_y(P)
-    r = 236
-    one = rect(-r, y - t / 2, r, y + t / 2)
-    return lone(one.rotate(45, 0, y) | one.rotate(-45, 0, y), (1.0, 1.0))
+    t, w, y = line_w(P), sum_w(P), math_y(P)
+    one = rect(w / 2 - 236, y - t / 2, w / 2 + 236, y + t / 2)
+    return Glyph(one.rotate(45, w / 2, y) | one.rotate(-45, w / 2, y), 0, w, (.9, .9))
 
 
 @glyph("÷")
@@ -552,12 +551,14 @@ def divide(P):
 @glyph("<")
 def less(P):
     t, w, y = line_w(P), sum_w(P) * .96, math_y(P)
+    room = sum_w(P) * .02
     h, v = 218, t * 1.10
     a, b = (w, y + h - v), (w, y + h)
     p = (0, y + v * .52)
     slope = (b[1] - p[1]) / w
     x_in = (y - (a[1] - slope * w)) / slope
-    return Glyph(poly((0, y - v * .52), (w, y - h), (w, y - h + v), (x_in, y), a, b, p), 0, w, (.9, .9))
+    ink = poly((0, y - v * .52), (w, y - h), (w, y - h + v), (x_in, y), a, b, p)
+    return Glyph(ink.move(room), 0, w + 2 * room, (.9, .9))
 
 
 @glyph(">")

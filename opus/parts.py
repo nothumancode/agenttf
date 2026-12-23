@@ -7,7 +7,7 @@ corners draw out to a fine point, and stems put their spurs at the upper left an
 an Opus letter half a revolution and its parts land where they were.
 """
 
-from math import cos, hypot, radians, sin, tan
+from math import copysign, cos, hypot, radians, sin, tan
 
 from outline import (Drop, Node, Oval, Shape, at, bearing, corner, join, path, phrase, polar, poly, rect, turned, wrap)
 
@@ -51,12 +51,14 @@ def stem(P, x, y0, y1, w=None, head="", foot="", spur=None, lean=30):
 
 def bracket(P, p, edge, k, up, home=False):
     """The spur of an Opus Serif diagonal at p, where the stroke's edge leaves its flat end in the
-    direction edge: k units out (left if negative), up 1 at a foot and -1 at a head. Both handles
-    point at the crossing of the spur's line and the edge, so the curve bends once. Nodes run from
-    the flat into the stroke, or the other way home."""
+    direction edge: k units out (left if negative), up 1 at a foot and -1 at a head. A stroke that
+    leans over its spur gives it that much more length, so the white under it stays open. Both
+    handles point at the crossing of the spur's line and the edge, so the curve bends once. Nodes
+    run from the flat into the stroke, or the other way home."""
     (x, y), (vx, vy) = p, polar(edge)
     if not k:
         return [corner(x, y)]
+    k += copysign(P.tip * max(0, copysign(vx, vx * k) / abs(vy)), k)
     tx, ty = x + k, y + up * P.tip
     out = 180 - 18 * up if k > 0 else 18 * up
     dx, dy = polar(out)

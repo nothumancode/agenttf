@@ -365,7 +365,7 @@ def W(P):
     S, t = legs(P)
     if P.mono:
         S, t = S * (.80 - .0010 * P.grow), t * (.76 - .0010 * P.grow)
-    one = (w + (t if P.drops else S * .95)) / 2
+    one = (w + t) / 2
     step = w - one
     flat = None if P.drops else .7 * S
     ink = chevron(P, 0, one, P.cap, S, t, fine_head="", flat=flat) | chevron(P, step, w, P.cap, S, t, head=False, flat=flat)

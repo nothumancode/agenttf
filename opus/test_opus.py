@@ -323,6 +323,20 @@ def test_turned_letters_land_on_themselves(ttf):
         assert ((ink - other).area + (other - ink).area) / ink.area < .02, char
 
 
+@pytest.mark.parametrize("ttf", DESKTOP, ids=lambda f: f.stem)
+def test_k_cannot_be_read_as_h(ttf):
+    """The right side of k comes in to a waist between arm and leg, well inside that of h."""
+    drawn = outlines(ttf)
+    upright = -tan(radians(SLANT)) if style_of(ttf)[2] else 0
+    top = drawn["x"][0].bounds[3]
+    waist = {}
+    for char in "kh":
+        ink = Shape(drawn[char][0]).slant(upright)
+        l, _, r, _ = ink.bounds
+        waist[char] = min((ink.span(top * y / 100 - 1, top * y / 100 + 1)[1] - l) / (r - l) for y in range(40, 91, 2))
+    assert waist["k"] < waist["h"] - .08, waist
+
+
 @pytest.mark.parametrize("family", [files[i::2] for files in BY_FAMILY.values() for i in (0, 1)],
                          ids=[f"{p}-{s}" for p in BY_FAMILY for s in ("roman", "italic")])
 def test_weights_progress_with_the_same_construction(family):
@@ -370,6 +384,7 @@ def test_spacing_in_a_shaper(ttf):
     assert adjustment("AV") == adjustment("ÁV") < 0 and adjustment("VA") < 0
     assert adjustment("To") <= adjustment("Tô") and adjustment("To") < 0
     assert adjustment("HH") == adjustment("oo") == 0
+    assert len({shape(font, sign)[0][1] for sign in "+−=±×÷<>¬~"}) == 1
     assert adjustment("qj") > -120
     if prefix_of(ttf) == "Opus":
         if style_of(ttf)[2]:

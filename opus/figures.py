@@ -66,10 +66,10 @@ def one(P):
     rise = t * 1.16
     ink = rect(x, 0, x + S, F) | poly((x + S * .5, F), (x + S * .5, F - rise * 1.5), (x - out, F * .775), (x - out, F * .775 + rise),
                                       (x, F))
+    ink = ink | slab(P, 0, 2 * x + S, 0)
     if P.mono:
-        ink = ink | slab(P, 0, 2 * x + S, 0)
         return Glyph(ink, 0, 2 * x + S)
-    return set_figure(P, ink, x + S + out * .55)
+    return set_figure(P, ink, 2 * x + S)
 
 
 @glyph("2")

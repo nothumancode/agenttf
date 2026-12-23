@@ -433,7 +433,7 @@ def w_(P):
         left = vee(P, one, P.xh, S, t_, flat) & rect(-500, -50, one, 2000)
     right = vee(q, one, P.xh, S, t_, flat, head=False).move(step, 0)
     if P.serif:
-        right = right | (vee(P, one, P.xh, S, t_, flat).move(step, 0) & rect(step + one - t_ * 1.5, -50, 3000, 2000))
+        right = right | (vee(P, one, P.xh, S, t_, flat).move(step, 0) & rect(step + (S + one - t_) / 2, P.xh * .6, 3000, 2000))
     return Glyph(left | right, 0, one + step, (POINT, POINT))
 
 
@@ -494,29 +494,28 @@ def fork(t, run):
 
 @glyph("k")
 def k_(P):
+    from capitals import full_stroke
     S = P.S
     w = {"opus": 430, "serif": 440, "sans": 424, "mono": 456}[P.kind] + (1.5 if P.grow > 0 else .8) * P.grow * (0 if P.mono else 1)
     st = stem(P, 0, 0, P.asc, head="l", foot="LR" if P.serif else "")
     D, t_ = diag_w(P)
-    if P.drops:
-        t_ *= 1.1
-    ax = w * (.95 if P.drops else .97)
-    y0 = P.xh * (.36 if P.drops else max(.33, fork(t_, ax - t_ - S)))
+    D, t_ = D * 1.06, t_ * (1.32 if P.drops else 1)
+    ax = w * .98
+    y0 = P.xh * (.38 if P.drops else max(.35, fork(t_, ax - t_ - S)))
     def edge(yy):
         return S + (ax - t_ - S) * (yy - y0) / (P.xh - y0)
     foot_y = y0 - (t_ + .2 * S) * (P.xh - y0) / (ax - t_ - S)
     arm = poly((edge(foot_y), foot_y), (edge(foot_y) + t_, foot_y), (ax, P.xh), (ax - t_, P.xh))
     top = P.xh * 1.1
-    fx = w + (4 if P.drops else 0)
-    hit = P.xh * (.60 if P.drops else .58)
+    fx = w + (8 if P.drops else 4)
+    hit = P.xh * .47
     slope = (edge(hit) + t_ * .5 - (fx - D)) / hit
-    leg = poly((fx - D, 0), (fx, 0), (fx + slope * top, top), (fx - D + slope * top, top))
+    leg = full_stroke(P, fx - D + slope * top, fx, top, D, head=False, foot=P.serif, k=P.spur * .85)
     region = poly((edge(-.2 * P.xh) + t_ * .5, -.2 * P.xh), (2000, -.2 * P.xh), (2000, 1.2 * P.xh), (edge(1.2 * P.xh) + t_ * .5, 1.2 * P.xh))
     ink = join(st, arm & rect(S * .5, -50, 2000, 2000), leg & region)
     if P.serif:
         ink = ink | path(*_cap_right(P, (ax, P.xh), (S + t_, y0), P.spur * .7),
                          *_cap_left(P, (ax - t_, P.xh), (S, y0), P.spur * .7)[::-1])
-        ink = ink | under(P, fx, "r", lean=slope)
     return Glyph(ink, 0, w, (FLAT, POINT * .7))
 
 

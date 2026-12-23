@@ -7,7 +7,7 @@ the others thin to a fine point or a short spur. Turn `s`, `z` or the italic `x`
 lands on itself. The dots on `i j ! ? . , ;` lie along
 the same line as the weight.
 The italic is a true cursive with its own letters, not a slanted roman: a single-storey `a`,
-a descending `f`, a looped `k`, round `v` and `w`, and one hook that enters each stem at the upper
+a descending `f`, an open `k` that ends like the `x`, round `v` and `w`, and one hook that enters each stem at the upper
 left and leaves it, turned, at the lower right. Its outsides lean 8° while the space inside
 keeps its own turn.
 Try `Opus`, `São João`, `phrasing in time`, `naïve Œuvre`, `Žluťoučký kůň`.
@@ -22,7 +22,7 @@ have changed, so text set in Opus, Opus Sans or Opus Serif will reflow.
 | --- | --- | --- |
 | **Opus** | Display and phrased text | The full turn, with high contrast, struck drops and flared stems. |
 | **Opus Mono** | Code and terminals | Fixed 600-unit cell with even strokes and square cuts: a dotted `0`, an `l` that turns at the foot, a flagged `1` on a foot, slabbed `i j r`, open braces and centred operators. Includes box drawing and block elements (U+2500–259F) that join across lines. |
-| **Opus Sans** | Interface and small text | A quiet turn at low contrast with open counters. Every end is cut square, with no drops or spurs. Figures are tabular and never kerned. |
+| **Opus Sans** | Interface and small text | A quiet turn at low contrast with open counters. Every end is cut square, with no drops or spurs. Figures are tabular and never kerned, and the `1` stands on a foot. |
 | **Opus Serif** | Long reading | The turn at text contrast, on short bracketed feet, with drops on `a c f r s` and a two-storey `g`. The italic keeps that `g` and has a single-storey `a`. |
 
 Every family has four weights, each with an upright and a true italic, so the kit holds 32
