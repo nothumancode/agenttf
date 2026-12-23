@@ -73,9 +73,9 @@ def bowl(P, x0, x1, y0, y1, stem_side, w=None, R=None, thin=None, turn=None, not
     R = P.R if R is None else R
     k = crotch(0, x1 - x0, w, y0, y1, y1 - P.ov, P.notch if notch is None else notch)
     if stem_side == "l":
-        outer, hole = P.ring(x0 + k * w, x1, y0, y1, w - k * w + 2, R, thin, turn)
+        outer, hole = P.ring(x0 + k * w, x1, y0, y1, w - k * w + 2, R, thin, turn, join="l")
     else:
-        outer, hole = P.ring(x0, x1 - k * w, y0, y1, R, w - k * w + 2, thin, turn)
+        outer, hole = P.ring(x0, x1 - k * w, y0, y1, R, w - k * w + 2, thin, turn, join="r")
     return outer.shape - hole.shape
 
 
@@ -87,7 +87,7 @@ def arch(P, x0, x1, top, w=None, depth=.5, base=None, thin=None, turn=None, notc
     y1 = top + P.ov
     y0 = y1 - 2 * depth * top
     k = crotch(x0, x1, x0 + w, y0, y1, top, P.notch if notch is None else notch)
-    outer, hole = P.ring(x0 + k * w, x1, y0, y1, (1 - k) * w, w, P.H if thin is None else thin, turn)
+    outer, hole = P.ring(x0 + k * w, x1, y0, y1, (1 - k) * w, w, P.H if thin is None else thin, turn, join="l")
     r, t, l = outer.node(90), outer.node(180), outer.node(270)
     hr, ht, hl = hole.node(90), hole.node(180), hole.node(270)
     r, hr = (n if n.y >= land else n.but(y=land, ho=n.ho - land + n.y) for n in (r, hr))
@@ -154,16 +154,25 @@ def tail(P, x, y, end, bottom, w=None):
         k = drop_r(P)
         return phrase((x + w / 2, y, 270, w), (x + w / 2, knee, 270, w), (mid, bottom + t / 2, 180, t),
                       end=Drop(end + k, bottom + .2 * P.xh, k))
-    lift = bottom + .075 * P.xh
-    return phrase((x + w / 2, y, 270, w), (x + w / 2, knee, 270, w), (mid, bottom + t / 2, 180, t),
-                  (end, lift + t / 2, 163, t * 1.08), end=90)
+    rise = P.LEVEL * P.xh
+    return path(at(x + w, knee, 270), at(mid, bottom, 180), corner(end, bottom + rise, 180 - P.FALL, None),
+                corner(end, bottom + rise + t * 1.12, None, 360 - P.FALL), at(mid + .02 * w, bottom + t, 0),
+                at(x, knee + .02 * P.xh, 90), corner(x, y), corner(x + w, y))
 
 
-def hook(P, edge, y0, reach=None, rise=None, w=None):
+def hook(P, edge, y0, reach=None, rise=None, w=None, turned_=False):
     """The exit of a stem whose left edge is at edge and whose foot is at y0: nodes from its left
     side, under, out to a fine tip and back up its right side."""
     w = P.S if w is None else w
     reach = P.exit if reach is None else reach
+    if P.drops and P.italic and not turned_:
+        # the spur of the upright, drawn out and lifted: the stem stands on the line and leaves it once
+        rise = .11 * P.xh if rise is None else rise
+        d, tip = 40, P.tip
+        nx, ny = polar(d + 90)
+        x1 = edge + w + reach * .92
+        return [corner(edge, y0 + 1), corner(edge, y0, None, 0), corner(x1, y0 + rise, d, None),
+                corner(x1 + nx * tip, y0 + rise + ny * tip, None, 204), at(edge + w, y0 + .30 * P.xh, 90), corner(edge + w, y0 + .31 * P.xh)]
     if P.drops:
         rise = .13 * P.xh if rise is None else rise
         d, tip = 54, P.end
@@ -181,27 +190,45 @@ def hook(P, edge, y0, reach=None, rise=None, w=None):
             at(edge + w, y0 + knee, 90)]
 
 
-def open_round(P, r, y0, y1, up, low, R=None, thin=None, turn=None, l=0, flat=0):
+def open_round(P, r, y0, y1, up, low, R=None, thin=None, turn=None, l=0):
     """c and its relations: the steady oval, open on the right. up and low say how each end
-    finishes: a Drop, or (x, thickness) for a cut at x, or (x, None) for a drawn-out end."""
+    finishes: a Drop, (x, None) for a drawn-out end, or (x, thickness) for a level cut at x."""
+    if turn is None and P.italic and P.drops:
+        turn = P.turn * .62
     outer, hole = P.ring(l, r, y0, y1, R, R, thin, turn)
-    nodes = []
+    rise = P.LEVEL * (y1 - y0)
     if isinstance(up, Drop):
-        nodes += outer.arc(1, 2)
-        head = [drop_node for drop_node in (up.oval.node(270).but(hi=None), up.oval.node(0), up.oval.node(90).but(ho=None))]
+        nodes = outer.arc(1, 2)
+        head = [up.oval.node(270).but(hi=None), up.oval.node(0), up.oval.node(90).but(ho=None)]
+    elif up[1] is None:
+        u = outer.where(x=up[0], near=.5)
+        d, a, b = fine_end(P, outer, u)
+        nodes = outer.arc(u, 2)
+        nodes[0] = nodes[0].but(into=None)
+        head = [corner(*b, d + 188, None)]
     else:
         x, w = up
-        u = outer.where(x=x, near=.5)
-        d, a, b = fine_end(P, outer, u, P.end if w is None else w, cut=None if w is None else 90)
-        nodes += [outer.arc(u, 2)[0].but(into=None), *outer.arc(u, 2)[1:]]
-        head = [corner(*b, d + 180 + (8 if w is None else 0), None)]
-    x, w = low
-    u = outer.where(x=x, near=3.5)
-    d, a, b = fine_end(P, outer, u, P.end if w is None else w, cut=None if w is None else 90)
-    tail = outer.arc(2, u)
+        nodes = [corner(x, y1 - rise, None, 180 - P.FALL), outer.node(180).but(hi=None), outer.node(270)]
+        head = [corner(x, y1 - rise - w, 360 - P.FALL, None)]
+    if low[1] is None:
+        u = outer.where(x=low[0], near=3.5)
+        d, a, b = fine_end(P, outer, u)
+        tail = outer.arc(2, u)
+        end = [tail[-1].but(out=None), corner(*b, None, d + 168)]
+        tail = tail[:-1]
+    elif P.drops:
+        x, w = low
+        u = outer.where(x=x, near=3.5)
+        d, a, b = fine_end(P, outer, u, w, cut=90)
+        tail = outer.arc(2, u)
+        end = [tail[-1].but(out=None), corner(*b, None, d + 180)]
+        tail = tail[:-1]
+    else:
+        x, w = low
+        tail = [outer.node(270), outer.node(0).but(ho=None)]
+        end = [corner(x, y0 + rise, P.FALL, None), corner(x, y0 + rise + w, None, 180 + P.FALL)]
     nodes[-1] = tail[0].but(hi=nodes[-1].hi)
-    nodes += tail[1:-1] + [tail[-1].but(out=None)]
-    nodes += [corner(*b, None, d + 180 - (12 if w is None else 0))]
+    nodes += tail[1:] + end
     nodes += [back(hole.node(0)).but(hi=None), back(hole.node(270)), back(hole.node(180)).but(ho=None)]
     return path(*nodes, *head)
 

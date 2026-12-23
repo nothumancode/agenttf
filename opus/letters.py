@@ -121,7 +121,7 @@ def eth(P):
 def germandbls(P):
     """A tall arch that turns into two bowls and closes on a drop."""
     S, R, t = P.S, P.R, P.H * 1.06
-    w = {"opus": 456, "serif": 462, "sans": 470, "mono": 480}[P.kind] + .8 * P.grow * (0 if P.mono else 1)
+    w = {"opus": 456, "serif": 462, "sans": 470, "mono": 480}[P.kind] + (1.3 if P.grow > 0 else .8) * P.grow * (0 if P.mono else 1)
     y1 = P.asc + P.ov
     wt = w * .90
     waist = P.xh * (.86 if P.drops else .84)

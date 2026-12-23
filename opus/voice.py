@@ -6,7 +6,7 @@ from math import radians, sin, cos, sqrt, tan
 from outline import Oval, Shape, at, corner, join, path, poly, rect
 
 CELL = 600
-SLANT = 9
+SLANT = 8
 
 # lowercase stem, capital stem, thinnest stroke
 STEMS = {
@@ -17,14 +17,26 @@ STEMS = {
 }
 
 METRICS = {
-    "opus": dict(xh=500, cap=690, asc=745, desc=-232, ov=11, turn=.45, sq=1.0, ow=470, nw=430, U=62),
-    "serif": dict(xh=495, cap=680, asc=735, desc=-230, ov=11, turn=.36, sq=1.02, ow=466, nw=440, U=58),
-    "sans": dict(xh=530, cap=700, asc=750, desc=-215, ov=10, turn=.30, sq=1.05, ow=490, nw=440, U=66),
-    "mono": dict(xh=530, cap=690, asc=750, desc=-215, ov=10, turn=.28, sq=1.07, ow=470, nw=440, U=60),
+    "opus": dict(xh=500, cap=690, asc=745, desc=-232, ov=11, sq=1.0, ow=470, nw=430, U=62),
+    "serif": dict(xh=495, cap=680, asc=735, desc=-230, ov=11, sq=1.02, ow=466, nw=440, U=58),
+    "sans": dict(xh=530, cap=700, asc=750, desc=-215, ov=10, sq=1.05, ow=490, nw=440, U=66),
+    "mono": dict(xh=530, cap=690, asc=750, desc=-215, ov=10, sq=1.07, ow=470, nw=440, U=60),
+}
+
+# How far the hole turns, set so that it leans thirty degrees to the left on the page in every cut
+# and a little more in Bold: upright, then italic, for Light, Regular, Medium and Bold.
+TURNS = {
+    "opus": ((.36, .45, .46, .50), (.24, .33, .34, .37)),
+    "serif": ((.30, .36, .38, .42), (.20, .27, .29, .32)),
+    "sans": ((.26, .30, .32, .34), (.17, .22, .24, .26)),
+    "mono": ((.24, .28, .30, .32), (.16, .20, .22, .24)),
 }
 
 
 class Voice:
+    # a cut end in Opus Sans and Opus Mono: how far it falls from the top of its round, and at what slope
+    LEVEL, FALL = .115, 30
+
     def __init__(self, kind, weight, italic=False):
         self.kind, self.weight, self.italic = kind, weight, italic
         self.__dict__.update(METRICS[kind])
@@ -34,17 +46,22 @@ class Voice:
             self.base *= .95
             self.S, self.C = self.S * .95, self.C * .96
             self.ow, self.nw = self.ow * .93, self.nw * {"opus": .92, "serif": .92, "sans": .95, "mono": .98}[kind]
-            self.turn = {"opus": .62, "serif": .52, "sans": .42, "mono": .40}[kind]
         self.grow = self.S - self.base
         self.opus, self.serif, self.sans, self.mono = (kind == k for k in ("opus", "serif", "sans", "mono"))
         self.drops = self.opus or self.serif
         self.cell = CELL
         self.slope = SLANT if italic else 0
+        more = max(self.grow, 0)
         if not self.mono:
-            self.ow += .6 * self.grow
-            self.nw += (1.05 if italic and self.drops else .85) * self.grow
-        self.R = self.S * (.98 if self.drops else 1.0)
-        self.RC = self.C * (1.08 if self.opus else 1.04 if self.serif else 1.02)
+            # a heavier cut grows wider, so its holes stay open
+            self.ow += (.6 * self.grow if self.grow < 0 else (1.75 if self.drops else 1.2) * self.grow)
+            self.nw += (.85 * self.grow if self.grow < 0 else (1.6 if self.drops else 1.2) * self.grow)
+        # and its rounds put on weight along the turn before they put it on all round
+        self.R = self.S * (.98 - .0016 * more if self.drops else 1.0 - .0008 * more)
+        self.RC = self.C * ((1.08 if self.opus else 1.04) - .0018 * more if self.drops else 1.02 - .0008 * more)
+        self.turn = TURNS[kind][italic][(300, 400, 500, 700).index(weight)]
+        if italic:
+            self.R, self.RC = self.R * .92, self.RC * .94
         self.T = self.H * (1.12 if self.drops else 1.0)
         self.fig = round(self.cap * (.965 if self.drops else 1.0))
         self.U *= 1 - .0014 * self.grow
@@ -58,13 +75,14 @@ class Voice:
         self.caphead, self.capfoot = {"opus": ("l", "r"), "serif": ("lR", "Lr")}.get(kind, ("", ""))
         self.soft = {"opus": .30, "serif": .26}.get(kind, 0)
         self.notch = self.xh * (.095 if self.drops else .085)
+        self.join = 1.0 if self.drops else .80 - .0022 * max(self.grow, 0)
         self.dot = .56 * self.S + {"opus": 9, "serif": 9, "sans": 7, "mono": 11}[kind]
         self.end = {"opus": 11 + .06 * self.S, "serif": 16 + .1 * self.S}.get(kind, .84 * self.S)
 
         # cursive stems: how far they reach out at the foot and in at the head, and what follows them
         self.enter = self.drops
-        self.exit = {"opus": 78, "serif": 76, "sans": 66, "mono": 84}[kind] + .22 * self.S
-        self.lead = {"opus": 74, "serif": 72, "sans": 60, "mono": 60}[kind] + .20 * self.S
+        self.exit = {"opus": 70, "serif": 68, "sans": 66, "mono": 84}[kind] + .22 * self.S
+        self.lead = {"opus": 58, "serif": 56, "sans": 60, "mono": 60}[kind] + .20 * self.S
         self.after = 1.3 if self.drops else 1.0
         self.before = 1.12 if self.drops else 1.0
 
@@ -82,8 +100,9 @@ class Voice:
 
     # ------------------------------------------------------------------ rounds
 
-    def ring(self, l, r, y0, y1, left=None, right=None, thin=None, turn=None, sq=None):
-        """A steady oval and the turned hole inside it, set so the finest part is thin units."""
+    def ring(self, l, r, y0, y1, left=None, right=None, thin=None, turn=None, sq=None, join=None):
+        """A steady oval and the turned hole inside it, set so the finest part is thin units. join
+        names the side ("l" or "r") that runs into a stem, where only the join itself is measured."""
         left = self.R if left is None else left
         right = left if right is None else right
         thin = self.H if thin is None else thin
@@ -92,23 +111,47 @@ class Voice:
         lo, hi = 0.0, (y1 - y0) * .45
         for _ in range(24):
             t = (lo + hi) / 2
-            hole = Oval(l + left, y0 + t, r - right, y1 - t, turn)
-            if clearance(outer, hole) < thin:
+            hole = self.hole(l + left, y0 + t, r - right, y1 - t, turn, join=join)
+            if clearance(outer, hole, join, self.join) < thin:
                 lo = t
             else:
                 hi = t
-        return outer, Oval(l + left, y0 + hi, r - right, y1 - hi, turn, 1 + (self.sq - 1) * .8)
+        return outer, self.hole(l + left, y0 + hi, r - right, y1 - hi, turn, 1 + (self.sq - 1) * .8, join)
+
+    def hole(self, l, b, r, t, turn, s=1.0, join=None):
+        """A turned hole for the box l, b, r, t. An italic leans its outsides and leaves its holes
+        alone: the hole is leaned back here by as much as the finished letter will lean. On the side
+        of a join it still stops at the stem."""
+        if not self.slope:
+            return Oval(l, b, r, t, turn, s)
+        k, rx, ry = self.tan, (r - l) / 2, (t - b) / 2
+
+        def leaned(x):
+            return sqrt(x * x + 2 * k * turn * x * ry + (k * ry) ** 2)
+        if join:
+            for _ in range(12):
+                rx += ((r - l) - leaned(rx) - rx) / 2
+        wide = leaned(rx)
+        cx = l + wide if join == "l" else r - wide if join == "r" else (l + r) / 2
+        return Oval(cx - wide, b, cx + wide, t, min(.9, (turn * rx + k * ry) / wide), s)
 
 
-def clearance(outer, hole):
-    """The least distance between two concentric-ish ovals, across the fine diagonal."""
+def clearance(outer, hole, join=None, ease=1.0):
+    """The least distance between two concentric-ish ovals, across the fine diagonal. On a side that
+    joins a stem it stops where the stem begins, and a share (ease) of the thickness is enough."""
     best = 1e9
     for step in range(0, 19):
         a = radians(90 + 5 * step)
         c, s = cos(a), sin(a)
         for sign in (1, -1):
+            k = 1.0
+            if join == ("l" if sign == 1 else "r"):
+                if step > 6:
+                    continue
+                k = 1 / ease if step else 1.0
+
             def far(o):
-                k = o.rx ** 2 * c * c + o.ry ** 2 * s * s - 2 * o.turn * o.rx * o.ry * s * c
-                return sign * (o.cx * c + o.cy * s) + sqrt(max(k, 0))
-            best = min(best, far(outer) - far(hole))
+                f = o.rx ** 2 * c * c + o.ry ** 2 * s * s - 2 * o.turn * o.rx * o.ry * s * c
+                return sign * (o.cx * c + o.cy * s) + sqrt(max(f, 0))
+            best = min(best, (far(outer) - far(hole)) * k)
     return best

@@ -106,10 +106,10 @@ def Q(P):
                     corner(w * 1.0 - P.C * 1.24, -.035 * P.cap))
     else:
         low = -.185 * P.cap
-        tip = P.end * 1.1
+        tip, thick = P.end * 1.1, P.RC * .46 + 10
         tail = path(corner(w * .37, 4, None, 328), at(w * .80, low, 0), corner(w * 1.07, low + .085 * P.cap, 32, None),
-                    corner(w * 1.07 - tip * .5, low + .085 * P.cap + tip * .9, None, 204),
-                    at(w * .79, low + P.RC * .56, 180), corner(w * .50, 4, 146, None))
+                    corner(w * 1.07 - tip * .5, low + .085 * P.cap + tip * .9, None, 206),
+                    at(w * .80, low + thick, 180), corner(w * .50, 4, 146, None))
     return Glyph(base.shape | tail, 0, w, (ROUND, ROUND), low=0)
 
 
@@ -122,7 +122,7 @@ def C(P):
         k = drop_r(P, 1.12)
         up, low = Drop(w - k - 2, y1 - .20 * P.cap, k), (w + 2, None)
     else:
-        up, low = (w, P.H * 1.12 + .1 * P.C), (w, P.H * 1.08)
+        up, low = (w, P.H * 1.14), (w, P.H * 1.04)
     return Glyph(open_round(P, r, y0, y1, up, low, P.RC, P.H * 1.04), 0, w, (ROUND, OPEN))
 
 
@@ -131,15 +131,16 @@ def G(P):
     w = width(P, "G")
     r = w * (1.03 if P.drops else 1.05)
     y0, y1 = -P.ov, P.cap + P.ov
-    x = w - P.C
+    v = P.C * (1 - .0022 * max(P.grow, 0))
+    x = w - v
     top = .40 * P.cap if P.drops else .46 * P.cap
     if P.drops:
         k = drop_r(P, 1.12)
         up = Drop(w * .97 - k, y1 - .20 * P.cap, k)
         ink = open_round(P, r, y0, y1, up, (w - P.C * .45, P.H * 1.2), P.RC, P.H * 1.04)
-        ink = ink | stem(P, x, 0, top, P.C, "lR" if P.serif else "l")
+        ink = ink | stem(P, x, 0, top, v, "lR" if P.serif else "l")
     else:
-        ink = open_round(P, r, y0, y1, (w * .955, P.H * 1.12 + .1 * P.C), (w - P.C * .45, P.H * 1.1), P.RC, P.H * 1.04)
+        ink = open_round(P, r, y0, y1, (w * .955, P.H * 1.14), (w - P.C * .45, P.H * 1.1), P.RC, P.H * 1.04)
         ink = ink | rect(x, .10 * P.cap, w, top) | rect(w * .56, top - P.H, w, top)
         ink = ink - path(corner(w, -100), corner(w + 200, -100), corner(w + 200, top), corner(w, top))
     return Glyph(ink, 0, w, (ROUND, FLAT * .9))
@@ -180,7 +181,7 @@ def R(P):
     if P.drops:
         # the leg swells out of the bowl and leaves like a cursive stem
         x1 = w - S * .88
-        foot = hook(P, x1, 0, P.exit * .95, w=S)
+        foot = hook(P, x1, 0, P.exit * .95, w=S, turned_=True)
         leg = path(corner(x0, mid + t * .5), at(x1, .20 * P.cap, 285), *foot[1:5], at(x1 + S, .20 * P.cap, 105),
                    corner(x0 + S * 1.15, mid + t * .5))
         return Glyph(bowl | leg, 0, w, (FLAT, FLAT * .8))
@@ -424,14 +425,15 @@ def Y(P):
     m = w * .5
     fork = P.cap * .44
     if P.drops:
-        # the full arm turns into the stem; the fine one lands on it
-        a = path(corner(m - C_ / 2, 0), corner(m + C_ / 2, 0), corner(m + C_ / 2, fork), corner(S, P.cap), corner(0, P.cap),
-                 corner(m - C_ / 2, fork * .92))
-        spur = full_stroke(P, 0, m + C_ * .5, P.cap, S, foot=False, y0=fork)
-        ink = a | (spur & rect(-300, P.cap - P.rise, S, P.cap))
-        ink = ink | cap_stem(P, m - C_ / 2, 0, fork * .8, head="")
-        fine = fine_stroke(P, m + C_ / 2 - t * 1.25, w, P.cap, t, head="lR", y0=fork * .97)
-        ink = ink | (fine - rect(-900, 0, m - C_ * .1, fork * 1.2))
+        # the full arm turns into the stem and the fine one lands on it; their inner edges meet in one crotch
+        a, b = m - C_ / 2, m + C_ / 2
+        yl, yr = fork * .90, fork * .98
+        inner = line_cross((S, P.cap), (a + S, yl), (w - t, P.cap), (b - t, yr))
+        ink = poly((a, 0), (b, 0), (b, yr), (w, P.cap), (w - t, P.cap), inner, (S, P.cap), (0, P.cap), (a, yl))
+        ink = ink | (full_stroke(P, 0, a + S, P.cap, S, foot=False, y0=yl) & rect(-300, P.cap - P.rise, S, P.cap))
+        ink = ink | cap_stem(P, a, 0, fork * .8, head="")
+        if P.serif:
+            ink = ink | (fine_stroke(P, b - t, w, P.cap, t, head="lR", y0=yr) & rect(0, P.cap - P.rise, 3000, P.cap))
     else:
         ink = join(rect(m - C_ / 2, 0, m + C_ / 2, fork * .9),
                    path(corner(m - C_ / 2, fork * .8), corner(m + C_ / 2, fork * .8), corner(m + C_ / 2, fork * .92),
@@ -552,14 +554,14 @@ def U(P):
         hl, hb, hr = hole.node(270), hole.node(0), hole.node(90)
         y = P.cap * .6
         ink = path(corner(0, y), l.but(hi=None), b, r.but(ho=None), corner(w, y), corner(w - v, y),
-                   back(hr).but(hi=None), back(hb), back(hl).but(ho=None), corner(P.C, y))
+                   back(hr).but(x=w - v, hi=None), back(hb), back(hl).but(x=P.C, ho=None), corner(P.C, y))
         ink = join(ink, cap_stem(P, 0, P.cap * .55, foot=""), stem(P, w - v, P.cap * .55, P.cap, v, "lR" if P.serif else "l"))
         return Glyph(ink, 0, w, (FLAT, FLAT))
     outer, hole = P.ring(0, w, -P.ov, .80 * P.cap, P.C, P.C, P.H * 1.04, P.turn * .8)
     l, b, r = outer.node(270), outer.node(0), outer.node(90)
     hl, hb, hr = hole.node(270), hole.node(0), hole.node(90)
     ink = path(corner(0, P.cap), l.but(hi=None), b, r.but(ho=None), corner(w, P.cap), corner(w - P.C, P.cap),
-               back(hr).but(hi=None), back(hb), back(hl).but(ho=None), corner(P.C, P.cap))
+               back(hr).but(x=w - P.C, hi=None), back(hb), back(hl).but(x=P.C, ho=None), corner(P.C, P.cap))
     return Glyph(ink, 0, w, (FLAT, FLAT))
 
 

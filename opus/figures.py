@@ -217,7 +217,7 @@ def whorl(P, w, F):
         c = t * 1.12
         head = [corner(w * .925, y1 - .10 * F - c, 336, None), corner(w * .925, y1 - .10 * F, None, 153)]
         crest, inner = w * .585, w * .585
-    back_ = path(at(crest, y1, 180), at(0, shoulder, 270), corner(0, mid), corner(R, mid), at(R, shoulder - .02 * F, 90),
+    back_ = path(at(crest, y1, 180), corner(0, mid, 270, None), corner(R, mid), at(R, shoulder - .02 * F, 90),
                  at(inner, y1 - t * 1.08, 0), *head)
     return (back_ - hole.shape) | (outer.shape - hole.shape)
 

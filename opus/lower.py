@@ -35,29 +35,48 @@ def c(P):
         up = Drop(w - k - 1, y1 - .225 * P.xh, k)
         low = (w + 2, None)
     else:
-        up, low = (w, P.H * 1.12 + .1 * P.S), (w, P.H * 1.08)
+        up, low = (w, P.H * 1.12), (w, P.H * 1.02)
     return Glyph(open_round(P, r, y0, y1, up, low), 0, w, (ROUND, OPEN))
 
 
 @glyph("e")
 def e(P):
     r = P.ow * (.985 if not P.mono else 1.0)
-    y0, y1 = -P.ov, P.xh + P.ov
     h = P.H * (1.0 if P.drops else .96)
     bar = P.xh * (.5 if P.drops else .485) - h * .3
+    return Glyph(eye(P, r, bar, h, 0), 0, r, (ROUND, ROUND * .9))
+
+
+def eye(P, r, bar, h, lean):
+    """e: a whole ring with a bar h thick whose underside crosses the middle at bar, opened below it."""
+    y0, y1 = -P.ov, P.xh + P.ov
     outer, hole = P.ring(0, r, y0, y1)
-    eye = hole.shape & rect(-900, bar + h, 1900, 1900)
-    x, w = (r * .885, None) if P.drops else (r * .92, P.H * 1.08)
-    u = outer.where(x=x, near=3.5)
-    d, a, b = fine_end(P, outer, u, P.end if w is None else w, cut=None if w is None else 90)
-    ax, ay = a[0] - b[0], a[1] - b[1]
-    k = 80 / hypot(ax, ay)
-    left = hole.where(y=bar, near=2.5 if bar < hole.node(270).y else 1.5)
-    arc = hole.arc(left, 3)
-    gap = path(arc[0].but(into=None), *arc[1:-1], arc[-1].but(ho=None),
-               corner(*b, d + (3 if w is None else 0), None), corner(a[0] + ax * k, a[1] + ay * k),
-               corner(r + 400, a[1] + ay * k), corner(r + 400, bar))
-    return Glyph(outer.shape - eye - gap, 0, r, (ROUND, ROUND * .9))
+    k = tan(radians(lean))
+
+    def under_(x):
+        return bar + (x - r / 2) * k
+    up = path(corner(-900, under_(-900) + h / cos(radians(lean))), corner(1900, under_(1900) + h / cos(radians(lean))), corner(1900, 1900),
+              corner(-900, 1900))
+    lo, hi = 1.0, 3.0
+    for _ in range(50):
+        u = (lo + hi) / 2
+        x, y = hole.point(u)
+        lo, hi = (u, hi) if y > under_(x) else (lo, u)
+    inner = hole.arc(3, u)
+    if P.drops:
+        low = outer.where(x=r * .885, near=3.5)
+        d, a, b = fine_end(P, outer, low)
+        end = [*outer.arc(3, low)[1:-1], outer.arc(3, low)[-1].but(out=None), corner(*b, None, d + 183)]
+        bottom = outer.arc(3, low)[0].but(hi=outer.node(0).hi)
+    else:
+        rise = P.LEVEL * (y1 - y0) * 1.04
+        end = [corner(r * .93, y0 + rise, P.FALL, None), corner(r * .93, y0 + rise + P.H * 1.02, None, 180 + P.FALL)]
+        bottom = outer.node(0).but(ho=None)
+    side = outer.where(y=under_(r), near=.5 if under_(r) > outer.cy else 3.5)
+    first = outer.arc(side if side < 1 else side - 4, 1)
+    body = path(first[0].but(into=None), *first[1:-1], outer.node(180).but(hi=first[-1].hi), outer.node(270), bottom, *end, inner[0].but(hi=None),
+                *inner[1:-1], inner[-1].but(out=None))
+    return body - (hole.shape & up)
 
 
 # ---------------------------------------------------------------- stems with bowls
@@ -140,8 +159,8 @@ def m(P):
         q = P.heavier(.84 - .0016 * P.grow, .9)
         w = 262 + q.S / 2
         q.nw = w
-        ink = stem(q, 0, 0, P.xh) | arch(q, 0, w, P.xh, depth=.42) | under(q, w)
-        ink = ink | arch(q, w - q.S, 2 * w - q.S, P.xh, depth=.42) | under(q, 2 * w - q.S)
+        ink = stem(q, 0, 0, P.xh) | arch(q, 0, w, P.xh, depth=.42, base=.4 * P.xh) | under(q, w)
+        ink = ink | arch(q, w - q.S, 2 * w - q.S, P.xh, depth=.42, base=.4 * P.xh) | under(q, 2 * w - q.S)
         return Glyph(ink, 0, 2 * w - q.S, (FLAT, FLAT))
     w = P.nw * .94
     ink = join(stem(P, 0, 0, P.xh, head="l", foot=feet(P)), arch(P, 0, w, P.xh), under(P, w),
@@ -159,7 +178,7 @@ def u(P):
 @glyph("r")
 def r(P):
     S = P.S
-    w = {"opus": 302, "serif": 304, "sans": 286, "mono": 400}[P.kind] + .55 * P.grow
+    w = {"opus": 302, "serif": 304, "sans": 286, "mono": 400}[P.kind] + (0 if P.mono else 1.2 if P.grow > 0 else .55) * P.grow
     x = 70 if P.mono else 0
     ink = stem(P, x, 0, P.xh, head="l", foot="LR" if P.serif else "r")
     y1 = P.xh + P.ov
@@ -202,22 +221,20 @@ def a(P):
         o_ = Oval.mid(.05 * w + k, y1 - .225 * P.xh, k, k * 1.1, -.24)
         head += [o_.node(270).but(hi=None), o_.node(0), o_.node(90).but(ho=None)]
     else:
-        x, t = .10 * w, P.H * 1.16 + .08 * S
-        u = outer.where(x=x, near=1.5)
-        d, p0, p1 = fine_end(P, outer, u, t, cut=90)
-        head[-1] = outer.node(180).but(ho=None)
-        head += [corner(p0[0], p0[1], d, None), corner(p0[0], p0[1] - t / 1.0, None, d + 180)]
+        x, y, t = .07 * w, y1 - P.LEVEL * 1.1 * P.xh, P.H * 1.08
+        head += [corner(x, y, 180 + P.FALL, None), corner(x, y - t, None, P.FALL)]
     head += [back(ht).but(hi=None), back(hr).but(ho=None)]
-    top = P.xh * (.60 if P.drops else .585)
+    more = max(P.grow, 0)
+    top = P.xh * ((.60 if P.drops else .585) + .0005 * more)
     ink = path(*head) | stem(P, w - S, 0, P.xh * .5, foot="r")
-    ink = ink | bowl(P, 0, w, -P.ov, top, "r", R=P.R * .97, thin=P.H * (1.0 if P.drops else .94), notch=.08 * P.xh)
+    ink = ink | bowl(P, 0, w, -P.ov, top, "r", R=P.R * (.97 - .0014 * more), thin=P.H * (1.0 if P.drops else .94), notch=.08 * P.xh)
     return Glyph(ink, 0, w, (ROUND * .9, FLAT * .96))
 
 
 @glyph("s")
 def s(P):
-    w = {"opus": 346, "serif": 340, "sans": 372, "mono": 420}[P.kind] + .5 * P.grow * (0 if P.mono else 1)
-    return Glyph(ess(P, w, -P.ov, P.xh + P.ov, P.R, P.T), 0, w, (ROUND * 1.1, ROUND * 1.05))
+    w = {"opus": 346, "serif": 340, "sans": 372, "mono": 420}[P.kind] + (1.4 if P.grow > 0 else .5) * P.grow * (0 if P.mono else 1)
+    return Glyph(ess(P, w, -P.ov, P.xh + P.ov, P.S * (.98 - .0012 * max(P.grow, 0)) if P.drops else P.R, P.T), 0, w, (ROUND * 1.1, ROUND * 1.05))
 
 
 def ess(P, w, y0, y1, R, t, lean=None, cap=False):
@@ -231,9 +248,10 @@ def ess(P, w, y0, y1, R, t, lean=None, cap=False):
     nx, ny = polar(lean + 90)
     out, inn = .260 * h, (.212 if P.drops else .235) * h
     # the inside of the turn keeps moving: long handles into the extreme, short ones out of it
-    edge = [at(cx - .01 * w, y1, 180), at(0, y1 - out, 270, 1.04),
+    edge = [at(cx - .01 * w, y1, 180, 1.03), at(0, y1 - out, 270, 1.0, ho=.115 * h),
             at(cx - nx * spine / 2, cy - ny * spine / 2, lean, 1.0, ho=(.165 if P.drops else .19) * w),
             at(w - side, y0 + inn, 270, hi=(.088 if P.drops else .09) * h)]
+    edge[2].hi = .27 * w
     if P.drops:
         k = (.28 if cap else .31) * R + 12
         o_ = Oval.mid(k + .015 * w, y0 + .21 * h, k, k * 1.1, -.24)
@@ -259,7 +277,7 @@ def t(P):
 @glyph("f")
 def f(P):
     S = P.S
-    w = {"opus": 326, "serif": 326, "sans": 306, "mono": 440}[P.kind] + .75 * P.grow * (0 if P.mono else 1)
+    w = {"opus": 326, "serif": 326, "sans": 306, "mono": 440}[P.kind] + (1.2 if P.grow > 0 else .75) * P.grow * (0 if P.mono else 1)
     x = {"opus": 64, "serif": 64, "sans": 70, "mono": 128}[P.kind]
     y1 = P.asc + P.ov
     ink = stem(P, x, 0, P.xh, foot="LR" if P.serif else "r")
@@ -302,7 +320,7 @@ GLYPHS["i"] = lambda P: dotted(P, i(P))
 @glyph("ȷ")
 def j_base(P):
     S = P.S
-    end = {"opus": -152, "serif": -146, "sans": -96, "mono": -230}[P.kind] - .3 * P.grow
+    end = {"opus": -152, "serif": -146, "sans": -96, "mono": -230}[P.kind] - (.8 if P.grow > 0 else .3) * P.grow * (0 if P.mono else 1)
     ink = stem(P, 0, P.xh * .2, P.xh, head="l") | tail(P, 0, P.xh * .4, end, P.desc - P.ov * .4)
     if P.mono:
         ink = ink | slab(P, -170, S / 2, P.xh, True)
@@ -464,7 +482,7 @@ def y(P):
 @glyph("k")
 def k_(P):
     S = P.S
-    w = {"opus": 430, "serif": 440, "sans": 424, "mono": 456}[P.kind] + .8 * P.grow * (0 if P.mono else 1)
+    w = {"opus": 430, "serif": 440, "sans": 424, "mono": 456}[P.kind] + (1.5 if P.grow > 0 else .8) * P.grow * (0 if P.mono else 1)
     st = stem(P, 0, 0, P.asc, head="l", foot="LR" if P.serif else "")
     D, t_ = diag_w(P)
     if P.drops:
