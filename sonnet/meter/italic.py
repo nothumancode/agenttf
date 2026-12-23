@@ -91,11 +91,16 @@ def way_out(K, x1, y, run):
     handles of the two edges as they rise to the tip."""
     run = reach(K) if run is None else run
     e = nib(K)
-    top = y + K.xh * 0.17
-    tip_hi, tip_lo = P(x1 + run, top), P(x1 + run, top - e)
     over = P(x1 + run * 0.48, y + K.hb - K.ov)
     under = P(x1 + run * 0.26, y - K.ov)
-    above = P(x1 + run * 0.72, over.imag), P(x1 + run - max(run * 0.14, e * 0.34), top - e * 0.45)
+    if cursive(K):
+        top = y + K.xh * 0.17
+        above = P(x1 + run * 0.72, over.imag), P(x1 + run - max(run * 0.14, e * 0.34), top - e * 0.45)
+    else:
+        top = max(y + K.xh * 0.17, over.imag + run * 0.16)
+        rise = top - over.imag
+        above = P(x1 + run * 0.70, over.imag), P(x1 + run - max(run * 0.20, rise * 0.35), over.imag + rise * 0.45)
+    tip_hi, tip_lo = P(x1 + run, top), P(x1 + run, top - e)
     below = P(x1 + run * 0.80, y + (top - e - y) * 0.32), P(x1 + run * 0.60, under.imag)
     return tip_hi, tip_lo, over, under, above, below
 
