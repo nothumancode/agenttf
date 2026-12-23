@@ -51,7 +51,7 @@ def zero(K):
 def one(K):
     S = K.S * 1.06
     top = cap(K)
-    flag = K.w(150, 156)
+    flag = K.w(174, 180) if K.sans else K.w(150, 156)
     x0 = flag
     x1 = x0 + S
     cut = K.h * 1.1
@@ -62,10 +62,12 @@ def one(K):
     p.line(0, top - drop + cut)
     p.line(x0 + S * 0.42, top)
     p.line(x1, top)
-    if K.mono or K.serif:
-        foot(K, p, x1, x0, force=K.mono)
+    if K.sans:
+        # tabular figures leave the 1 a wide space; a foot, short then long, fills it
+        short, long_ = K.w(140, 146), K.w(160, 168)
+        p.line(x1, K.hb).line(x1 + long_, K.hb).line(x1 + long_, 0).line(x0 - short, 0).line(x0 - short, K.hb).line(x0, K.hb)
     else:
-        foot(K, p, x1, x0)
+        foot(K, p, x1, x0, force=K.mono)
     p.close()
     return Glyph([p], "D", "S")
 
