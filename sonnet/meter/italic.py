@@ -88,20 +88,23 @@ def entry(K, p, x0, x1, y, long=1.0):
 
 def way_out(K, x1, y, run):
     """The points of the one way out: the tip, where each edge of the turn lies lowest, and the
-    handles of the two edges as they rise to the tip."""
+    handles of the two edges as they run to the tip. Display and Serif lift into a hairline
+    cut; Sans and Mono end level, in one short turn cut as deep as their upright t."""
     run = reach(K) if run is None else run
-    e = nib(K)
-    over = P(x1 + run * 0.48, y + K.hb - K.ov)
-    under = P(x1 + run * 0.26, y - K.ov)
+    over = P(x1 + run * (0.48 if cursive(K) else 0.50), y + K.hb - K.ov)
     if cursive(K):
+        e = nib(K)
         top = y + K.xh * 0.17
+        under = P(x1 + run * 0.26, y - K.ov)
+        tip_hi, tip_lo = P(x1 + run, top), P(x1 + run, top - e)
         above = P(x1 + run * 0.72, over.imag), P(x1 + run - max(run * 0.14, e * 0.34), top - e * 0.45)
+        below = P(x1 + run * 0.80, y + (top - e - y) * 0.32), P(x1 + run * 0.60, under.imag)
     else:
-        top = max(y + K.xh * 0.17, over.imag + run * 0.16)
-        rise = top - over.imag
-        above = P(x1 + run * 0.70, over.imag), P(x1 + run - max(run * 0.20, rise * 0.35), over.imag + rise * 0.45)
-    tip_hi, tip_lo = P(x1 + run, top), P(x1 + run, top - e)
-    below = P(x1 + run * 0.80, y + (top - e - y) * 0.32), P(x1 + run * 0.60, under.imag)
+        under = P(x1 + run * 0.40, y - K.ov)
+        tip_hi, tip_lo = P(x1 + run, over.imag - run * 0.07), P(x1 + run, under.imag)
+        span = tip_hi.real - over.real
+        above = P(over.real + span * 0.55, over.imag), P(tip_hi.real - span * 0.18, tip_hi.imag + (over.imag - tip_hi.imag) * 0.5)
+        below = P(tip_lo.real - run * 0.20, under.imag), P(under.real + run * 0.20, under.imag)
     return tip_hi, tip_lo, over, under, above, below
 
 
