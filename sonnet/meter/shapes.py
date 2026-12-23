@@ -4,7 +4,7 @@ and the S. A block only ever adds points to the outline being drawn."""
 from dataclasses import dataclass
 from math import cos
 
-from .geom import P, flatten, intersect, lerp, polar
+from .geom import P, flatten, intersect, lerp, polar, unit
 from .path import Path
 
 JOIN_OUT = 0.825
@@ -108,6 +108,55 @@ def foot(K, p, x1, x0, y=0.0, left=True, right=True, force=False):
     return p
 
 
+def diag_reach(K):
+    """How far from the baseline or the head a slanting stroke leaves off for its serif."""
+    sh, br, _, _ = serif_size(K)
+    return sh + br * 0.7
+
+
+def diag_start(K, line, y, at_head=True):
+    """Where an outline that begins on a slanting stroke's edge starts, clear of its serif."""
+    if K.serif:
+        y = y - diag_reach(K) if at_head else y + diag_reach(K)
+    return Path(x_on(line, y), y)
+
+
+def diag_foot(K, p, right, left, y=0.0):
+    """Under a slanting stroke: arrive down `right`, leave up `left`."""
+    if not K.serif:
+        p.line(x_on(right, y), y)
+        p.line(x_on(left, y), y)
+        return
+    sh, _, sl, sr = serif_size(K)
+    top, up = y + sh, y + diag_reach(K)
+    at_r, at_l = x_on(right, top), x_on(left, top)
+    tip_r, tip_l = at_r + sr * 0.78, at_l - sl * 0.82
+    p.line(x_on(right, up), up)
+    p.curve(P(x_on(right, top + (up - top) * 0.35), top + (up - top) * 0.35), P(at_r + (tip_r - at_r) * 0.45, top), P(tip_r, top))
+    p.line(tip_r, y)
+    p.line(tip_l, y)
+    p.line(tip_l, top)
+    p.curve(P(at_l + (tip_l - at_l) * 0.45, top), P(x_on(left, top + (up - top) * 0.35), top + (up - top) * 0.35), P(x_on(left, up), up))
+
+
+def diag_head(K, p, left, right, y):
+    """Over a slanting stroke: arrive up `left`, leave down `right`."""
+    if not K.serif:
+        p.line(x_on(left, y), y)
+        p.line(x_on(right, y), y)
+        return
+    sh, _, sl, sr = serif_size(K)
+    bot, down = y - sh, y - diag_reach(K)
+    at_l, at_r = x_on(left, bot), x_on(right, bot)
+    tip_l, tip_r = at_l - sl * 0.74, at_r + sr * 0.74
+    p.line(x_on(left, down), down)
+    p.curve(P(x_on(left, bot - (bot - down) * 0.35), bot - (bot - down) * 0.35), P(at_l + (tip_l - at_l) * 0.45, bot), P(tip_l, bot))
+    p.line(tip_l, y)
+    p.line(tip_r, y)
+    p.line(tip_r, bot)
+    p.curve(P(at_r + (tip_r - at_r) * 0.45, bot), P(x_on(right, bot - (bot - down) * 0.35), bot - (bot - down) * 0.35), P(x_on(right, down), down))
+
+
 def stem(K, x0, x1, y0, y1, top=(False, False), bottom=(False, False)):
     p = Path(x0, y0)
     head(K, p, x0, x1, y1, *top)
@@ -130,6 +179,39 @@ def uncrown(p, apex, flat=0.55, run=0.16, rise=0.5):
     a = p.cur
     dx, dy = apex.real - a.real, apex.imag - a.imag
     return p.curve(P(a.real + dx * run, a.imag + dy * rise), P(apex.real - dx * flat, apex.imag), apex)
+
+
+def beaked(K, lower=False):
+    """The Serif ends its open curves in a beak; its italic lowercase keeps the pen's plain cut."""
+    return K.serif and not (lower and K.italic)
+
+
+def beak_point(x, y, cut, hang):
+    """The point of a beak: the upright cut at x, whose outer corner is (x, y), carried well
+    past its usual depth. `hang` is 1 for a beak that hangs down and -1 for one that stands up."""
+    return P(x, y - hang * cut * 1.5)
+
+
+def beak_handle(apex, point, hang):
+    """The handle before a beak's point. The inner edge meets the upright cut at a fixed angle,
+    so the point stays a point and never thins to a needle."""
+    side = 1 if point.real > apex.real else -1
+    return point - unit(P(side * 0.46, -hang)) * abs(point - apex) * 0.34
+
+
+def to_beak(p, x, y, cut, hang, flat=0.55):
+    """Along the arm's inner edge from its apex and down to the point of a beak."""
+    apex, point = p.cur, beak_point(x, y, cut, hang)
+    first = P(apex.real + (point.real - apex.real) * flat, apex.imag)
+    return p.curve(first, beak_handle(apex, point, hang), point)
+
+
+def from_beak(p, x, y, cut, hang, apex, flat=0.55):
+    """From the outer corner down to the point of a beak and back along the arm to its apex."""
+    point = beak_point(x, y, cut, hang)
+    p.line(point)
+    last = P(apex.real + (point.real - apex.real) * flat, apex.imag)
+    return p.curve(beak_handle(apex, point, hang), last, apex)
 
 
 # ------------------------------------------------------------------------------ joins
@@ -289,11 +371,22 @@ def y_on(line, x):
     return p.imag + d.imag * (x - p.real) / d.real
 
 
-def cross_strokes(a, b, y0, y1):
+def cross_strokes(a, b, y0, y1, K=None):
     """One outline for two strokes that cross: `a` falls from upper left, `b` rises to upper
     right. Each is (top_left_x, top_right_x, bottom_left_x, bottom_right_x)."""
     al, ar = diagonal(a[0], a[1], y1, a[2], a[3], y0)
     bl, br = diagonal(b[0], b[1], y1, b[2], b[3], y0)
+    if K is not None and K.serif:
+        p = diag_start(K, al, y1)
+        diag_head(K, p, al, ar, y1)
+        p.line(*meet(ar, bl))
+        diag_head(K, p, bl, br, y1)
+        p.line(*meet(br, ar))
+        diag_foot(K, p, ar, al, y0)
+        p.line(*meet(al, br))
+        diag_foot(K, p, br, bl, y0)
+        p.line(*meet(bl, al))
+        return p.close()
     p = Path(a[0], y1)
     p.line(a[1], y1)
     p.line(*meet(ar, bl))
@@ -324,7 +417,7 @@ def vertex(p, down, up, down_foot, up_foot):
 # ------------------------------------------------------------------------------ S
 
 
-def ess(K, x0, x1, y0, y1, top_w, bot_w, spine, h, hb, wedge=None):
+def ess(K, x0, x1, y0, y1, top_w, bot_w, spine, h, hb, wedge=None, beak=False):
     """An S: light above, stressed below. Each edge of the spine is one curve from the upper
     extreme to the lower one, so the turn has no seam."""
     w, H = x1 - x0, y1 - y0
@@ -356,11 +449,17 @@ def ess(K, x0, x1, y0, y1, top_w, bot_w, spine, h, hb, wedge=None):
     p.hv(ul, y_ul, K.k + 0.02)
     p.curve(P(ul, y_ul - long_h * D), P(lr_in, y_lr + short_h * D), P(lr_in, y_lr))
     p.vh(bottom_in.real, bottom_in.imag, K.k + 0.02)
-    crown(p, bi, 0.56, 0.18, 0.55)
+    if beak:
+        to_beak(p, b.real, b.imag, cut * 0.98, -1, 0.56)
+    else:
+        crown(p, bi, 0.56, 0.18, 0.55)
     p.line(b)
     uncrown(p, bottom, 0.56, 0.18, 0.55)
     p.hv(x1, y_lr, K.k + 0.02)
     p.curve(P(x1, y_lr + long_h * D), P(ul + top_w, y_ul - short_h * D), P(ul + top_w, y_ul))
     p.vh(top_in.real, top_in.imag, K.k + 0.02)
-    crown(p, c, 0.56, 0.18, 0.55)
+    if beak:
+        to_beak(p, a.real, a.imag, cut * 0.92, 1, 0.56)
+    else:
+        crown(p, c, 0.56, 0.18, 0.55)
     return p.close()

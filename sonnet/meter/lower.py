@@ -1,21 +1,27 @@
 """Roman lowercase. Read each letter left to right: a light stroke, then the stressed one."""
 
 from .geom import P, lerp, unit
+from .ops import combine
 from .path import Path, ellipse
 from .shapes import (
     BOWL_LOW,
     BOWL_OUT,
     JOIN_OUT,
     Glyph,
+    beaked,
     beat,
     bowl,
     bowl_on_stem,
     cross_strokes,
     crown,
+    diag_foot,
+    diag_head,
+    diag_start,
     diagonal,
     ess,
     flip,
     foot,
+    from_beak,
     head,
     line_through,
     landing,
@@ -25,6 +31,7 @@ from .shapes import (
     serif_size,
     shoulder,
     single,
+    to_beak,
     uncrown,
     vertex,
     x_on,
@@ -107,7 +114,10 @@ def a_shape(K, w):
     p.line(w - T, bar + h * 0.55)
     p.line(w - T, max(top * 0.66, bar + h * 0.55 + 2))
     p.vh(w * 0.48, y1 - h, K.k + 0.02)
-    crown(p, P(ax, ay - cut), 0.5, 0.2, 0.45)
+    if beaked(K, lower=True):
+        to_beak(p, ax, ay, cut * 0.92, 1, 0.5)
+    else:
+        crown(p, P(ax, ay - cut), 0.5, 0.2, 0.45)
     p.close()
     q = Path(w - T, bar - h * 0.5)
     q.arc(P(t, top * 0.245), unit(P(-1, -0.02)), P(0, -1), 0.6)
@@ -359,7 +369,10 @@ def c(K):
     uncrown(p, P(cx + 4, y0 + hb), 0.55, 0.2, 0.55)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 2, y1 - h, K.k + 0.02)
-    crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
+    if beaked(K, lower=True):
+        to_beak(p, ax, ay, cut, 1, 0.5)
+    else:
+        crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
     p.close()
     return Glyph([p], "R", "r")
 
@@ -413,8 +426,11 @@ def f(K):
     p.line(x0, asc - 140)
     p.vh(x1 + over * 0.25, asc + K.ov, K.k + 0.05)
     crown(p, P(tip, asc - 28), 0.55, 0.24, 0.5)
-    p.line(tip, asc - 30 - cut)
-    uncrown(p, P(x1 + over * 0.22, asc + K.ov - h * 1.12), 0.52, 0.3, 0.26)
+    if beaked(K, lower=True):
+        from_beak(p, tip, asc - 28, cut, 1, P(x1 + over * 0.22, asc + K.ov - h * 1.12))
+    else:
+        p.line(tip, asc - 30 - cut)
+        uncrown(p, P(x1 + over * 0.22, asc + K.ov - h * 1.12), 0.52, 0.3, 0.26)
     p.hv(x1, asc - 166, K.k + 0.02)
     p.line(x1, top)
     p.line(x1 + cross, top)
@@ -441,8 +457,37 @@ def descender_hook(K, p, x1, x0, depth=None, reach=None):
     p.hv(x0, depth * 0.24, K.k + 0.02)
 
 
+def two_storey_g(K):
+    """The Serif's own g: a small bowl with an ear, a neck, and a loop below the line."""
+    t, T, h, hb = K.t, K.T, K.h, K.hb
+    xh, ov = K.xh, K.ov
+    x0, bw = 26, K.w(362, 398)
+    x1 = x0 + bw
+    y0, y1 = xh * 0.29, xh + ov
+    cut = K.cut * 0.9
+    upper = bowl(K, x0, x1, y0, y1, t, T * 0.94, h, h * 1.04)
+    ear = Path(x0 + bw * 0.60, y1 - 2)
+    ear.curve(P(x0 + bw * 0.80, y1 + 2), P(x1 - 10, y1 + 8), P(x1 + 38, y1))
+    ear.line(x1 + 38, y1 - cut)
+    ear.curve(P(x1 + 22, y1 - cut * 0.62), P(x1 - 4, y1 - h * 1.5), P(x1 - bw * 0.22, y1 - h * 1.7))
+    ear.close()
+    waist = h * 1.12
+    neck = Path(x0 + bw * 0.17, y0 + 30)
+    neck.curve(P(x0 - 8, y0 - 22), P(x0 - 6, 22), P(x0 + bw * 0.34, 4))
+    neck.line(x0 + bw * 0.52, 4 + h)
+    neck.curve(P(x0 + waist * 1.3, 24 + h), P(x0 - 8 + waist, y0 - 20), P(x0 + bw * 0.17 + waist, y0 + 26))
+    neck.close()
+    low = bowl(
+        K, 0, K.w(428, 470), K.desc - ov * 0.5, 4 + h, T * 0.58, T * 0.80, h, hb * 1.12, tilt=0,
+        k_out=K.k + 0.07, k_in=K.k + 0.09, apex=0.52,
+    )
+    return Glyph(combine([upper, [ear], [neck], low]), "R", "r", anchor=x0 + bw * 0.5)
+
+
 @glyph("g")
 def g(K):
+    if K.serif and not K.italic:
+        return two_storey_g(K)
     t, T = K.t, K.T
     W = b_width(K)
     top, desc = K.xh, K.desc
@@ -559,8 +604,11 @@ def r_(K):
     p.line(t, yo)
     p.curve(*outer_spring(K, t, yo, apex, y1)[1:])
     crown(p, P(w, ay), 0.55, 0.24, 0.48)
-    p.line(w, ay - cut)
-    uncrown(p, P(apex_in, y1 - h), 0.52, 0.3, 0.26)
+    if beaked(K, lower=True):
+        from_beak(p, w, ay, cut, 1, P(apex_in, y1 - h))
+    else:
+        p.line(w, ay - cut)
+        uncrown(p, P(apex_in, y1 - h), 0.52, 0.3, 0.26)
     p.hv(t, yi, ki)
     foot(K, p, t, 0, force=K.mono)
     p.close()
@@ -571,7 +619,9 @@ def r_(K):
 def s(K):
     w = width(K, 340, 398, 392)
     return Glyph(
-        [ess(K, 0, w, -K.ov, K.xh + K.ov, K.t * 1.08, K.T * 0.93, K.S * 0.98, K.h, K.hb, K.cut * 0.86)], "r", "r"
+        [ess(K, 0, w, -K.ov, K.xh + K.ov, K.t * 1.08, K.T * 0.93, K.S * 0.98, K.h, K.hb, K.cut * 0.86, beaked(K, lower=True))],
+        "r",
+        "r"
     )
 
 
@@ -592,11 +642,10 @@ def v(K):
     b1 = b0 + heavy * 1.08
     left = diagonal(0, thin, top, b0, b0 + thin, 0)
     right = diagonal(W - heavy, W, top, b1 - heavy, b1, 0)
-    p = Path(0, top)
-    p.line(thin, top)
+    p = diag_start(K, left[0], top)
+    diag_head(K, p, left[0], left[1], top)
     p.line(*meet(left[1], right[0]))
-    p.line(W - heavy, top)
-    p.line(W, top)
+    diag_head(K, p, right[0], right[1], top)
     p.line(b1, 0)
     p.line(b0, 0)
     p.close()
@@ -616,14 +665,13 @@ def w_(K):
     a, b, c, d = (diagonal(s[0], s[1], top, s[2], s[3], 0) for s in (s1, s2, s3, s4))
     apex_l = min(s2[0], s3[0])
     apex_r = max(s2[1], s3[1])
-    p = Path(0, top)
-    p.line(thin, top)
+    p = diag_start(K, a[0], top)
+    diag_head(K, p, a[0], a[1], top)
     p.line(*meet(a[1], b[0]))
     p.line(apex_l, top)
     p.line(apex_r, top)
     p.line(*meet(c[1], d[0]))
-    p.line(W - heavy, top)
-    p.line(W, top)
+    diag_head(K, p, d[0], d[1], top)
     vertex(p, c, d, s3[2:], s4[2:])
     p.line(*meet(b[1], c[0]))
     vertex(p, a, b, s1[2:], s2[2:])
@@ -638,7 +686,7 @@ def x(K):
     top = K.xh
     a = (W * 0.02, W * 0.02 + thin * 1.04, W - thin * 1.04, W)
     b = (W - heavy, W, 0, heavy)
-    return Glyph([cross_strokes(a, b, 0, top)], "D", "D")
+    return Glyph([cross_strokes(a, b, 0, top, None if K.italic else K)], "D", "D")
 
 
 def y_outline(K, W, thin, heavy, top, bottom_y, p=None):
@@ -646,11 +694,10 @@ def y_outline(K, W, thin, heavy, top, bottom_y, p=None):
     foot_x = (W - heavy) * 0.5 - thin * 0.20
     right = diagonal(W - heavy, W, top, foot_x - heavy * 0.06, foot_x + heavy * 0.96, 0)
     left = diagonal(0, thin, top, foot_x + heavy * 0.02, foot_x + heavy * 0.02 + thin, 0)
-    p = Path(0, top)
-    p.line(thin, top)
+    p = diag_start(K, left[0], top)
+    diag_head(K, p, left[0], left[1], top)
     p.line(*meet(left[1], right[0]))
-    p.line(W - heavy, top)
-    p.line(W, top)
+    diag_head(K, p, right[0], right[1], top)
     ya = K.desc * 0.46
     p.line(x_on(right[1], ya), ya)
     cut = K.cut * 0.86
@@ -725,11 +772,9 @@ def k(K):
     p = Path(0, 0)
     head(K, p, 0, t, K.asc, left=True, force=K.mono)
     p.line(t, high)
-    p.line(tip[0], top)
-    p.line(tip[1], top)
+    diag_head(K, p, line_through(P(t, high), P(tip[0], top)), lower, top)
     p.line(*meet(lower, leg_right))
-    p.line(W, 0)
-    p.line(W - heavy, 0)
+    diag_foot(K, p, leg_right, leg_left)
     p.line(*meet(leg_left, lower))
     p.line(t, low)
     foot(K, p, t, 0, force=K.mono, right=False)

@@ -97,7 +97,7 @@ def Thorn(K):
     xm = t + (W - t) * 0.46
     ym = (y_hi + y_lo) / 2
     p = Path(0, 0)
-    head(K, p, 0, t, cap, left=True, right=True)
+    head(K, p, 0, t, cap, left=True, right=True, slope=0.0)
     p.line(t, y_hi)
     p.line(xm, y_hi)
     p.hv(W, ym, K.k + 0.04)

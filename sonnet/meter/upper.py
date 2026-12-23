@@ -5,18 +5,23 @@ from .geom import P, unit
 from .path import Path
 from .shapes import (
     Glyph,
+    beaked,
     beat,
     bowl,
     cross_strokes,
     crown,
+    diag_foot,
+    diag_head,
+    diag_start,
     diagonal,
     ess,
     foot,
-    head,
+    head as pen_head,
     line_through,
     meet,
     serif_size,
     single,
+    to_beak,
     uncrown,
     vertex,
     x_on,
@@ -35,6 +40,11 @@ WIDTHS = {
     "V": (584, 620, 540), "W": (868, 940, 564), "X": (536, 590, 520), "Y": (536, 580, 540),
     "Z": (508, 540, 480),
 }
+
+
+def head(K, p, x0, x1, y, left=False, right=False):
+    """A capital's head serifs lie level; only the lowercase keeps the slope of the pen."""
+    return pen_head(K, p, x0, x1, y, left, right, slope=0.0)
 
 
 def glyph(ch):
@@ -92,36 +102,6 @@ def arm_bottom(K, p, x, y0, hb):
     p.line(x, y0)
 
 
-def diag_foot(K, p, right, left, y=0.0):
-    """Foot serif under a slanting stroke: arrive down `right`, leave up `left`."""
-    if not K.serif:
-        p.line(x_on(right, y), y)
-        p.line(x_on(left, y), y)
-        return
-    sh, br, sl, sr = serif_size(K)
-    p.line(x_on(right, y + sh), y + sh)
-    p.line(x_on(right, y + sh) + sr * 0.8, y + sh)
-    p.line(x_on(right, y + sh) + sr * 0.8, y)
-    p.line(x_on(left, y + sh) - sl * 0.9, y)
-    p.line(x_on(left, y + sh) - sl * 0.9, y + sh)
-    p.line(x_on(left, y + sh), y + sh)
-
-
-def diag_head(K, p, left, right, y):
-    """Head serif over a slanting stroke: arrive up `left`, leave down `right`."""
-    if not K.serif:
-        p.line(x_on(left, y), y)
-        p.line(x_on(right, y), y)
-        return
-    sh, br, sl, sr = serif_size(K)
-    p.line(x_on(left, y - sh), y - sh)
-    p.line(x_on(left, y - sh) - sl * 0.8, y - sh)
-    p.line(x_on(left, y - sh) - sl * 0.8, y)
-    p.line(x_on(right, y - sh) + sr * 0.8, y)
-    p.line(x_on(right, y - sh) + sr * 0.8, y - sh)
-    p.line(x_on(right, y - sh), y - sh)
-
-
 def two_points(a, b):
     return line_through(P(*a), P(*b))
 
@@ -135,10 +115,7 @@ def A(K):
     ol, il = two_points((0, 0), (a0, cap)), two_points((lt, 0), (a0 + lt, cap))
     orr, ir = two_points((W, 0), (a1, cap)), two_points((W - rt, 0), (a1 - rt, cap))
     yb = cap * 0.235
-    p = Path(0, 0)
-    if K.serif:
-        sh = serif_size(K)[0]
-        p = Path(x_on(ol, sh), sh)
+    p = diag_start(K, ol, 0, at_head=False)
     p.line(a0, cap)
     p.line(a1, cap)
     diag_foot(K, p, orr, ir)
@@ -209,7 +186,10 @@ def C(K):
     uncrown(p, P(cx + 6, y0 + hb), 0.55, 0.2, 0.55)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 4, y1 - h, K.k + 0.02)
-    crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
+    if beaked(K):
+        to_beak(p, ax, ay, cut, 1, 0.5)
+    else:
+        crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
     p.close()
     return Glyph([p], "R", "r")
 
@@ -233,7 +213,10 @@ def G(K):
     p.arc(P(cx + 6, y0 + hb), unit(P(-0.85, -0.5)), P(-1, 0), 0.6)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 4, y1 - h, K.k + 0.02)
-    crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
+    if beaked(K):
+        to_beak(p, ax, ay, cut, 1, 0.5)
+    else:
+        crown(p, P(ax, ay - cut), 0.5, 0.2, 0.5)
     p.close()
     return Glyph([p], "R", "S")
 
@@ -522,7 +505,7 @@ def R(K):
 def S(K):
     W = capw(K, "S")
     return Glyph(
-        [ess(K, 0, W, -K.ov, K.cap + K.ov, light(K) * 1.04, heavy(K) * 0.96, lone(K) * 1.0, K.h, K.hb, K.cut * 0.98)],
+        [ess(K, 0, W, -K.ov, K.cap + K.ov, light(K) * 1.04, heavy(K) * 0.96, lone(K) * 1.0, K.h, K.hb, K.cut * 0.98, beaked(K))],
         "r",
         "r",
     )
@@ -574,10 +557,7 @@ def v_shape(K, p, W, top, thin, fat, bottom=None):
     b1 = b0 + fat * 1.04
     ol, il = two_points((0, top), (b0, 0)), two_points((thin, top), (b0 + thin, 0))
     orr, ir = two_points((W, top), (b1, 0)), two_points((W - fat, top), (b1 - fat, 0))
-    path = Path(0, top)
-    if K.serif:
-        sh = serif_size(K)[0]
-        path = Path(x_on(ol, top - sh), top - sh)
+    path = diag_start(K, ol, top)
     diag_head(K, path, ol, il, top)
     path.line(*meet(il, ir))
     diag_head(K, path, ir, orr, top)
@@ -605,10 +585,7 @@ def W_(K):
     a, b, c, d = (diagonal(s[0], s[1], top, s[2], s[3], 0) for s in (s1, s2, s3, s4))
     apex_l = min(s2[0], s3[0])
     apex_r = max(s2[1], s3[1])
-    p = Path(0, top)
-    if K.serif:
-        sh = serif_size(K)[0]
-        p = Path(x_on(a[0], top - sh), top - sh)
+    p = diag_start(K, a[0], top)
     diag_head(K, p, a[0], a[1], top)
     p.line(*meet(a[1], b[0]))
     p.line(apex_l, top)
@@ -628,7 +605,7 @@ def X(K):
     thin, fat = light(K) * 1.04, heavy(K) * 0.98
     a = (W * 0.025, W * 0.025 + thin, W - thin * 1.06, W - 4)
     b = (W - fat - W * 0.02, W - W * 0.02, 0, fat)
-    return Glyph([cross_strokes(a, b, 0, K.cap)], "D", "D")
+    return Glyph([cross_strokes(a, b, 0, K.cap, K)], "D", "D")
 
 
 @glyph("Y")

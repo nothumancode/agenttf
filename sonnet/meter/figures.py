@@ -2,7 +2,7 @@
 
 from .geom import P, unit
 from .path import Path
-from .shapes import Glyph, bowl, crown, foot, line_through, serif_size, uncrown, y_on
+from .shapes import Glyph, beaked, bowl, crown, foot, from_beak, line_through, serif_size, to_beak, uncrown, y_on
 from .upper import arm_bottom, arm_top, beak
 
 FIGURES = {}
@@ -89,7 +89,10 @@ def two(K):
     p.line(0, hb * 0.6)
     p.curve(P(W * 0.34, top * 0.34), P(W - 6 - T, top * 0.55), P(W - 6 - T, E.imag))
     p.vh(W * 0.47, top + K.ov - h, K.k + 0.02)
-    crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
+    if beaked(K):
+        to_beak(p, a.real, a.imag, cut * 0.9, 1)
+    else:
+        crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
     p.close()
     return Glyph([p], "r", "r")
 
@@ -111,8 +114,11 @@ def three(K):
     p.arc(P(W, yl), unit(P(1, -0.30)), P(0, -1), 0.62)
     p.vh(W * 0.47, -K.ov, K.k + 0.03)
     crown(p, b, 0.55, 0.2, 0.55)
-    p.line(b.real, b.imag + cut)
-    uncrown(p, P(W * 0.46, -K.ov + hb), 0.55, 0.2, 0.55)
+    if beaked(K):
+        from_beak(p, b.real, b.imag, cut * 0.9, -1, P(W * 0.46, -K.ov + hb))
+    else:
+        p.line(b.real, b.imag + cut)
+        uncrown(p, P(W * 0.46, -K.ov + hb), 0.55, 0.2, 0.55)
     p.hv(W - T, yl, K.k + 0.03)
     p.vh(W * 0.44, mid - h * 0.5, K.k + 0.03)
     p.line(W * 0.27, mid - h * 0.5)
@@ -120,7 +126,10 @@ def three(K):
     p.line(W * 0.44, mid + h * 0.5)
     p.hv(Wu - T * 0.96, yu, K.k + 0.03)
     p.vh(W * 0.47, top + K.ov - h, K.k + 0.02)
-    crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
+    if beaked(K):
+        to_beak(p, a.real, a.imag, cut * 0.9, 1)
+    else:
+        crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
     p.close()
     return Glyph([p], "r", "r")
 
@@ -174,8 +183,11 @@ def five(K):
     p.hv(W, y_bowl * 0.5, K.k + 0.03)
     p.vh(W * 0.47, -K.ov, K.k + 0.03)
     crown(p, b, 0.55, 0.2, 0.55)
-    p.line(b.real, b.imag + cut)
-    uncrown(p, P(W * 0.46, -K.ov + hb), 0.55, 0.2, 0.55)
+    if beaked(K):
+        from_beak(p, b.real, b.imag, cut * 0.9, -1, P(W * 0.46, -K.ov + hb))
+    else:
+        p.line(b.real, b.imag + cut)
+        uncrown(p, P(W * 0.46, -K.ov + hb), 0.55, 0.2, 0.55)
     p.hv(W - T, y_bowl * 0.5, K.k + 0.03)
     p.vh(W * 0.47, y_bowl - h, K.k + 0.03)
     p.arc(P(x0, join - h * 0.55), P(-1, 0), unit(P(-1, -0.60)), 0.55)
@@ -199,7 +211,10 @@ def six_shape(K, W, left, right):
     p.vh(xm + 6, y_bowl, K.k + 0.04)
     p.arc(P(left - 2, top * 0.50), P(-1, -0.04), unit(P(-0.9, -0.66)), 0.55)
     p.curve(P(left, top * 0.78), P(W * 0.33, top + K.ov - h), P(W * 0.58, top + K.ov - h))
-    crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
+    if beaked(K):
+        to_beak(p, a.real, a.imag, cut * 0.9, 1)
+    else:
+        crown(p, P(a.real, a.imag - cut), 0.55, 0.2, 0.55)
     p.close()
     il, ir, it, ib = left, W - right, y_bowl - h, -K.ov + hb
     icx = (il + ir) / 2
