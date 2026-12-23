@@ -5,7 +5,7 @@ with the rest."""
 
 from .extra import EXTRA
 from .geom import P
-from .lower import LOWER, counter, descender_hook, tittle, width
+from .lower import LOWER, counter, descender_hook, j_reach, tittle, width
 from .ops import combine
 from .path import Path, poly, rect
 from .shapes import Glyph, crown, foot, landing, outer_spring, shoulder, uncrown
@@ -51,6 +51,11 @@ def reach(K):
 # ------------------------------------------------------------------------------ stem ends
 
 
+def entry_out(K, long=1.0):
+    """How far an entry stroke reaches left of its stem."""
+    return (74 if K.display else 64) * long + (K.T - 100) * 0.10 if cursive(K) else 0.0
+
+
 def entry(K, p, x0, x1, y, long=1.0):
     """From the left edge of a stem (current x = x0), out along a rising entry stroke and over
     the head to the right edge."""
@@ -58,7 +63,7 @@ def entry(K, p, x0, x1, y, long=1.0):
         p.line(x0, y)
         p.line(x1, y)
         return p
-    out = (74 if K.display else 64) * long + (K.T - 100) * 0.10
+    out = entry_out(K, long)
     cut = K.cut * 0.62
     low = y - (132 if K.display else 120)
     p.line(x0, low + cut * 0.5)
@@ -145,9 +150,10 @@ def j(K):
     T = K.S
     p = Path(0, K.desc * 0.24)
     entry(K, p, 0, T, K.xh)
-    descender_hook(K, p, T, 0)
+    descender_hook(K, p, T, 0, reach=j_reach(K))
     p.close()
-    return Glyph([p, tittle(K, T / 2)], "D", "S", anchor=T / 2)
+    left = ("i", -entry_out(K)) if cursive(K) else ("S", None)
+    return Glyph([p, tittle(K, T / 2)], left, "S", anchor=T / 2)
 
 
 @glyph("\u0237")
@@ -451,7 +457,7 @@ def f(K):
         p.line(x1, desc)
         p.line(x0, desc + T * 0.45)
     p.close()
-    return Glyph([p], "D", "D", anchor=x0 + T / 2)
+    return Glyph([p], ("D", x0 - left), ("D", x1 + cross), anchor=x0 + T / 2)
 
 
 @glyph("k")
@@ -556,7 +562,7 @@ def q_(K):
     q.curve(P(xs, top * 0.17), P(cx + (xs - cx) * 0.55, y0 + hb), P(cx - 6, y0 + hb))
     q.hv(t, top * 0.46, K.k + 0.02)
     q.close()
-    return Glyph([p, q], "R", "D", anchor=xs * 0.5)
+    return Glyph([p, q], "R", ("S", W), anchor=xs * 0.5)
 
 
 @glyph("v")

@@ -420,15 +420,15 @@ def f(K):
     p.line(x1, top - h)
     foot(K, p, x1, x0)
     p.close()
-    return Glyph([p], "D", "D")
+    return Glyph([p], "D", ("D", x1 + cross))
 
 
-def descender_hook(K, p, x1, x0, depth=None):
+def descender_hook(K, p, x1, x0, depth=None, reach=None):
     """From the foot of a stressed stem (moving down its right edge at x1) curl left into a cut
     terminal, then return up the left edge at x0."""
     depth = K.desc if depth is None else depth
     cut = K.cut * 0.86
-    reach = width(K, 190, 198, 190)
+    reach = width(K, 190, 198, 190) if reach is None else reach
     weight = x1 - x0
     ex = x0 - reach
     p.line(x1, depth * 0.24)
@@ -480,9 +480,14 @@ def j(K):
     top = K.xh
     p = Path(0, K.desc * 0.24)
     head(K, p, 0, T, top, left=True, force=K.mono)
-    descender_hook(K, p, T, 0)
+    descender_hook(K, p, T, 0, reach=j_reach(K))
     p.close()
-    return Glyph([p, tittle(K, T / 2)], "D", "S")
+    return Glyph([p, tittle(K, T / 2)], ("S", None), "S")
+
+
+def j_reach(K):
+    """The tail of j is shorter than g's: most of it hangs under the letter before."""
+    return width(K, 134, 148, 190)
 
 
 @glyph("l")

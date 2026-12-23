@@ -67,7 +67,11 @@ def body(paths, top):
 
 def fit(K, ch, paths, l, r, advance=None):
     """How far to move a drawing right, and how wide its glyph is. Returns (shift, advance,
-    scale): `scale` is below one only where a glyph has to be narrowed to stay in its cell."""
+    scale): `scale` is below one only where a glyph has to be narrowed to stay in its cell.
+
+    A side given as (shape, x) is measured from x, or from the body of the letter when x is None,
+    and the ink is free to hang past it: a tail or a hood shares its neighbour's space, and
+    kerning holds it off anything it would reach."""
     if not paths:
         return 0.0, advance, 1.0
     x0, _, x1, _ = bounds_of(paths)
@@ -80,17 +84,22 @@ def fit(K, ch, paths, l, r, advance=None):
     sides = {**COMMON, **SIDES[K.family]}
     weight = BY_WEIGHT[K.weight]
 
-    def bearing(spec, ink, body_edge, sign):
-        if not isinstance(spec, str):
-            return spec, ink
-        edge = body_edge if spec in "SRr" else ink
-        return sides[spec] * weight, edge
-
-    lsb, left_edge = bearing(l, x0, near, -1)
-    rsb, right_edge = bearing(r, x1, far, 1)
     least = 12 if K.serif else 14
-    origin = min(left_edge - lsb, x0 - (8 if l == "D" else least))
-    end = max(right_edge + rsb, x1 + (8 if r == "D" else least))
+
+    def bearing(spec, ink, body_edge, sign):
+        """Where this side of the glyph's box falls."""
+        if isinstance(spec, tuple):
+            shape, edge = spec
+            return (body_edge if edge is None else edge) + sign * sides[shape] * weight
+        if not isinstance(spec, str):
+            return ink + sign * max(spec, least)
+        edge = body_edge if spec in "SRr" else ink
+        side = edge + sign * sides[spec] * weight
+        clear = ink + sign * (8 if spec == "D" else least)
+        return max(side, clear) if sign > 0 else min(side, clear)
+
+    origin = bearing(l, x0, near, -1)
+    end = bearing(r, x1, far, 1)
     if K.sans and ch in "0123456789":
         width = K.w(560, 604)
         return (width - (x1 - x0)) / 2 - x0, round(width), 1.0
