@@ -18,6 +18,7 @@ SIDES = {
 }
 COMMON = {"p": 56, "q": 44, "m": 50, "b": 56, "i": 30}
 BY_WEIGHT = {300: 1.10, 400: 1.0, 500: 0.95, 700: 0.86}
+RUNNING = {300: 4, 400: 6, 500: 9, 700: 12}
 ROW = 20
 CELL = 600
 
@@ -84,7 +85,10 @@ def fit(K, ch, paths, l, r, advance=None):
     sides = {**COMMON, **SIDES[K.family]}
     weight = BY_WEIGHT[K.weight]
 
-    least = 12 if K.serif else 14
+    running = RUNNING[K.weight] if K.display and K.italic else 0
+    least = (12 if K.serif else 14) - running
+    if running:
+        sides["i"] -= running / weight
 
     def bearing(spec, ink, body_edge, sign):
         """Where this side of the glyph's box falls."""
