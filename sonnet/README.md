@@ -3,20 +3,22 @@
 A sonnet is measured in iambs: a light beat, then a stressed one. Sonnet is drawn the same way.
 Read a letter from left to right and the first stroke is light and the next is full. It is plainest
 in the two `n`s of `sonnet`, and it runs through `m`, `h`, `u`, the bowls, the rounds, the capitals
-and the figures. Letters with a single stem (`i l t r f j`) take one even beat between the two.
+and the figures. Letters with a single stem (`i l t r f j`) take one even beat between the two,
+and so do the one-sided `c`, `C` and `G`, with the stress settling at the foot.
 Where a curve ends, it is cut upright, as in `S`, `e`, `s`, `2` and `5`.
 
 The italics are drawn again as a running hand: a one-storey `a`, a looped `k`, a falling `f` and
-stems that leave with a turned stroke. Capitals and figures are sloped with them.
+stems that leave with a turned stroke. Sonnet and Sonnet Serif also lead into a letter with a
+hairline. Capitals and figures are sloped with them.
 
 ## Four ways to set it
 
 | Family | File prefix | Try it in |
 | --- | --- | --- |
 | Sonnet | `Sonnet` | Titles, pull quotes and short passages from 20 px. The strongest contrast. |
-| Sonnet Mono | `SonnetMono` | Code and terminals at 14–16 px. The contrast is eased, and `0 O o`, `1 l I` and `rn m` stay apart. |
+| Sonnet Mono | `SonnetMono` | Code and terminals at 14–16 px. The contrast is eased; zero carries one dot, and `0 O o`, `1 l I` and `rn m` stay apart. |
 | Sonnet Sans | `SonnetSans` | Labels and controls from 12 px. Gentle contrast, tabular figures, and a turned `l` that never reads as `I`. |
-| Sonnet Serif | `SonnetSerif` | Long reading from 15 px at 1.45–1.6 line spacing. A shorter lowercase and bracketed serifs. |
+| Sonnet Serif | `SonnetSerif` | Long reading from 15 px at 1.45–1.6 line spacing. A shorter lowercase, bracketed serifs, beaks on open curves and a two-storey upright `g`. |
 
 Each family has eight drawn cuts. Light is a screen weight: at 12–13 px prefer Regular.
 
