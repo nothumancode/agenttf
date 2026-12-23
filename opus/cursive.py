@@ -39,8 +39,9 @@ def cstem(P, x, y0, y1, enter=False, leave=False, head="", foot="", w=None, reac
 def spring(P, x0, x1, top, w=None, thin=None):
     """A cursive arch: it leaves the stem low and fine."""
     w = P.S if w is None else w
-    return arch(P, x0, x1, top, w, depth=.6, thin=thin, turn=P.turn * .62, notch=P.xh * (.20 if P.drops else .15),
-                land=.32 * P.xh, base=.26 * P.xh)
+    low = (.19 if P.drops else .15) - .0009 * P.grow
+    return arch(P, x0, x1, top, w, depth=.6, thin=P.H * .86 if thin is None else thin, turn=P.turn * .55,
+                notch=P.xh * low, land=.32 * P.xh, base=.26 * P.xh)
 
 
 @glyph("n")
@@ -221,11 +222,12 @@ def k(P):
     hole = Oval(S + 2, y0 + P.H * .9, w * .90 - R, y1 - P.H * 1.25, .35 if P.drops else .2)
     loop = (top.shape - hole.shape) & rect(S * .5, -50, 2000, 2000)
     D = S * 1.02
-    x0, x1 = S + (w * .9 - S) * .36, w - D * 1.02
+    x1 = w - D * 1.02
     foot = hook(P, x1, 0, P.exit * .8, w=D)
-    y2 = y0 + P.H * .35
-    leg = path(corner(x0, y2), at(x1, .22 * P.xh, 276), *foot[1:5], at(x1 + D, .22 * P.xh, 96), corner(x0 + D * .95, y2))
-    leg = leg - (hole.shape & rect(-50, y0 + P.H * .9, 2000, 2000))
+    (ax, ay), (bx, by) = top.point(2.86), top.point(3.36)
+    lift = P.H * .6
+    leg = path(corner(ax, ay + lift), at(x1, .22 * P.xh, 276), *foot[1:5], at(x1 + D, .22 * P.xh, 96), corner(bx - lift * .5, by + lift * .7))
+    leg = leg - hole.shape
     return Glyph(join(st, loop, leg), 0, w, (P.before, P.after))
 
 
@@ -247,7 +249,7 @@ def cvee(P, w):
     heel, toe, crook = (foot - S * .10, -P.ov * .7), (foot + S * .22, -P.ov * .7), (foot + S * .14, P.H * 1.6)
     entry = turned(hook(P, 0, 0, P.lead, w=S), S / 2, h_ / 2)
     full = path(corner(*heel, 318, None), corner(*toe), corner(*crook), at(S, h_ * .56, 90), *entry[1:5], at(0, h_ * .62, 270))
-    return full | bead(P, w, (crook, toe), h_, P.H * 1.05)
+    return full | bead(P, w, (crook, toe), h_, P.H * 1.3)
 
 
 @glyph("v")
@@ -270,7 +272,7 @@ def w_(P):
     heel, toe, crook = (foot - S * .10, -P.ov * .7), (foot + S * .22, -P.ov * .7), (foot + S * .14, P.H * 1.6)
     entry = turned(hook(P, 0, 0, P.lead, w=S), S / 2, h_ / 2)
     step = w - S * .30
-    fine = P.H * 1.05
+    fine = P.H * 1.3
     left = path(corner(*heel, 318, None), corner(*toe), corner(*crook), at(S, h_ * .56, 90), *entry[1:5], at(0, h_ * .62, 270))
     rise = path(corner(*toe, None, 46), corner(step + S * .5, h_ * .84, 82, None), corner(step + S * .5 - fine, h_ * .84, None, 260),
                 corner(*crook, 226, None))
@@ -293,8 +295,8 @@ def x(P):
     if not P.drops:
         from lower import x as roman_x
         return roman_x(P)
-    w = {"opus": 396, "serif": 402}[P.kind] + .8 * P.grow
-    S, h_, t = P.S * 1.04, P.xh, P.H * 1.12
+    w = {"opus": 396, "serif": 402}[P.kind] + 1.1 * P.grow
+    S, h_, t = P.S * 1.08, P.xh, P.H * 1.5
     cx, cy = w / 2, h_ / 2
     out, tip = P.exit * .5, P.end
     nx, ny = polar(142)
@@ -303,10 +305,10 @@ def x(P):
     full = path(*half, *turned(half, cx, cy))
     k = drop_r(P)
     y1 = h_ + P.ov
-    o_ = Oval.mid(w + out * .4 - k, y1 - .19 * h_, k, k * 1.1, -.24)
-    crest = cx + (o_.l - cx) * .72
-    arm = path(corner(cx + t * .5, cy - t * .5, None, 62), at(crest, y1 - P.H * 1.1, 0), o_.node(270).but(hi=None),
-               o_.node(0), o_.node(90).but(ho=None), at(crest + k * .5, y1, 180), corner(cx - t * .5, cy + t * .5, 238, None))
+    o_ = Oval.mid(w + out * .5 - k, y1 - .19 * h_, k, k * 1.1, -.24)
+    crest = o_.l - k * .42
+    arm = path(corner(cx + t * .9, cy - t * .3, None, 50), at(crest, y1 - P.H * 1.12, 0), o_.node(270).but(hi=None),
+               o_.node(0), o_.node(90).but(ho=None), at(crest + k * .25, y1, 180), corner(cx - t * .7, cy + t * .3, 234, None))
     return Glyph(join(full, arm, arm.turn(cx, cy)), 0, w, (ROUND, ROUND))
 
 

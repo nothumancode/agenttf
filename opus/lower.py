@@ -225,13 +225,15 @@ def ess(P, w, y0, y1, R, t, lean=None, cap=False):
     drawn; the other is the same edge turned half a revolution."""
     h = y1 - y0
     cx, cy = w / 2, (y0 + y1) / 2
-    lean = (-33 if P.drops else -24) if lean is None else lean
-    side = R * (.88 if P.drops else .97)
-    spine = R * (1.10 if P.drops else 1.0)
+    lean = (-35 if P.drops else -25) if lean is None else lean
+    side = R * (.92 if P.drops else .99)
+    spine = R * (1.08 if P.drops else 1.0)
     nx, ny = polar(lean + 90)
-    out, inn = .262 * h, (.225 if P.drops else .245) * h
-    edge = [at(cx - .01 * w, y1, 180), at(0, y1 - out, 270, 1.02),
-            at(cx - nx * spine / 2, cy - ny * spine / 2, lean, .98), at(w - side, y0 + inn, 270)]
+    out, inn = .260 * h, (.212 if P.drops else .235) * h
+    # the inside of the turn keeps moving: long handles into the extreme, short ones out of it
+    edge = [at(cx - .01 * w, y1, 180), at(0, y1 - out, 270, 1.04),
+            at(cx - nx * spine / 2, cy - ny * spine / 2, lean, 1.0, ho=(.165 if P.drops else .19) * w),
+            at(w - side, y0 + inn, 270, hi=(.088 if P.drops else .09) * h)]
     if P.drops:
         k = (.28 if cap else .31) * R + 12
         o_ = Oval.mid(k + .015 * w, y0 + .21 * h, k, k * 1.1, -.24)
@@ -379,7 +381,7 @@ def _cap_right(P, top, foot, k):
 
 def diag_w(P):
     """Horizontal widths of the full and fine diagonals."""
-    return (P.S * 1.1, P.H * 1.22) if P.drops else (P.S * 1.08, P.S * .98)
+    return (P.S * 1.15, P.H * 1.45) if P.drops else (P.S * 1.08, P.S * .98)
 
 
 @glyph("v")

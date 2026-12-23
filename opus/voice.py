@@ -10,8 +10,8 @@ SLANT = 9
 
 # lowercase stem, capital stem, thinnest stroke
 STEMS = {
-    "opus": {300: (68, 73, 27), 400: (88, 95, 32), 500: (106, 115, 36), 700: (140, 152, 43)},
-    "serif": {300: (68, 74, 33), 400: (86, 94, 38), 500: (103, 112, 43), 700: (136, 148, 51)},
+    "opus": {300: (69, 74, 28), 400: (88, 95, 33), 500: (106, 115, 39), 700: (140, 152, 49)},
+    "serif": {300: (68, 74, 33), 400: (86, 94, 39), 500: (103, 112, 45), 700: (136, 148, 55)},
     "sans": {300: (68, 72, 52), 400: (86, 91, 64), 500: (103, 109, 76), 700: (137, 145, 98)},
     "mono": {300: (66, 68, 53), 400: (84, 87, 66), 500: (100, 104, 78), 700: (130, 134, 98)},
 }
@@ -42,9 +42,9 @@ class Voice:
         self.slope = SLANT if italic else 0
         if not self.mono:
             self.ow += .6 * self.grow
-            self.nw += .85 * self.grow
-        self.R = self.S * (1.07 if self.opus else 1.05 if self.serif else 1.03)
-        self.RC = self.C * (1.16 if self.opus else 1.1 if self.serif else 1.04)
+            self.nw += (1.05 if italic and self.drops else .85) * self.grow
+        self.R = self.S * (.98 if self.drops else 1.0)
+        self.RC = self.C * (1.08 if self.opus else 1.04 if self.serif else 1.02)
         self.T = self.H * (1.12 if self.drops else 1.0)
         self.fig = round(self.cap * (.965 if self.drops else 1.0))
         self.U *= 1 - .0014 * self.grow

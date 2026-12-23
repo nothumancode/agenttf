@@ -280,7 +280,7 @@ def J(P):
 
 def legs(P):
     """Horizontal widths of the full and fine diagonals of a capital."""
-    return (P.C * 1.09, P.H * 1.26) if P.drops else (P.C * 1.08, P.C * .99)
+    return (P.C * 1.13, P.H * 1.48) if P.drops else (P.C * 1.08, P.C * .99)
 
 
 def full_stroke(P, x0, x1, h, S, head=True, foot=True, k=None, y0=0):
@@ -468,7 +468,7 @@ def N(P):
     w = width(P, "N")
     S, t = legs(P)
     if P.drops:
-        v = t * 1.06
+        v = t * .96
         ink = join(rect(0, 0, v, P.cap), rect(w - v, 0, w, P.cap),
                    poly((0, P.cap), (w - S * 1.1, 0), (w, 0), (w, S * .1), (S * 1.1, P.cap)))
         ink = ink | (full_stroke(P, 0, w * 1.6, P.cap, S, foot=False) & rect(-300, P.cap - P.rise, v * .5, P.cap))
@@ -494,7 +494,7 @@ def M(P):
     S, t = legs(P)
     h = P.cap
     if P.drops:
-        v = t * 1.06
+        v = t * .96
         foot = w * .485
         ink = join(rect(0, 0, v, h), cap_stem(P, w - P.C, head=""))
         full = poly((0, h), (foot - S * .5, 0), (foot + S * .5, 0), (S * 1.02, h))
@@ -522,7 +522,6 @@ def M(P):
 def K(P):
     w = width(P, "K")
     S, t = legs(P)
-    t *= 1.05
     h = P.cap
     y0 = h * (.34 if P.drops else .32)
     ax = w * .955
