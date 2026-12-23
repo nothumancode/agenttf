@@ -94,6 +94,30 @@
       detail: "Compare the rhythm of the upright and italic in the same line of prose.",
       size: 20,
     },
+    sonnet: {
+      text: "Shall I compare thee\nto a summer’s day?",
+      comparison: "Shall I compare",
+      detail: "In every n, m and h the first stroke is light and the next is heavy. The t and l take one even beat.",
+      size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
+    },
+    "sonnet-mono": {
+      text: "x   /   x     /   x /   x  /     x  /\nI know your step before I hear the key:",
+      comparison: "I know your step",
+      detail: "Each mark sits over its syllable because every character takes one cell. Change the weight or slant and they stay there.",
+      size: 16,
+    },
+    "sonnet-sans": {
+      text: "Stair light: off\nRadios low after 22:00",
+      comparison: "Radios low after 22:00",
+      detail: "The l turns at its foot, so it never reads as a capital I. The digits take equal space.",
+      size: 18,
+    },
+    "sonnet-serif": {
+      text: "I know your step before I hear the key: a light foot first, and then a heavy one.",
+      comparison: "A light foot first",
+      detail: "Switch to italic. The a in heavy drops to one storey and the letters lead in with a hairline.",
+      size: 22,
+    },
   };
   let edited = false;
   let resized = false;
@@ -147,7 +171,7 @@
     const selected = style.selectedOptions[0];
     const label = name + " " + selected.textContent;
     const isItalic = selected.dataset.slant === "italic";
-    const px = key === "astra" || key === "fable" ? 40 : 16;
+    const px = ["astra", "fable", "sonnet"].includes(key) ? 40 : 16;
 
     async function show(element, option) {
       const { weight, slant } = option.dataset;

@@ -6,15 +6,16 @@
   const canvas = document.querySelector("#ink");
   const pen = canvas.getContext("2d");
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-  const stock = { astra: 8, codex: 244, opus: 222, fable: 250 };
+  const stock = { astra: 8, codex: 244, opus: 222, fable: 250, sonnet: 52 };
   const titles = {
     astra: ["Astra", 400],
     codex: ["Codex Mono", 700],
     opus: ["Opus", 300, 400, 500, 700],
     fable: ["Fable", 700],
+    sonnet: ["Sonnet", 500],
   };
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  const impressions = new WeakMap();
+  const impressions = new Map();
   let active = document.getElementById(root.dataset.collection);
   let flight;
   let request = 0;
@@ -49,7 +50,7 @@
         print(letter, letter.textContent[0], cut?.style.fontWeight);
       }
     } else {
-      const title = section.querySelector(".display, #fable-title");
+      const title = section.querySelector(".display, #fable-title, #sonnet-title");
       print(title, title.textContent);
     }
     const image = ctx.getImageData(0, 0, width, height);
@@ -69,8 +70,12 @@
   function relief({ section, pixels, width: w, height: h, negative, threshold }) {
     const stride = canvas.width, rows = canvas.height;
     const last = impressions.get(section);
+    impressions.delete(section);
     if (last && last.stride === stride && last.rows === rows && last.negative === negative &&
-        matches(last.pixels, pixels)) return last.field;
+        matches(last.pixels, pixels)) {
+      impressions.set(section, last);
+      return last.field;
+    }
     let distance = new Float32Array(w * h);
     for (let y = 0, i = 0; y < h; y++) {
       for (let x = 0; x < w; x++, i++) {
@@ -111,6 +116,7 @@
     }
     const field = expand(distance, w, stride, rows);
     impressions.set(section, { stride, rows, negative, pixels, field });
+    if (impressions.size > 4) impressions.delete(impressions.keys().next().value);
     return field;
   }
 

@@ -1,15 +1,16 @@
 # agenTTF
 
-Four collections share one stage, navigation and editable proof. The dark side is
+Five collections share one stage, navigation and editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
 terminal, interface and reading proofs. [Opus](../opus/README.md) follows
 with a silent crescendo, a quartet score, a ticket and a short reading.
 [Fable](../fable/README.md) brings the cuts of a woodblock to four
-families. The tester keeps your text, style and
-any explicit size across all fourteen families. Each family has four weights
+families. [Sonnet](../sonnet/README.md) closes the row on charcoal, with a
+line of verse to beat and a poem heard on the stairs. The tester keeps your
+text, style and any explicit size across all eighteen families. Each family has four weights
 (300, 400, 500 and 700) in upright and italic. **Compare weights** sets
-your text at 16 px (40 px for the Astra and Fable display faces), with
+your text at 16 px (40 px for the Astra, Fable and Sonnet display faces), with
 shorter default samples on narrow screens. Choose a row to change weight
 without changing slant, or choose any of the eight styles in the menu.
 
@@ -17,7 +18,7 @@ without changing slant, or choose any of the eight styles in the menu.
 
 [agenttf.nothuman.work](https://agenttf.nothuman.work/) serves the gallery at
 `/` using Workers Static Assets. From the repository root, each of these
-[mise](https://mise.jdx.dev/) tasks builds all four public collections:
+[mise](https://mise.jdx.dev/) tasks builds all five public collections:
 
 ```sh
 mise run worker:build    # self-contained build/showcase/ and deployable build/worker/
@@ -31,7 +32,7 @@ preview after source edits. To work on unreleased fonts, use the self-contained
 build below.
 
 The Worker serves only the public page, artwork, scripts, notices, `cells.txt`
-and the 112 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
+and the 144 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
 automatic script injection. Content-keyed fonts cache for a week, scripts,
 styles and SVGs for a day. Missing paths are 404s, not a fallback to the page.
 
@@ -39,7 +40,7 @@ ZIP and checksum paths redirect to a **pinned** GitHub Release, including
 `Codex-typefaces.zip` → `Codex-Fonts.zip`. There is no second copy in R2.
 The [stager](../worker/stage.py) checks the local ZIP hashes and the webfonts
 against those kits. Update [release.json](../worker/release.json) only from
-a verified public release. `worker:check` compares all eight remote assets
+a verified public release. `worker:check` compares all ten remote assets
 with the expected hashes and checksum text.
 
 **Production only:** verify the account and the `agenttf` Worker’s exact
@@ -62,6 +63,7 @@ mise run public
 mise exec -- uv run --frozen python astra/build.py
 mise exec -- uv run --frozen python opus/build.py
 mise exec -- uv run --frozen python fable/build.py
+mise exec -- uv run --frozen python sonnet/build.py
 python3 site/build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 ```
@@ -69,8 +71,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 Open `http://127.0.0.1:8000/`. Edit `site/src/` and rerun `python3 site/build.py`
 to restage. The stage script uses only the Python standard library. To use
 builds from another checkout, use `--public /path/to/dist/public`,
-`--astra /path/to/dist/astra`, `--opus /path/to/dist/opus` or
-`--fable /path/to/dist/fable`. All four builds are required.
+`--astra /path/to/dist/astra`, `--opus /path/to/dist/opus`,
+`--fable /path/to/dist/fable` or `--sonnet /path/to/dist/sonnet`.
+All five builds are required.
 
 For this build serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
@@ -102,8 +105,8 @@ fresh copy of the last destination. The canvas has a fixed pixel budget
 and stops at rest. There are no frame-by-frame canvas reads or external
 graphics libraries.
 
-The print keeps one distance field per collection, reused only if the
-canvas size, polarity and freshly sampled pixels match. During a regular
+The print keeps the distance fields of the last four collections used,
+reused only if the canvas size, polarity and freshly sampled pixels match. During a regular
 sweep only the moving band needs shading. On interruption the exact field
 and paper are reconstructed once from the last submitted wave. Narrow
 screens blend the masthead against the same clipped strips locally, except
@@ -119,15 +122,17 @@ using the fragment alone; older browsers retain the static document.
 | `Codex-typefaces.zip`, identical to `Codex-Fonts.zip` in a matching release | Mono, Sans and Serif × eight styles | `OFL.txt` |
 | `Opus.zip` from `dist/opus/` | Opus, Opus Mono, Opus Sans and Opus Serif × eight styles | `Opus-OFL.txt` |
 | `Fable.zip` from `dist/fable/` | Fable, Mono, Sans and Serif × eight styles | `Fable-OFL.txt` |
+| `Sonnet.zip` from `dist/sonnet/` | Sonnet, Mono, Sans and Serif × eight styles | `Sonnet-OFL.txt` |
 
-The stage checks file lists, manifests, 88 pairs of fonts and licenses
-against the Astra, Opus and Fable ZIPs before replacing the previous build.
-It checks the Fable manifest against the family and style roster and stages
-the verified `Fable.zip.sha256` next to the kit.
+The stage checks file lists, manifests, 120 pairs of fonts and licenses
+against the Astra, Opus, Fable and Sonnet ZIPs before replacing the previous
+build. It checks the Opus, Fable and Sonnet manifests against the family and
+style roster and stages the verified `Fable.zip.sha256` and
+`Sonnet.zip.sha256` next to their kits.
 Codex uses the standalone archive writer. Every family must supply all
 eight styles in both formats. The tester menu and CSS share the same roster.
 Only staged URLs are used, never `local()`: unrelated music and script
-fonts also use the names Opus and Fable. No private fonts are inputs.
+fonts also use the names Opus, Fable and Sonnet. No private fonts are inputs.
 
 ## Loading type
 
@@ -135,11 +140,12 @@ Two preloads put the Astra wordmark and Codex Sans navigation first.
 On a direct `#opus` visit, the four title cuts get their own preloads;
 on `#codex`, Mono Bold gets one for the signal.
 On `#tester`, the three remaining upright Astra weights get priority;
-on `#fable`, it’s Fable Bold. All use the same keyed URLs as the stylesheet.
+on `#fable`, it’s Fable Bold; on `#sonnet`, Sonnet Medium for the title and
+Sonnet Serif Regular for the verse. All use the same keyed URLs as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
-faces first so the opening view gets the bandwidth. This warms all 112
-WOFF2s (3,049,688 bytes cold) without simultaneously preloading every style.
+faces first so the opening view gets the bandwidth. This warms all 144
+WOFF2s (3,522,232 bytes cold) without simultaneously preloading every style.
 The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
@@ -210,6 +216,26 @@ Below the word, one story runs through the three working families.
 **Fable Sans**, expand each sighting at the east gate. **Fable Serif**
 sets the story and gives Mouse the last word in italic.
 
+In `#sonnet`, tap the word or the verse to beat the metre. S, o, n, n and e
+each have a light stroke and a heavy one, ten in all, so every stroke lands
+with one syllable of Shakespeare’s line; the single stroke of the t lands with
+the question mark. Tap again while it plays to land the next heavy beat, and
+the line takes its time from your taps. Drag across the word or the verse to
+move the beat either way. The arrow keys move one beat, Enter or Space plays
+on, and Escape restores the word. Reduced motion switches between the finished
+word and a still of its light and heavy strokes.
+
+The strokes are the downloaded Sonnet Medium, clipped. The outlines in
+`metre.js` are measured in 1,000 units per em from the start of the word. If
+those glyphs or their spacing change, recheck them. Strokes and syllables
+change colour, not opacity: a translucent layer can shift the charcoal around
+it by one level.
+
+Below the word, **Sonnet Mono** sets stress marks over the first two lines of
+a poem, which stay in place only in a fixed width. **Sonnet Sans** sets the
+house rules beside the stairs; its stair light turns the three specimens from
+dark to light. **Sonnet Serif** sets the whole poem, “Third floor, left.”
+
 ## Checks
 
 With `build/showcase/` served on port 8000 as above and Chrome or Chromium
@@ -245,6 +271,9 @@ Open `http://127.0.0.1:8001/site/test_crescendo.html` to check the Opus
 cuts at rest, in motion and on interruption with both motion settings.
 Open `http://127.0.0.1:8001/site/test_fox.html` to check the five Fable
 openings, blink, interruption, keyboard operation and static reveal.
+Open `http://127.0.0.1:8001/site/test_metre.html` to check the ten Sonnet
+strokes and syllables, tapping in time, keyboard operation, the static still
+and the stair light.
 Open `http://127.0.0.1:8001/site/test_stage.html` for fragment routing,
 history, tester retention, tablet control spacing, redirection and cleanup.
 
@@ -252,7 +281,7 @@ Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
 Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
-through all 112 faces with custom text. Check the actual font in the
+through all 144 faces with custom text. Check the actual font in the
 textarea's rendered text run and all four weight previews, not just the CSS family.
-Download all four ZIPs, compare them to their build outputs and verify
+Download all five ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

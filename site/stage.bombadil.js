@@ -21,7 +21,7 @@ function readStage(document, window) {
   const points = new ClickablePoints(new Viewport(window));
   const canClick = el => !!el && !el.disabled && !!points.get(el);
   const controls = target.matches(".collection, body")
-    ? window.scrollY === 0 && canClick(section?.querySelector("#position, .replay, #conduct, #find-fox")) &&
+    ? window.scrollY === 0 && canClick(section?.querySelector("#position, .replay, #conduct, #find-fox, #beat")) &&
       canClick(section?.querySelector(".try"))
     : hash === "#tester" ? canClick(find("#sample")) : target.checkVisibility();
   const idle = !root.classList.contains("printing") && find("#ink")?.hidden && !find(".masthead[aria-busy]");
@@ -68,7 +68,7 @@ const instruments = clicks.flatMap(({ Click }) => {
   if (fingerprint.inputType !== "range") return [];
   return [{ Click: { fingerprint, point: { x: [point.x - 32, point.x + 32], y: point.y } } }];
 });
-const interrupt = links.filter(({ Click }) => ["#astra", "#codex", "#opus", "#fable"].includes(Click.fingerprint.href));
+const interrupt = links.filter(({ Click }) => ["#astra", "#codex", "#opus", "#fable", "#sonnet"].includes(Click.fingerprint.href));
 
 const pause = registerCustomAction("pause", async (document, window) => {
   const deadline = window.performance.now() + 5000;
