@@ -7,6 +7,7 @@ from .shapes import (
     BOWL_OUT,
     JOIN_OUT,
     Glyph,
+    beat,
     bowl,
     bowl_on_stem,
     cross_strokes,
@@ -23,6 +24,7 @@ from .shapes import (
     outer_spring,
     serif_size,
     shoulder,
+    single,
     uncrown,
     vertex,
     x_on,
@@ -340,8 +342,8 @@ def o(K):
 
 @glyph("c")
 def c(K):
-    w = width(K, 392, 430, 414) * (1.02 if K.sans else 1.0)
-    t, h, hb = K.t, K.h, K.hb
+    t, h, hb = single(K), K.h, K.hb
+    w = width(K, 392, 430, 414) * (1.02 if K.sans else 1.0) + (0 if K.mono else (t - K.t) * 0.5)
     top, y0, y1 = K.xh, -K.ov, K.xh + K.ov
     cy = (y0 + y1) / 2
     cx = w * 0.55
@@ -351,9 +353,9 @@ def c(K):
     uncrown(p, P(cx, y1), 0.55, 0.2, 0.55)
     p.hv(0, cy, K.k)
     p.vh(cx + 4, y0, K.k)
-    bx, by = w, top * (0.13 if not K.sans else 0.14)
+    bx, by = w, top * (0.115 if not K.sans else 0.135)
     crown(p, P(bx, by), 0.55, 0.2, 0.55)
-    p.line(bx, by + cut * 0.9)
+    p.line(bx, by + beat(K))
     uncrown(p, P(cx + 4, y0 + hb), 0.55, 0.2, 0.55)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 2, y1 - h, K.k + 0.02)

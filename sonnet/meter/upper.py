@@ -5,6 +5,7 @@ from .geom import P, unit
 from .path import Path
 from .shapes import (
     Glyph,
+    beat,
     bowl,
     cross_strokes,
     crown,
@@ -15,6 +16,7 @@ from .shapes import (
     line_through,
     meet,
     serif_size,
+    single,
     uncrown,
     vertex,
     x_on,
@@ -184,7 +186,7 @@ def B(K):
 
 
 def c_shape(K, W, top_scale=1.0):
-    t, T, h, hb = light(K), heavy(K), K.h, K.hb
+    t, T, h, hb = single(K) * 1.04, heavy(K), K.h, K.hb
     cap, y0, y1 = K.cap, -K.ov, K.cap + K.ov
     cy = (y0 + y1) / 2
     cx = W * 0.56
@@ -196,14 +198,14 @@ def c_shape(K, W, top_scale=1.0):
 
 @glyph("C")
 def C(K):
-    W = capw(K, "C")
+    W = capw(K, "C") + (0 if K.mono else (single(K) * 1.04 - light(K)) * 0.6)
     t, T, h, hb, cap, y0, y1, cy, cx, cut, ax, ay, bx, by = c_shape(K, W)
     p = Path(ax, ay)
     uncrown(p, P(cx, y1), 0.55, 0.2, 0.55)
     p.hv(0, cy, K.k)
     p.vh(cx + 6, y0, K.k)
     crown(p, P(bx, by), 0.55, 0.2, 0.55)
-    p.line(bx, by + cut * 0.9)
+    p.line(bx, by + beat(K) * 1.06)
     uncrown(p, P(cx + 6, y0 + hb), 0.55, 0.2, 0.55)
     p.hv(t, cy, K.k + 0.02)
     p.vh(cx - 4, y1 - h, K.k + 0.02)
@@ -214,7 +216,7 @@ def C(K):
 
 @glyph("G")
 def G(K):
-    W = capw(K, "G")
+    W = capw(K, "G") + (0 if K.mono else (single(K) * 1.04 - light(K)) * 0.6)
     t, T, h, hb, cap, y0, y1, cy, cx, cut, ax, ay, bx, by = c_shape(K, W)
     bar = cap * 0.42
     T = T * 0.99

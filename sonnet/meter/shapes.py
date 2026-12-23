@@ -21,6 +21,20 @@ class Glyph:
     anchor: float = None
 
 
+# ------------------------------------------------------------------------------ one stroke
+
+
+def single(K):
+    """The width of the side of a letter that has only one. Like a lone stem it takes a beat
+    between the light and the stressed stroke, or it looks a weight lighter than its neighbours."""
+    return K.t + (K.S - K.t) * 0.85
+
+
+def beat(K):
+    """The cut at the foot of a one-sided letter, where its stress falls."""
+    return K.cut * (1.20 if K.display or K.serif else 1.08)
+
+
 # ------------------------------------------------------------------------------ stem ends
 
 
