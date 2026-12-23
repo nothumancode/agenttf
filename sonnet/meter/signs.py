@@ -52,7 +52,7 @@ def superior(K, ch, table=FIGURES):
     scale = 0.60
     factor = 1.28 if K.weight < 600 else 1.16
     if ch == "a":
-        factor = max(1.0, min(factor, (118 if K.weight < 600 else 128) / K.T))
+        factor = {300: 1.2, 400: 1.18, 500: 1.1, 700: 1.0}[K.weight]
     return reduced(K, table, ch, scale, factor, K.cap - K.cap * scale + 6)
 
 

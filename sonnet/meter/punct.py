@@ -20,7 +20,7 @@ def punct(ch):
 
 
 def dot_radius(K):
-    return K.S * (0.64 if K.display else 0.62) * (1.06 if K.mono else 1.0)
+    return max(K.S * (0.64 if K.display else 0.62), 40 + K.S * 0.14) * (1.06 if K.mono else 1.0)
 
 
 def dot(K, x, y, r=None):

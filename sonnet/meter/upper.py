@@ -63,7 +63,9 @@ def lone(K):
 
 
 def beak(K, h):
-    return max(h, K.cut * 0.98) if (K.display or K.serif) else h
+    if K.display:
+        return max(h, K.cut * 1.30)
+    return max(h, K.cut * 1.50) if K.serif else h
 
 
 def arm_top(K, p, x, y, h):
@@ -650,7 +652,7 @@ def Y(K):
 @glyph("Z")
 def Z(K):
     W, cap, h, hb = capw(K, "Z"), K.cap, K.h, K.hb
-    fat = heavy(K) * 1.02
+    fat = heavy(K) * 1.17
     b = beak(K, h)
     p = Path(14, cap)
     p.line(W - 8, cap)

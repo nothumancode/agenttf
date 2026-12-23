@@ -1,6 +1,6 @@
 """Roman lowercase. Read each letter left to right: a light stroke, then the stressed one."""
 
-from .geom import P, unit
+from .geom import P, lerp, unit
 from .path import Path, ellipse
 from .shapes import (
     BOWL_LOW,
@@ -132,7 +132,7 @@ def b(K):
     head(K, p, 0, t, K.asc, left=True)
     p.line(t, join)
     outline(p)
-    p.line(t * 0.82, 0)
+    p.line(t, 0)
     p.line(0, 0)
     p.close()
     return Glyph([p, counter_], "S", "R")
@@ -268,7 +268,7 @@ def m(K):
     x3 = x2 + c
     yt = top + K.ov
     yo = top * JOIN_OUT
-    yc = top * 0.755
+    yc = top * JOIN_OUT * 0.985
     a_apex, a_in = t + (x2 - t) * 0.55, t + c * 0.59
     b_apex, b_in = x2 + (W - x2) * 0.55, x2 + c * 0.59
     ya, ka = landing(K, t, a_in, yt - K.h, yo, a_apex)
@@ -399,8 +399,8 @@ def f(K):
     s = width(K, 52, 62, 70)
     top, asc = K.xh, K.asc
     x0, x1 = s, s + T
-    over = width(K, 114, 110, 130)
-    cut = K.cut
+    over = width(K, 134, 126, 150)
+    cut = K.cut * 0.86
     tip = x1 + over
     cross = width(K, 100, 100, 118)
     p = Path(x0, 0)
@@ -409,10 +409,10 @@ def f(K):
     p.line(0, top)
     p.line(x0, top)
     p.line(x0, asc - 140)
-    p.vh(x1 + over * 0.34, asc + K.ov, K.k + 0.05)
-    crown(p, P(tip, asc - 30), 0.55, 0.2, 0.55)
+    p.vh(x1 + over * 0.25, asc + K.ov, K.k + 0.05)
+    crown(p, P(tip, asc - 28), 0.55, 0.24, 0.5)
     p.line(tip, asc - 30 - cut)
-    uncrown(p, P(x1 + over * 0.40, asc + K.ov - h * 1.12), 0.55, 0.2, 0.55)
+    uncrown(p, P(x1 + over * 0.22, asc + K.ov - h * 1.12), 0.52, 0.3, 0.26)
     p.hv(x1, asc - 166, K.k + 0.02)
     p.line(x1, top)
     p.line(x1 + cross, top)
@@ -539,11 +539,11 @@ def t_(K):
 def r_(K):
     t, h = K.S * 0.97, K.h
     top = K.xh
-    w = t + width(K, 222, 244, 262)
-    cut = K.cut * 1.16 if not K.sans else K.cut * 1.02
+    w = t + width(K, 240, 262, 282)
+    cut = K.cut * 0.86
     y1 = top + K.ov
-    ay = top * (0.945 if not K.sans else 0.93)
-    apex = t + (w - t) * 0.64
+    ay = top * 0.94
+    apex = t + (w - t) * 0.53
     yo = top * JOIN_OUT
     apex_in = apex - 8
     yi, ki = landing(K, t, apex_in, y1 - h, yo, apex)
@@ -551,9 +551,9 @@ def r_(K):
     head(K, p, 0, t, top, left=True, force=K.mono)
     p.line(t, yo)
     p.curve(*outer_spring(K, t, yo, apex, y1)[1:])
-    crown(p, P(w, ay), 0.55, 0.2, 0.55)
+    crown(p, P(w, ay), 0.55, 0.24, 0.48)
     p.line(w, ay - cut)
-    uncrown(p, P(apex_in, y1 - h), 0.55, 0.3, 0.45)
+    uncrown(p, P(apex_in, y1 - h), 0.52, 0.3, 0.26)
     p.hv(t, yi, ki)
     foot(K, p, t, 0, force=K.mono)
     p.close()
@@ -656,12 +656,12 @@ def y_outline(K, W, thin, heavy, top, bottom_y, p=None):
     )
     crown(p, end, 0.55, 0.2, 0.55)
     p.line(tip, K.desc * 0.80 + cut)
-    uncrown(p, P(x_on(right[0], K.desc * 0.55) - heavy * 0.35, K.desc + K.hb * 1.05), 0.55, 0.2, 0.55)
-    p.curve(
-        P(x_on(right[0], K.desc + K.hb) + heavy * 0.1, K.desc + K.hb * 1.05),
-        P(x_on(right[0], ya - 30), ya - 30),
-        P(x_on(right[0], ya), ya),
-    )
+    yb = K.desc + K.hb * 1.05
+    corner = P(x_on(right[0], yb), yb)
+    turn = P(corner.real - 74, yb)
+    rise = P(x_on(right[0], yb + 118), yb + 118)
+    uncrown(p, turn, 0.45, 0.24, 0.5)
+    p.curve(lerp(turn, corner, 0.62), lerp(rise, corner, 0.55), rise)
     p.line(*meet(right[0], left[0]))
     p.close()
     return p
@@ -680,24 +680,22 @@ def z(K):
     h, hb = K.h, K.hb
     top = K.xh
     W = width(K, 392, 432, 420)
-    cut = heavy * 0.96
-    beak = K.cut * 0.9
+    cut = heavy * 1.14
+    beak = K.cut * 0.92
     p = Path(14, top)
     p.line(W - 10, top)
     p.line(cut, hb)
     if K.sans or K.mono:
         p.line(W, hb)
     else:
-        p.line(W - 24, hb)
-        p.line(W - 9, hb + beak * 0.5)
-        p.line(W, hb + beak * 0.5)
+        p.line(W - beak, hb)
+        p.curve(P(W - beak * 0.45, hb), P(W - beak * 0.12, hb + beak * 0.45), P(W, hb + beak * 0.82))
     p.line(W, 0)
     p.line(0, 0)
     p.line(W - 10 - cut, top - h)
     if not (K.sans or K.mono):
-        p.line(38, top - h)
-        p.line(23, top - h - beak * 0.5)
-        p.line(14, top - h - beak * 0.5)
+        p.line(14 + beak, top - h)
+        p.curve(P(14 + beak * 0.45, top - h), P(14 + beak * 0.12, top - h - beak * 0.45), P(14, top - h - beak * 0.82))
     else:
         p.line(14, top - h)
     p.close()

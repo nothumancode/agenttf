@@ -649,7 +649,7 @@ def z(K):
     h, hb = K.h, K.hb
     top = K.xh
     W = width(K, 376, 416, 420)
-    cut = heavy * 0.96
+    cut = heavy * 1.14
     beak = K.cut * 0.8
     p = Path(14, top)
     p.line(W - 10, top)
@@ -661,9 +661,8 @@ def z(K):
     p.curve(P(W * 0.56, -K.ov), P(W * 0.48, 0), P(W * 0.36, 0))
     p.line(0, 0)
     p.line(W - 10 - cut, top - h)
-    p.line(40, top - h)
-    p.line(24, top - h - beak * 0.55)
-    p.line(14, top - h - beak * 0.55)
+    p.line(14 + beak, top - h)
+    p.curve(P(14 + beak * 0.45, top - h), P(14 + beak * 0.12, top - h - beak * 0.45), P(14, top - h - beak * 0.82))
     p.close()
     return Glyph([p], "r", "r")
 

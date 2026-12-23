@@ -28,7 +28,7 @@ def serif_size(K):
     """Thickness, bracket height and the two lengths of a foot serif. The right one is longer:
     short then long, like the letters."""
     if K.serif:
-        return K.h * 0.94, K.h * 1.55, K.w(34, 40), K.w(50, 58)
+        return max(K.h * 0.98, 41), K.h * 1.7, K.w(56, 64), K.w(72, 82)
     return K.h, 0.0, K.w(50, 52), K.w(56, 60)
 
 

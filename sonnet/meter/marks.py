@@ -344,11 +344,6 @@ def compose(K, ch, table):
         if accent == CARON and ch in "\u010f\u013e\u0165\u013d":
             x = ascender_right(K, paths) + (10 if K.mono else 26)
             y = K.asc if ch != "\u013d" else K.cap
-            if ch in "\u013e\u013d":
-                centre = stem_centre(K, base) if at is None else at
-                x = centre + stem_centre(K, base) + (58 if K.serif else 34)
-                if K.mono and ch == "\u013d":
-                    x = centre + stem_centre(K, base) + 40
             if ch == "\u0165":
                 y = K.xh + 214
                 x = bounds[0] + (bounds[2] - bounds[0]) * 0.74
