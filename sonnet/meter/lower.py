@@ -634,6 +634,9 @@ def diagonal_widths(K):
 def v(K):
     thin, heavy = diagonal_widths(K)
     W = width(K, 444, 484, 470)
+    if K.display or K.sans:
+        thin, heavy = thin * 0.95, heavy * 0.91
+        W += K.w(14, 26)
     top = K.xh
     b0 = (W - heavy) * 0.5 - thin * 0.12
     b1 = b0 + heavy * 1.08
@@ -652,9 +655,10 @@ def v(K):
 @glyph("w")
 def w_(K):
     thin, heavy = diagonal_widths(K)
-    thin, heavy = thin * 0.92, heavy * 0.90
+    open_w = K.display or K.sans
+    thin, heavy = thin * (0.90 if open_w else 0.92), heavy * (0.85 if open_w else 0.90)
     top = K.xh
-    W = width(K, 696, 752, 560)
+    W = width(K, 784 if open_w else 696, 890 if open_w else 752, 560)
     s1 = (0, thin, W * 0.245, W * 0.245 + thin)
     s2 = (W * 0.5 - heavy * 0.62, W * 0.5 + heavy * 0.38, W * 0.245, W * 0.245 + max(heavy, thin + 6))
     s3 = (W * 0.5 - thin * 0.62, W * 0.5 + thin * 0.38, W * 0.73, W * 0.73 + thin)

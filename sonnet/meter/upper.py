@@ -575,6 +575,9 @@ def V(K):
 def W_(K):
     W, top = capw(K, "W"), K.cap
     thin, fat = light(K) * 0.96, heavy(K) * 0.90
+    if K.display or K.sans:
+        W += K.w(36, 70)
+        thin, fat = light(K) * 0.93, heavy(K) * 0.87
     if K.mono:
         thin, fat = light(K) * 0.82, heavy(K) * 0.80
     s1 = (0, thin, W * 0.248, W * 0.248 + thin)
