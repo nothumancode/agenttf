@@ -15,7 +15,7 @@
     sonnet: ["Sonnet", 500],
   };
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  const impressions = new WeakMap();
+  const impressions = new Map();
   let active = document.getElementById(root.dataset.collection);
   let flight;
   let request = 0;
@@ -70,8 +70,12 @@
   function relief({ section, pixels, width: w, height: h, negative, threshold }) {
     const stride = canvas.width, rows = canvas.height;
     const last = impressions.get(section);
+    impressions.delete(section);
     if (last && last.stride === stride && last.rows === rows && last.negative === negative &&
-        matches(last.pixels, pixels)) return last.field;
+        matches(last.pixels, pixels)) {
+      impressions.set(section, last);
+      return last.field;
+    }
     let distance = new Float32Array(w * h);
     for (let y = 0, i = 0; y < h; y++) {
       for (let x = 0; x < w; x++, i++) {
@@ -112,6 +116,7 @@
     }
     const field = expand(distance, w, stride, rows);
     impressions.set(section, { stride, rows, negative, pixels, field });
+    if (impressions.size > 4) impressions.delete(impressions.keys().next().value);
     return field;
   }
 

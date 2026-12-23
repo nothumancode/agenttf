@@ -105,8 +105,8 @@ fresh copy of the last destination. The canvas has a fixed pixel budget
 and stops at rest. There are no frame-by-frame canvas reads or external
 graphics libraries.
 
-The print keeps one distance field per collection, reused only if the
-canvas size, polarity and freshly sampled pixels match. During a regular
+The print keeps the distance fields of the last four collections used,
+reused only if the canvas size, polarity and freshly sampled pixels match. During a regular
 sweep only the moving band needs shading. On interruption the exact field
 and paper are reconstructed once from the last submitted wave. Narrow
 screens blend the masthead against the same clipped strips locally, except
