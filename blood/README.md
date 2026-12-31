@@ -1,4 +1,4 @@
-# Blood 1.100
+# Blood 1.101
 
 A family of four original typefaces for agenTTF, inspired by the
 [Blood programming language](https://blood-lang.org/). Look inside the two
@@ -24,10 +24,16 @@ before installing the collection. Keeping both copies active can make an
 app choose an older face. If an app only accepts individual files, keep
 using the TTFs instead and replace just `Blood-*.ttf` and `BloodSans-*.ttf`.
 
-Display has more room inside and between letters in 1.100. Allow a little
-more space for existing headlines. Blood Sans has a sharper drop inside
-round letters with the same widths and kerning. Blood Mono and Blood Serif
-retain their 1.000 files. Family names and PostScript names are unchanged.
+**Upgrading from 1.100** — replace the previous collection, or update just
+the Blood Sans files if you use individual fonts. Version 1.101 strengthens
+the join between the bowl and stem of italic letters such as a, d and q.
+It keeps the same drop shape, widths and kerning.
+
+Since 1.100, Display has more space inside and between letters. Allow
+about 10% more room for labels and check line breaks in headlines.
+Blood Sans has a sharper drop with its original widths and kerning.
+Blood Mono and Blood Serif retain their 1.000 files. Family names and
+PostScript names are unchanged.
 
 ## Choose a face
 
