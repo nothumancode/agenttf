@@ -36,7 +36,7 @@
     const settled = name => ink.hidden && current(name) && view.scrollY === 0 &&
       [...doc.querySelectorAll(".collection")].every(section =>
         (height(section) > 0 && !section.inert) === (section.id === name) && !section.classList.contains("leaving"));
-    check(links.length === 5 && current("fable"), "Shared navigation did not select the deep-linked collection");
+    check(links.length === 6 && current("fable"), "Shared navigation did not select the deep-linked collection");
     await until(() => aligned(find("#fable-mono")), "Specimen is not below the masthead");
     await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Font warm-up did not finish");
     find('[data-family="fable-mono"]').click();
@@ -126,10 +126,27 @@
       check(!ink.hidden, "The print out of Sonnet finished early");
       step(1);
       check(settled("astra") && !frames.size, "The print out of Sonnet did not land at 850 ms");
+      select("blood");
+      step(16);
+      step(330);
+      check(current("blood") && !ink.hidden, "Blood did not take over");
+      const drop = ink.toDataURL();
+      select("sonnet");
+      check(ink.toDataURL() === drop, "The Blood transition was cleared during redirection");
+      step(555);
+      check(settled("sonnet") && !frames.size, "Leaving Blood failed to settle");
+      select("blood");
+      step(850);
+      check(settled("blood"), "The print into Blood did not land");
+      select("astra");
+      step(850);
+      check(settled("astra") && !frames.size, "Blood left stale work on the next stage");
     } else {
       check(settled("astra") && !frames.size, "Reduced motion started a transition");
       select("sonnet");
       check(settled("sonnet") && !frames.size, "Reduced motion did not go straight to Sonnet");
+      select("blood");
+      check(settled("blood") && !frames.size, "Reduced motion did not go straight to Blood");
     }
     return "Direct fragment, controls, tester, history, redirection and settling";
   }

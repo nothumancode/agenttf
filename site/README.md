@@ -1,16 +1,18 @@
 # agenTTF
 
-Five collections share one stage, navigation and editable proof. The dark side is
+Six collections share one stage, navigation and editable proof. The dark side is
 [Astra](../astra/README.md), with the original display face, Sans and Mono.
 The light side is Codex, with
 terminal, interface and reading proofs. [Opus](../opus/README.md) follows
 with a silent crescendo, a quartet score, a ticket and a short reading.
 [Fable](../fable/README.md) brings the cuts of a woodblock to four
-families. [Sonnet](../sonnet/README.md) closes the row on charcoal, with a
-line of verse to beat and a poem heard on the stairs. The tester keeps your
-text, style and any explicit size across all eighteen families. Each family has four weights
+families. [Sonnet](../sonnet/README.md) sets a
+line of verse to beat and a poem heard on the stairs.
+[Blood](../blood/README.md) threads a pulse through four cuts of the same word.
+The tester keeps your
+text, style and any explicit size across all 22 families. Each family has four weights
 (300, 400, 500 and 700) in upright and italic. **Compare weights** sets
-your text at 16 px (40 px for the Astra, Fable and Sonnet display faces), with
+your text at 16 px (40 px for the Astra, Fable, Sonnet and Blood display faces), with
 shorter default samples on narrow screens. Choose a row to change weight
 without changing slant, or choose any of the eight styles in the menu.
 
@@ -18,21 +20,22 @@ without changing slant, or choose any of the eight styles in the menu.
 
 [agenttf.nothuman.work](https://agenttf.nothuman.work/) serves the gallery at
 `/` using Workers Static Assets. From the repository root, each of these
-[mise](https://mise.jdx.dev/) tasks builds all five public collections:
+[mise](https://mise.jdx.dev/) tasks builds all six public collections.
 
 ```sh
-mise run worker:build    # self-contained build/showcase/ and deployable build/worker/
+mise run site:build      # self-contained build/showcase/ with local downloads
+mise run worker:build    # build/worker/ with verified release redirects
 mise run worker:preview  # local Wrangler at http://127.0.0.1:8787/
 mise run worker:check    # site tests, signed-out release verification and Wrangler dry run
 ```
 
 The preview and checks need no account credentials. Only the Wrangler tasks
 require Node and Wrangler; mise installs their pinned versions. Restart the
-preview after source edits. To work on unreleased fonts, use the self-contained
-build below.
+preview after source edits. The local preview uses the self-contained build, so
+a new collection can be tested before its release is tagged.
 
 The Worker serves only the public page, artwork, scripts, notices, `cells.txt`
-and the 144 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
+the Blood source and pulse module, and the 176 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
 automatic script injection. Content-keyed fonts cache for a week, scripts,
 styles and SVGs for a day. Missing paths are 404s, not a fallback to the page.
 
@@ -40,7 +43,7 @@ ZIP and checksum paths redirect to a **pinned** GitHub Release, including
 `Codex-typefaces.zip` → `Codex-Fonts.zip`. There is no second copy in R2.
 The [stager](../worker/stage.py) checks the local ZIP hashes and the webfonts
 against those kits. Update [release.json](../worker/release.json) only from
-a verified public release. `worker:check` compares all ten remote assets
+a verified public release. `worker:check` compares all twelve remote assets
 with the expected hashes and checksum text.
 
 **Production only:** verify the account and the `agenttf` Worker’s exact
@@ -51,7 +54,7 @@ with the expected hashes and checksum text.
 CI nor this task publishes GitHub Pages or creates a release. `workers.dev`
 and preview URLs stay disabled. To roll back, open **Workers & Pages →
 agenttf → Deployments**, select the last verified version and choose
-**Rollback**. Check `/`, `/#tester` and the download targets again.
+**Rollback**. Check `/`, `/#blood`, `/#tester` and the download targets again.
 
 ## Self-contained build and GitHub Pages
 
@@ -64,6 +67,7 @@ mise exec -- uv run --frozen python astra/build.py
 mise exec -- uv run --frozen python opus/build.py
 mise exec -- uv run --frozen python fable/build.py
 mise exec -- uv run --frozen python sonnet/build.py
+mise exec -- uv run --frozen python blood/build.py
 python3 site/build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory build/showcase
 ```
@@ -72,8 +76,8 @@ Open `http://127.0.0.1:8000/`. Edit `site/src/` and rerun `python3 site/build.py
 to restage. The stage script uses only the Python standard library. To use
 builds from another checkout, use `--public /path/to/dist/public`,
 `--astra /path/to/dist/astra`, `--opus /path/to/dist/opus`,
-`--fable /path/to/dist/fable` or `--sonnet /path/to/dist/sonnet`.
-All five builds are required.
+`--fable /path/to/dist/fable`, `--sonnet /path/to/dist/sonnet` or
+`--blood /path/to/dist/blood`. All six builds are required.
 
 For this build serve only **`build/showcase/`**, never the repository, `dist/web/`, patched
 font directories or the private Nerd proof sheets in `specimen/`. All URLs
@@ -123,12 +127,13 @@ using the fragment alone; older browsers retain the static document.
 | `Opus.zip` from `dist/opus/` | Opus, Opus Mono, Opus Sans and Opus Serif × eight styles | `Opus-OFL.txt` |
 | `Fable.zip` from `dist/fable/` | Fable, Mono, Sans and Serif × eight styles | `Fable-OFL.txt` |
 | `Sonnet.zip` from `dist/sonnet/` | Sonnet, Mono, Sans and Serif × eight styles | `Sonnet-OFL.txt` |
+| `Blood.zip` from `dist/blood/` | Blood, Mono, Sans and Serif × eight styles | `Blood-OFL.txt` |
 
-The stage checks file lists, manifests, 120 pairs of fonts and licenses
-against the Astra, Opus, Fable and Sonnet ZIPs before replacing the previous
-build. It checks the Opus, Fable and Sonnet manifests against the family and
-style roster and stages the verified `Fable.zip.sha256` and
-`Sonnet.zip.sha256` next to their kits.
+The stage checks file lists, manifests, 152 pairs of fonts and licenses
+against the Astra, Opus, Fable, Sonnet and Blood ZIPs before replacing the previous
+build. It checks the Opus, Fable, Sonnet and Blood manifests against the family and
+style roster and stages the verified `Fable.zip.sha256`,
+`Sonnet.zip.sha256` and `Blood.zip.sha256` next to their kits.
 Codex uses the standalone archive writer. Every family must supply all
 eight styles in both formats. The tester menu and CSS share the same roster.
 Only staged URLs are used, never `local()`: unrelated music and script
@@ -141,11 +146,13 @@ On a direct `#opus` visit, the four title cuts get their own preloads;
 on `#codex`, Mono Bold gets one for the signal.
 On `#tester`, the three remaining upright Astra weights get priority;
 on `#fable`, it’s Fable Bold; on `#sonnet`, Sonnet Medium for the title and
-Sonnet Serif Regular for the verse. All use the same keyed URLs as the stylesheet.
+Sonnet Serif Regular for the verse. A direct visit to `#blood` prioritizes
+Blood Bold, Blood Mono Regular and Blood Sans Regular. The tester opens on
+Blood or the requested Blood proof. All use the same keyed URLs as the stylesheet.
 The tester starts its selection and comparison weights, then six workers
 share the `@font-face` entries in `document.fonts`. They count in-flight
-faces first so the opening view gets the bandwidth. This warms all 144
-WOFF2s (3,522,232 bytes cold) without simultaneously preloading every style.
+faces first so the opening view gets the bandwidth. This warms all 176
+WOFF2s without simultaneously preloading every style.
 The ordinary script at the end of the body
 waits for the stylesheets: in WebKit a deferred script can run before
 the faces are registered.
@@ -236,6 +243,38 @@ a poem, which stay in place only in a fixed width. **Sonnet Sans** sets the
 house rules beside the stairs; its stair light turns the three specimens from
 dark to light. **Sonnet Serif** sets the whole poem, “Third floor, left.”
 
+### Blood
+
+Open [#blood](https://agenttf.nothuman.work/#blood) and choose Display, Mono,
+Sans or Serif. Each headline uses the actual Bold webfont. Two canvases carry
+the red strands behind the word and in front of it. They change sides in the
+lower bowl of B, in the open space above the foot of L and inside O, O and D.
+The positions in `pulse.js` are measured from the start of the word in ems.
+If the Bold glyphs or their spacing change, recheck these positions.
+
+Click the word or the pause button to hold the current frame. Drag the word
+left or right to set the rate. The slider and buttons under Blood Sans accept
+40–180 beats a minute. With reduced motion the same controls move between stills.
+The animation stops offscreen, in background tabs and when another collection
+takes the stage. The heading and proofs also work as text with scripting off.
+
+Blood Mono sets the interval function from [pulse.blood](src/pulse/pulse.blood).
+Its companion function sets the shape of each wave. The browser runs both
+from `pulse.wasm`, falling back to the same arithmetic in JavaScript where
+WebAssembly cannot run. The small, self-contained module is checked in so
+ordinary gallery builds need only Python. To rebuild it with Blood 0.0.28,
+Clang 19 and wasm-ld 19, copy the two sources to a clean build directory.
+
+```sh
+mkdir -p build/pulse
+cp site/src/pulse/*.blood build/pulse/
+(cd build/pulse && blood check && blood test && blood lint &&
+  blood build --target wasm32-unknown --release --emit cdylib --opt z -o pulse.wasm)
+cmp build/pulse/pulse.wasm site/src/pulse/pulse.wasm
+```
+
+The [MIT notice](src/pulse/LICENSE.txt) accompanies the Blood runtime.
+
 ## Checks
 
 With `build/showcase/` served on port 8000 as above and Chrome or Chromium
@@ -274,6 +313,8 @@ openings, blink, interruption, keyboard operation and static reveal.
 Open `http://127.0.0.1:8001/site/test_metre.html` to check the ten Sonnet
 strokes and syllables, tapping in time, keyboard operation, the static still
 and the stair light.
+Open `http://127.0.0.1:8001/site/test_pulse.html` to exercise both canvases,
+the Blood clock, rate boundaries, pause, reduced motion and the four headlines.
 Open `http://127.0.0.1:8001/site/test_stage.html` for fragment routing,
 history, tester retention, tablet control spacing, redirection and cleanup.
 
@@ -281,7 +322,7 @@ Check the page at narrow portrait, short landscape and desktop sizes.
 Drag the eclipse and its slider in both directions. Release over the Try
 Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
-through all 144 faces with custom text. Check the actual font in the
+through all 176 faces with custom text. Check the actual font in the
 textarea's rendered text run and all four weight previews, not just the CSS family.
-Download all five ZIPs, compare them to their build outputs and verify
+Download all six ZIPs, compare them to their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

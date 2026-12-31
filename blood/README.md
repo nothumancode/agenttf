@@ -1,0 +1,117 @@
+# Blood 1.000
+
+A family of four original typefaces for agenTTF, inspired by the
+[Blood programming language](https://blood-lang.org/). Look inside the two
+O’s in **BLOOD**. The drop in each letter reappears in ink above the i, in
+the colon and inside zero. The diagonal on the L cuts across the ends of
+the E, the head of the t and the open strokes of c and e.
+
+## Choose a face
+
+| Family | File prefix | Suggested use |
+| --- | --- | --- |
+| Blood Mono | `BloodMono` | Editors and terminals at 14–18 px. A flagged 1, barred I, turning l, and separate drop inside 0. |
+| Blood Sans | `BloodSans` | Interfaces and documentation from 13 px. The figures line up when a value changes. |
+| Blood | `Blood` | Posters and headlines from 28 px. The deepest cuts and the narrowest tips. Try Bold in capitals. |
+| Blood Serif | `BloodSerif` | Reading from 16 px. Flared feet and a two-storey g. Italic opens its lower loop. |
+
+Each family has eight static cuts. The italic has a one-storey a, a loop in
+the k, a descending f and curved exits on p and q. Regular is a good first
+choice at smaller sizes, particularly on a low-density display.
+
+| Weight | Upright file suffix | Italic file suffix |
+| --- | --- | --- |
+| 300 | Light | LightItalic |
+| 400 | Regular | Italic |
+| 500 | Medium | MediumItalic |
+| 700 | Bold | BoldItalic |
+
+## Install
+
+Extract `Blood.zip` and install the TTF files with your system font manager.
+For code, install all eight `BloodMono-*.ttf` files, restart the editor and
+select **Blood Mono**. Older menus may group Light and Medium separately,
+each with its italic. The PostScript names include `AgenTTF`.
+
+All eight Mono cuts give every glyph a 600-unit advance in a 1,000-unit em.
+There are no contextual substitutions, ligatures or kerning in Mono. Two
+characters in `->`, `=>` or `!=` always take two cells. The terminal graphics
+stay upright even in italics. Try these lines at your usual size.
+
+```text
+┌───────────┬───────────┐
+│ 0O 1Il|   │ rn m vv w │
+│ {} () []  │ <> <= >=  │
+└───────────┴───────────┘
+pub fn interval(rate: u32) -> u32 {
+    if rate == 0 { return 0 }
+    60_000 / rate
+}
+```
+
+Use zero extra cell spacing for continuous box drawing. Some terminals
+draw their own boxes, and fractional cell positions can leave seams even
+with the supplied TrueType instructions.
+
+## Web
+
+Serve the WOFF2s alongside the OFL notice. Load by URL and give each cut its
+own weight and style. This example sets normal text in Sans and code in
+Mono with the drawn italic for annotations.
+
+```css
+@font-face {
+  font-family: "Blood Sans";
+  src: url("BloodSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Blood Mono";
+  src: url("BloodMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Blood Mono";
+  src: url("BloodMono-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+body { font: 1rem/1.5 "Blood Sans", sans-serif; font-synthesis: none; }
+code, pre { font: 0.9375rem/1.5 "Blood Mono", monospace; }
+code .comment { font-style: italic; }
+```
+
+## Coverage
+
+The 424 characters in each face cover printable ASCII, Latin-1 text, all of
+Latin Extended-A, Romanian comma-below letters, Welsh accents, capital sharp S,
+arrows, punctuation and selected mathematical symbols. Use precomposed Latin
+(NFC). There is no general combining-mark or full Greek alphabet support.
+Blood Mono has 584 characters including all 160 box-drawing and block elements
+(U+2500–U+259F). All cuts share an ascent of 980 and descent of −270 with
+zero line gap.
+
+## Build and verify
+
+The drawings live in [blood/](https://github.com/nothumancode/agenttf/tree/main/blood).
+They use no downloaded master fonts. From the repository root run
+
+```sh
+uv run --frozen python blood/build.py
+uv run --frozen pytest -q blood/test_blood.py
+(cd dist/blood && sha256sum --check Blood.zip.sha256)
+```
+
+The archive includes 32 TTFs, the corresponding 32 WOFF2s, this guide,
+`OFL.txt`, `manifest.json` and `SHA256SUMS`. Run `sha256sum --check SHA256SUMS`
+in the extracted folder to verify the contents. The manifest maps family
+names and CSS settings to filenames.
+
+The fonts are released under the SIL Open Font License 1.1. The Python
+source is covered by the repository’s MIT licence. Blood is an independent
+agenTTF design.

@@ -1,4 +1,4 @@
-# agenTTF — Astra, Codex, Opus, Fable & Sonnet
+# agenTTF — Astra, Codex, Opus, Fable, Sonnet & Blood
 
 [Published specimen](https://agenttf.nothuman.work/) · [GitHub Pages](https://nothumancode.github.io/agenttf/) · [Build and preview the site](site/README.md)
 
@@ -7,14 +7,15 @@ Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/lat
 The agenTTF specimen brings together [**Astra**](astra/README.md), three
 original orbital typefaces, **Codex**, a family of tools for screens,
 [**Opus**](opus/README.md), four typefaces inspired by musical phrasing,
-[**Fable**](fable/README.md), a collection inspired by woodcuts, and
-[**Sonnet**](sonnet/README.md), four typefaces drawn to the beat of verse.
-The [site build](site/README.md) stages five independent install kits and
+[**Fable**](fable/README.md), a collection inspired by woodcuts,
+[**Sonnet**](sonnet/README.md), four typefaces drawn to the beat of verse, and
+[**Blood**](blood/README.md), a collection inspired by the Blood programming language.
+The [site build](site/README.md) stages six independent install kits and
 their separate OFL notices. Building a kit does not publish it to Pages or
 change a tagged release.
 
-All eighteen families offer **Light (300), Regular (400), Medium (500) and Bold
-(700)**, each with a matching italic. That’s 144 static styles. In the
+All 22 families offer **Light (300), Regular (400), Medium (500) and Bold
+(700)**, each with a matching italic. That’s 176 static styles. In the
 [type tester](https://agenttf.nothuman.work/#tester), type a line
 and compare the four weights at the same size. Picking a new family keeps
 your text, style and any size you set.
@@ -130,6 +131,28 @@ The standalone `dist/sonnet/Sonnet.zip` includes 32 TTFs, the 32 matching
 WOFF2s, the OFL, a README, a manifest and checksums. See the
 [Sonnet guide](sonnet/README.md) for sizes, characters and terminal notes.
 
+## Blood
+
+**Blood 1.000** takes its cue from the [Blood programming language](https://blood-lang.org/).
+The mark inside the zero of **Blood Mono** and the dot over the i of **Blood Sans**
+become the open spaces in the two O’s of **Blood**. **Blood Serif** carries the
+same shape into a reading face with flared feet.
+
+[Follow the pulse](https://agenttf.nothuman.work/#blood). Switch between the
+four faces, drag across the word to set the pace, or use the slider in the
+Sans specimen. The [Blood program](site/src/pulse/pulse.blood) that sets the
+tempo runs in the browser as WebAssembly.
+
+```sh
+uv run --frozen python blood/build.py
+uv run --frozen pytest -q blood/test_blood.py
+(cd dist/blood && sha256sum --check Blood.zip.sha256)
+```
+
+The standalone `dist/blood/Blood.zip` includes 32 TTFs, the 32 matching
+WOFF2s, OFL, guide, manifest and checksums. The [Blood guide](blood/README.md)
+covers installation, character support and web use.
+
 ## Install or embed the public Codex text edition
 
 The [GitHub Release](https://github.com/nothumancode/agenttf/releases/latest) can differ from the [GitHub Pages build](https://nothumancode.github.io/agenttf/Codex-typefaces.zip). For 2.401 from this source tree, use its **Public font download** Actions artifact or build it:
@@ -144,10 +167,10 @@ mise exec -- python tools/package_public.py
 The last command writes `build/Codex-Fonts-2.401.zip` with 24 TTFs, 24 WOFF2s,
 the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
-`sha256sum --check SHA256SUMS`. The workflow rebuilds all five kits, compares
+`sha256sum --check SHA256SUMS`. The workflow rebuilds all six kits, compares
 their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip`, `Fable.zip`,
-`Sonnet.zip` and the matching `.zip.sha256` files to its runs. Download all ten and run
-`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256 Sonnet.zip.sha256` to verify the archives before
+`Sonnet.zip`, `Blood.zip` and the matching `.zip.sha256` files to its runs. Download all twelve and run
+`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256 Sonnet.zip.sha256 Blood.zip.sha256` to verify the archives before
 unzipping. Run artifacts expire and require GitHub sign-in. The workflow
 does not publish a Release or Pages.
 

@@ -55,23 +55,28 @@ description = "Run Bombadil for the staged gallery (see site/README.md)"
 tools = { "github:antithesishq/bombadil" = "0.8.1" }
 run = "bombadil"
 
-[tasks."worker:build"]
-description = "Build the five public collections and stage the static Worker"
+[tasks."site:build"]
+description = "Build all six public collections and the self-contained gallery"
 depends = ["public"]
 run = [
   "uv run --frozen python astra/build.py",
   "uv run --frozen python opus/build.py",
   "uv run --frozen python fable/build.py",
   "uv run --frozen python sonnet/build.py",
+  "uv run --frozen python blood/build.py",
   "python site/build.py",
-  "python worker/stage.py",
 ]
 
+[tasks."worker:build"]
+description = "Stage the static Worker with verified release downloads"
+depends = ["site:build"]
+run = "python worker/stage.py"
+
 [tasks."worker:preview"]
-description = "Preview the Worker locally on port 8787"
-depends = ["worker:build"]
+description = "Preview the gallery and local kits with Wrangler on port 8787"
+depends = ["site:build"]
 tools = { node = "24.22.3", "npm:wrangler" = "4.175.0" }
-run = "wrangler dev --config worker/wrangler.jsonc --local --ip 127.0.0.1 --no-infer-origin-from-routes"
+run = "wrangler dev --config worker/wrangler.jsonc --assets build/showcase --local --ip 127.0.0.1 --no-infer-origin-from-routes"
 
 [tasks."worker:check"]
 description = "Check the gallery and published kits, then dry-run Wrangler without deploying"
