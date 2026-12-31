@@ -45,6 +45,12 @@
     if (art && !art.hidden) {
       const rect = art.getBoundingClientRect();
       ctx.drawImage(art, rect.x, rect.y, rect.width, rect.height);
+    } else if (section.querySelector(".flow.changing")) {
+      // A collection change can arrive between two Blood cuts.
+      const lettering = section.querySelector(".lettering");
+      const rect = lettering.getBoundingClientRect();
+      ctx.translate(rect.x, rect.y);
+      ctx.fill(new Path2D(lettering.firstElementChild.getAttribute("d")));
     } else if (section.id === "opus") {
       for (const letter of section.querySelectorAll("#opus-title > span")) {
         const cut = [...letter.children].find(layer => layer.style.opacity !== "0");

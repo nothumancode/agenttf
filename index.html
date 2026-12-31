@@ -25,14 +25,14 @@
       /^#(sonnet|beat|lamp)(-|$)/.test(opening) ? "sonnet" : "astra";
   </script>
   <link rel="stylesheet" href="fonts.css?v=b4307428bc21f7b1">
-  <link rel="stylesheet" href="screen.css?v=388b896adfc7a72e">
-  <script src="stage.js?v=ac051d790ed7bbab" defer onerror="delete document.documentElement.dataset.collection"></script>
+  <link rel="stylesheet" href="screen.css?v=8fd7f33f72b925d0">
+  <script src="stage.js?v=cc6a58258eaad12f" defer onerror="delete document.documentElement.dataset.collection"></script>
   <script src="eclipse.js?v=e05d3cd6ee437ccd" defer></script>
   <script src="matrix.js?v=97380317e06fe844" defer></script>
   <script src="crescendo.js?v=cc850a01ce350fff" defer></script>
   <script src="fox.js?v=53f4b90aac9c5c9f" defer></script>
   <script src="metre.js?v=6a75eebc705eac2d" defer></script>
-  <script src="pulse.js?v=0a0a3e2cced54ede" defer></script>
+  <script src="pulse.js?v=90e70fa85ed3612c" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -370,7 +370,8 @@ a light foot first, and then a heavy one.
     <section id="blood" class="collection" aria-labelledby="blood-title" data-cut="blood">
       <div class="flow" data-module="pulse/pulse.wasm?v=1a48d94c5c2975f2">
         <canvas class="far" aria-hidden="true"></canvas>
-        <h2 id="blood-title">BLOOD</h2>
+        <h2 id="blood-title" translate="no">BLOOD<span aria-hidden="true"></span></h2>
+        <svg class="lettering" aria-hidden="true"><path/></svg>
         <canvas class="near" aria-hidden="true"></canvas>
       </div>
       <div class="wrap caption">
@@ -459,7 +460,9 @@ a light foot first, and then a heavy one.
           <label for="sample">Type your own text</label>
           <button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
         </div>
-        <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        <div class="sample-area">
+          <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        </div>
         <p id="detail" role="status">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
         <div class="comparison" hidden>
           <div class="desk-title">
@@ -509,6 +512,6 @@ a light foot first, and then a heavy one.
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=162276aa7d2d915e" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=bb333a56623820fa" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>

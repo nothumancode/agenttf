@@ -187,7 +187,64 @@
     size.setAttribute("aria-valuetext", size.value + " pixels");
   }
 
+  // Keep the real text control live. Slide out the previous setting, then
+  // bring each new line into focus. Editing ends the transition immediately.
+  const still = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+  const transitions = new Set();
+  function stopTransitions() {
+    for (const stop of transitions) stop();
+  }
+
+  function previousSetting(element, family, weight, slant) {
+    const old = element.style;
+    if (still.matches || !element.animate || !old.fontFamily || document.hidden ||
+        (old.fontFamily === family && old.fontWeight === weight && old.fontStyle === slant)) return;
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || rect.top >= innerHeight || rect.bottom <= 0) return;
+    const area = element.parentElement;
+    const height = area.offsetHeight;
+    const prior = element.cloneNode(true);
+    prior.removeAttribute("id");
+    prior.removeAttribute("aria-describedby");
+    prior.setAttribute("aria-hidden", "true");
+    prior.inert = true;
+    prior.className = "previous-proof";
+    Object.assign(prior.style, {
+      top: element.offsetTop + "px", left: element.offsetLeft + "px",
+      width: rect.width + "px", height: rect.height + "px", margin: 0,
+    });
+    const scroll = element.scrollTop;
+    return () => {
+      area.append(prior);
+      prior.scrollTop = scroll;
+      const delay = element === sample ? 0 : 18 * rows.findIndex(row => row.preview === element);
+      const before = prior.animate({ opacity: [1, 0], transform: ["none", "translateY(-6px)"] },
+        { duration: 104, delay, easing: "ease-in", fill: "both" });
+      const after = element.animate({ opacity: [0, 1], transform: ["translateY(7px)", "none"] },
+        { duration: 234, delay: 92 + delay, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
+      const resize = element === sample && height !== area.offsetHeight
+        ? area.animate({ height: [height + "px", area.offsetHeight + "px"] },
+          { duration: 316, easing: "cubic-bezier(.42,0,.17,1)" }) : null;
+      function stop() {
+        before.cancel();
+        after.cancel();
+        resize?.cancel();
+        prior.remove();
+        transitions.delete(stop);
+      }
+      after.onfinish = stop;
+      transitions.add(stop);
+    };
+  }
+
+  for (const event of ["input", "focus", "pointerdown"]) sample.addEventListener(event, stopTransitions);
+  size.addEventListener("input", stopTransitions);
+  still.addEventListener("change", stopTransitions);
+  window.addEventListener("resize", stopTransitions);
+  document.addEventListener("visibilitychange", stopTransitions);
+
   function setFace() {
+    stopTransitions();
     const request = ++selection;
     const key = family.value;
     const proof = proofs[key];
@@ -216,7 +273,9 @@
           return;
         }
       }
-      element.style.fontFamily = "var(--" + key + ")";
+      const font = "var(--" + key + ")";
+      const reveal = previousSetting(element, font, weight, slant);
+      element.style.fontFamily = font;
       element.style.fontWeight = weight;
       element.style.fontStyle = slant;
       if (element === sample) {
@@ -232,6 +291,7 @@
         element.style.fontSize = px + "px";
         element.textContent = comparisonText();
       }
+      reveal?.();
     }
 
     show(sample, selected);

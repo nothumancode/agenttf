@@ -495,6 +495,19 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .flow canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .flow .far { z-index: -1; }
 .flow .near { z-index: 1; }
+.flow .lettering {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: currentColor;
+}
+/* A zero-width marker gives the exact text baseline in each browser. */
+#blood-title > span { display: inline-block; }
+.flow.changing .lettering { display: block; }
+.flow.changing #blood-title { opacity: 0; }
 .flow.live { cursor: pointer; touch-action: pan-y pinch-zoom; }
 .flow.live:active { cursor: ew-resize; }
 #blood-title {
@@ -508,16 +521,25 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 [data-cut="blood-sans"] #blood-title { font-family: var(--blood-sans); font-size: min(25cqw, 101cqh); }
 [data-cut="blood-serif"] #blood-title { font-family: var(--blood-serif); font-size: min(24.5cqw, 101cqh); }
 #blood .caption { font-size: clamp(1rem, 1.26vw, 1.35rem); }
-.cuts { display: flex; gap: clamp(18px, 1.94vw, 40px); justify-self: start; }
+.cuts { position: relative; display: flex; gap: clamp(18px, 1.94vw, 40px); justify-self: start; }
 .cuts button { min-height: 44px; color: var(--soft); position: relative; }
 .cuts button:hover, .cuts button[aria-pressed="true"] { color: var(--ink); }
-.cuts button[aria-pressed="true"]::after {
+.cuts::after {
   content: "";
   position: absolute;
   bottom: 1px;
-  inset-inline: 0;
+  left: 0;
+  width: var(--length, 0px);
+  transform: translateX(var(--offset, 0px));
   height: 2px;
   background: var(--red);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .cuts.moving::after { transition: transform .44s cubic-bezier(.22,.72,.2,1), width .44s ease; }
+  .cuts button { transition: color .22s; }
+}
+@media (forced-colors: active) {
+  .cuts button[aria-pressed="true"] { text-decoration: underline; }
 }
 .cuts:not([hidden]) + .cut-label { display: none; }
 #pulse {
@@ -627,7 +649,8 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .size-control input { grid-column: 1/-1; width: 100%; background: linear-gradient(currentColor 0 0) center / 100% 1px no-repeat; }
 #size::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
 #size::-moz-range-thumb { border: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
-#sample { display: block; width: 100%; min-height: max(6rem, 2.8em); margin-top: .45em; padding: .1em .15em; resize: vertical; overflow-wrap: anywhere; font: 400 clamp(40px, 5vw, 64px)/1.3 var(--astra); font-kerning: normal; font-synthesis: none; }
+.sample-area { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; position: relative; }
+.sample-area textarea { display: block; width: 100%; min-height: max(6rem, 2.8em); margin-top: .45em; padding: .1em .15em; resize: vertical; overflow-wrap: anywhere; font: 400 clamp(40px, 5vw, 64px)/1.3 var(--astra); font-kerning: normal; font-synthesis: none; }
 @media (scripting: enabled) {
   #sample[aria-busy="true"] { visibility: hidden; }
 }
@@ -638,6 +661,7 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 #compare-size { font: .875rem var(--mono); }
 #weights { margin-top: 1.5rem; }
 #weights button {
+  position: relative;
   display: grid;
   grid-template-columns: 16px minmax(8rem, 20%) 1fr;
   align-items: center;
@@ -655,7 +679,9 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 #weights button:hover::before { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
 #weights button span:first-child { font: .875rem var(--mono); color: var(--soft); }
 #weights button[aria-pressed="true"] span:first-child { color: var(--ink); }
-.preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; font-kerning: normal; }
+.sample-area:has(.previous-proof), #weights button:has(.previous-proof) { overflow: clip; }
+.previous-proof { position: absolute; pointer-events: none; }
+.preview, span.previous-proof { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; font-kerning: normal; }
 #install h2 { margin-bottom: .8em; }
 .release { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; border-top: 1px solid var(--line); padding-block: 2.2rem; }
 .release h3 { font-size: clamp(2.7rem, 4.4vw, 5.5rem); }
