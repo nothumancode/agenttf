@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from build import FABLE_STYLES, OPUS_STYLES, SONNET_STYLES, build
+from build import BLOOD_STYLES, FABLE_STYLES, OPUS_STYLES, SONNET_STYLES, build
 
 
 STYLES = {
@@ -22,6 +22,7 @@ FAMILIES = {
     "opus": "Opus", "opus-mono": "Opus Mono", "opus-sans": "Opus Sans", "opus-serif": "Opus Serif",
     "fable": "Fable", "fable-mono": "Fable Mono", "fable-sans": "Fable Sans", "fable-serif": "Fable Serif",
     "sonnet": "Sonnet", "sonnet-mono": "Sonnet Mono", "sonnet-sans": "Sonnet Sans", "sonnet-serif": "Sonnet Serif",
+    "blood": "Blood", "blood-mono": "Blood Mono", "blood-sans": "Blood Sans", "blood-serif": "Blood Serif",
 }
 
 
@@ -32,7 +33,7 @@ class PublicShowcaseTest(unittest.TestCase):
             for name, data in {**files, "SHA256SUMS": checksums.encode()}.items():
                 archive.writestr(name, data)
                 (folder / name).write_bytes(data)
-        if collection in ("Fable", "Sonnet"):
+        if collection in ("Fable", "Sonnet", "Blood"):
             digest = sha256((folder / f"{collection}.zip").read_bytes()).hexdigest()
             (folder / f"{collection}.zip.sha256").write_text(f"{digest}  {collection}.zip\n")
 
@@ -44,12 +45,14 @@ class PublicShowcaseTest(unittest.TestCase):
         self.opus = Path(self.temp.name) / "opus"
         self.fable = Path(self.temp.name) / "fable"
         self.sonnet = Path(self.temp.name) / "sonnet"
+        self.blood = Path(self.temp.name) / "blood"
         self.output = Path(self.temp.name) / "showcase"
         for folder, collection, cuts in [
             (self.astra, "Astra", ("", "Sans", "Mono")),
             (self.opus, "Opus", ("", "Mono", "Sans", "Serif")),
             (self.fable, "Fable", ("", "Mono", "Sans", "Serif")),
             (self.sonnet, "Sonnet", ("", "Mono", "Sans", "Serif")),
+            (self.blood, "Blood", ("", "Mono", "Sans", "Serif")),
         ]:
             folder.mkdir()
             prefix = collection.lower().encode()
@@ -59,7 +62,7 @@ class PublicShowcaseTest(unittest.TestCase):
                     suffix = (cut + ("" if style == "Regular" else style)).encode()
                     files[f"{collection}{cut}-{style}.woff2"] = b"wOF2" + prefix + suffix
                     files[f"{collection}{cut}-{style}.ttf"] = b"\x00\x01\x00\x00" + prefix + suffix
-            if collection in ("Opus", "Fable", "Sonnet"):
+            if collection in ("Opus", "Fable", "Sonnet", "Blood"):
                 families = [{"key": k, "family": f} for k, f in FAMILIES.items() if f.startswith(collection)]
                 styles = []
                 for row in families:
@@ -78,6 +81,8 @@ class PublicShowcaseTest(unittest.TestCase):
                     self.opus_files = files
                 elif collection == "Fable":
                     self.fable_files = files
+                elif collection == "Blood":
+                    self.blood_files = files
                 else:
                     self.sonnet_files = files
             self.write_kit(folder, collection, files)
@@ -94,7 +99,7 @@ class PublicShowcaseTest(unittest.TestCase):
                 (self.public / "web" / f"{stem}.woff2").write_bytes(b"wOF2" + stem.encode())
 
     def build(self):
-        build(self.public, self.astra, self.opus, self.fable, self.sonnet, self.output)
+        build(self.public, self.astra, self.opus, self.fable, self.sonnet, self.blood, self.output)
 
     def asset_url(self, path):
         return f"{path}?v={sha256((self.output / path).read_bytes()).hexdigest()[:16]}"
@@ -111,6 +116,7 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertEqual(len(list((self.output / "fonts").glob("Opus*"))), 32)
         self.assertEqual(len(list((self.output / "fonts").glob("Fable*"))), 32)
         self.assertEqual(len(list((self.output / "fonts").glob("Sonnet*"))), 32)
+        self.assertEqual(len(list((self.output / "fonts").glob("Blood*"))), 32)
         self.assertEqual(len(list((self.output / "fonts").iterdir())), len(STYLES) * len(FAMILIES))
         self.assertFalse((self.output / "fonts/private.woff2").exists())
         self.assertEqual((self.output / "OFL.txt").read_bytes(), b"public notice")
@@ -163,7 +169,7 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn(f"{len(FAMILIES)} families · {len(FAMILIES) * len(STYLES)} styles", html)
         self.assertIn(f'content="Try all {len(FAMILIES) * len(STYLES)} ', html)
         self.assertNotIn("<!--", html)
-        collections = ["astra", "codex", "opus", "fable", "sonnet"]
+        collections = ["astra", "codex", "opus", "fable", "sonnet", "blood"]
         self.assertEqual(html.count('class="masthead"'), 1)
         self.assertEqual(html.count('class="collections"'), 1)
         nav = re.search(r'<nav aria-label="Collections"(.*?)</nav>', html, re.S)[1]
@@ -196,10 +202,31 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn('href="Sonnet-OFL.txt"', html)
         self.assertEqual(html.count('href="Sonnet.zip" download'), 2)
         self.assertIn('href="Sonnet.zip.sha256" download', html)
-        self.assertEqual(html.count("1.000 · 32 TTFs + 32 WOFF2s"), 2)
+        self.assertEqual(html.count("1.000 · 32 TTFs + 32 WOFF2s"), 3)
         for key in ("sonnet", "sonnet-mono", "sonnet-sans", "sonnet-serif"):
             self.assertEqual(html.count(f'data-family="{key}"'), 1)
             self.assertIn(f'id="{key}"', html)
+
+    def test_blood_proofs_and_clock_are_self_contained(self):
+        self.build()
+        html = (self.output / "index.html").read_text()
+        for file in ("Blood.zip", "Blood.zip.sha256"):
+            self.assertEqual((self.output / file).read_bytes(), (self.blood / file).read_bytes())
+        self.assertEqual((self.output / "Blood-OFL.txt").read_bytes(), b"blood notice")
+        self.assertIn('href="Blood-OFL.txt"', html)
+        self.assertEqual(html.count('href="Blood.zip" download'), 2)
+        self.assertIn('href="Blood.zip.sha256" download', html)
+        for key in ("blood", "blood-mono", "blood-sans", "blood-serif"):
+            self.assertEqual(html.count(f'data-family="{key}"'), 1)
+            self.assertIn(f'id="{key}"', html)
+        self.assertIn('href="https://blood-lang.org/"', html)
+        self.assertIn(f'data-module="{self.asset_url("pulse/pulse.wasm")}"', html)
+        self.assertIn(f'href="{self.asset_url("pulse/pulse.blood")}" download', html)
+        self.assertTrue((self.output / "pulse/pulse.wasm").read_bytes().startswith(b"\x00asm"))
+        from html import unescape
+        source = (self.output / "pulse/pulse.blood").read_text()
+        proof = re.search(r'id="blood-mono".*?<code>(.*?)</code>', html, re.S)[1]
+        self.assertIn(unescape(re.sub(r"<.*?>", "", proof)), source)
 
     def test_sonnet_verse_has_ten_syllables_and_marks_line_up(self):
         self.build()
@@ -240,7 +267,7 @@ class PublicShowcaseTest(unittest.TestCase):
                 self.assertIn(f'font-family: "{family}"; src: url("{url}") format("woff2"); '
                               f'font-style: {slant}; font-weight: {weight};', css)
                 source = {"Astra": self.astra, "Codex": self.public / "web", "Opus": self.opus,
-                          "Fable": self.fable, "Sonnet": self.sonnet}[family.split()[0]]
+                          "Fable": self.fable, "Sonnet": self.sonnet, "Blood": self.blood}[family.split()[0]]
                 self.assertEqual((self.output / "fonts" / filename).read_bytes(), (source / filename).read_bytes())
 
     def test_mismatched_opus_roster_is_not_staged(self):
@@ -322,6 +349,10 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertEqual(routes["#fable"], [self.asset_url("fonts/Fable-Bold.woff2")])
         self.assertEqual(routes["#sonnet"], [
             self.asset_url(f"fonts/{name}.woff2") for name in ("Sonnet-Medium", "SonnetSerif-Regular")
+        ])
+        self.assertEqual(routes["#blood"], [
+            self.asset_url(f"fonts/{name}.woff2")
+            for name in ("Blood-Bold", "BloodMono-Regular", "BloodSans-Regular")
         ])
         self.assertEqual(routes["#codex"], [self.asset_url("fonts/CodexMono-Bold.woff2")])
         for fonts in routes.values():
@@ -419,6 +450,40 @@ class PublicShowcaseTest(unittest.TestCase):
                     self.build()
                 path.write_bytes(data)
         self.assertEqual((self.output / "Sonnet.zip").read_bytes(), original)
+
+    def test_blood_requires_four_distinct_families_and_all_styles(self):
+        families = tuple(family for family in FAMILIES.values() if family.startswith("Blood"))
+        for missing in families:
+            with self.subTest(missing=missing), patch("build.BLOOD", tuple(f for f in families if f != missing)):
+                with self.assertRaisesRegex(ValueError, "Mono, Sans and Serif"):
+                    self.build()
+        with patch("build.BLOOD_STYLES", BLOOD_STYLES[:-1]):
+            with self.assertRaisesRegex(ValueError, "identical"):
+                self.build()
+        metadata = json.loads(self.blood_files["manifest.json"])
+        metadata["styles"][-1]["postscript"] = "Blood-BoldItalic"
+        self.write_kit(self.blood, "Blood", {**self.blood_files, "manifest.json": json.dumps(metadata).encode()})
+        with self.assertRaisesRegex(ValueError, "Unexpected styles in Blood"):
+            self.build()
+        self.blood_files["BloodSerif-BoldItalic.ttf"] = self.blood_files["Blood-BoldItalic.ttf"]
+        self.write_kit(self.blood, "Blood", self.blood_files)
+        with self.assertRaisesRegex(ValueError, "Duplicate font"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_mixed_blood_files_do_not_replace_a_good_stage(self):
+        self.build()
+        original = (self.output / "Blood.zip").read_bytes()
+        for file in ("Blood-Medium.woff2", "BloodMono-Italic.ttf", "BloodSerif-Light.woff2",
+                     "manifest.json", "OFL.txt", "Blood.zip.sha256"):
+            with self.subTest(file=file):
+                path = self.blood / file
+                data = path.read_bytes()
+                path.write_bytes(data + b"stale")
+                with self.assertRaisesRegex(ValueError, file):
+                    self.build()
+                path.write_bytes(data)
+        self.assertEqual((self.output / "Blood.zip").read_bytes(), original)
 
     def test_missing_or_duplicated_fable_styles_are_not_staged(self):
         for cuts in (FABLE_STYLES[:-1], FABLE_STYLES + FABLE_STYLES[-1:]):

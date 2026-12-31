@@ -6,13 +6,14 @@
   const canvas = document.querySelector("#ink");
   const pen = canvas.getContext("2d");
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-  const stock = { astra: 8, codex: 244, opus: 222, fable: 250, sonnet: 52 };
+  const stock = { astra: 8, codex: 244, opus: 222, fable: 250, sonnet: 52, blood: 9 };
   const titles = {
     astra: ["Astra", 400],
     codex: ["Codex Mono", 700],
     opus: ["Opus", 300, 400, 500, 700],
     fable: ["Fable", 700],
     sonnet: ["Sonnet", 500],
+    blood: ["Blood", 700],
   };
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   const impressions = new Map();
@@ -50,7 +51,7 @@
         print(letter, letter.textContent[0], cut?.style.fontWeight);
       }
     } else {
-      const title = section.querySelector(".display, #fable-title, #sonnet-title");
+      const title = section.querySelector(".display, #fable-title, #sonnet-title, #blood-title");
       print(title, title.textContent);
     }
     const image = ctx.getImageData(0, 0, width, height);
@@ -355,7 +356,7 @@
     }
     if (opening && animate && next !== active && document.fonts?.size) {
       const [name, ...weights] = titles[next.id];
-      const pending = [...document.fonts].filter(face => face.family === name && face.style === "normal"
+      const pending = [...document.fonts].filter(face => face.family.replace(/["']/g, "") === name && face.style === "normal"
         && weights.includes(Number(face.weight)) && face.status !== "loaded");
       if (pending.length) {
         header.setAttribute("aria-busy", "true");

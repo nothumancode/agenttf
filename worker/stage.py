@@ -16,14 +16,23 @@ SITE = BUILD / "showcase"
 OUTPUT = BUILD / "worker"
 RELEASE = json.loads((HERE / "release.json").read_text())
 DOWNLOADS = f"https://github.com/nothumancode/agenttf/releases/download/{RELEASE['tag']}/"
+KITS = {"Astra.zip", "Codex-Fonts.zip", "Opus.zip", "Fable.zip", "Sonnet.zip", "Blood.zip"}
 PUBLIC = (
     "index.html", "fonts.css", "screen.css", "mark.svg", "codex.svg", "cells.txt",
-    "controls.js", "crescendo.js", "eclipse.js", "fox.js", "matrix.js", "metre.js", "stage.js",
-    "OFL.txt", "Astra-OFL.txt", "Fable-OFL.txt", "Opus-OFL.txt", "Sonnet-OFL.txt", "LICENSE-CODE.txt",
+    "controls.js", "crescendo.js", "eclipse.js", "fox.js", "matrix.js", "metre.js", "pulse.js", "stage.js",
+    "pulse/pulse.blood", "pulse/package.blood", "pulse/pulse.wasm", "pulse/LICENSE.txt",
+    "OFL.txt", "Astra-OFL.txt", "Fable-OFL.txt", "Opus-OFL.txt", "Sonnet-OFL.txt", "Blood-OFL.txt",
+    "LICENSE-CODE.txt",
 )
 
 
+def require_all_kits():
+    if set(RELEASE["archives"]) != KITS:
+        raise ValueError("The Worker needs all six public release kits. Use build/showcase for unreleased collections.")
+
+
 def check_release():
+    require_all_kits()
     for name, digest in RELEASE["archives"].items():
         with urlopen(DOWNLOADS + name, timeout=30) as response:
             if sha256(response.read()).hexdigest() != digest:
@@ -35,12 +44,12 @@ def check_release():
 
 
 def stage():
-    if set(RELEASE["archives"]) != {"Astra.zip", "Codex-Fonts.zip", "Opus.zip", "Fable.zip", "Sonnet.zip"}:
-        raise ValueError("The Worker needs all five public release kits")
+    require_all_kits()
     with TemporaryDirectory(dir=BUILD) as temp:
         assets = Path(temp) / "public"
         (assets / "fonts").mkdir(parents=True)
         for name in PUBLIC:
+            (assets / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(SITE / name, assets / name)
         redirects = []
         for name, digest in RELEASE["archives"].items():

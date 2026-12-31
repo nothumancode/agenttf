@@ -118,6 +118,30 @@
       detail: "Switch to italic. The a in heavy drops to one storey and the letters lead in with a hairline.",
       size: 22,
     },
+    blood: {
+      text: "BLOOD\nEvery drop counts.",
+      comparison: "Blood",
+      detail: "Both O’s hold a drop of open space. Look for the same point inside b, d and p.",
+      size: Math.max(48, Math.min(112, Math.round(window.innerWidth / 9))),
+    },
+    "blood-mono": {
+      text: 'test "at rest" {\n    assert interval(72) == 833\n}\n// 0O  1Il|  rn m  !=  =>',
+      comparison: "0O 1Il| rn m ->",
+      detail: "The drop inside zero stays clear of its outline. Change weight or slant and every character still takes one cell.",
+      size: 17,
+    },
+    "blood-sans": {
+      text: "Pulse rate · 72 bpm\n833 milliseconds between beats.",
+      comparison: "Pulse rate · 72 bpm",
+      detail: "The digits are equally wide. Compare the curved foot of l with the straight stem of i and the rising cut on t.",
+      size: 26,
+    },
+    "blood-serif": {
+      text: "At the first beat, a thread passes through the eye of the letter. At the second, it pulls tight.",
+      comparison: "At the first beat",
+      detail: "Watch the two loops of g in “through” become a single bowl and a sweeping tail in italic.",
+      size: 23,
+    },
   };
   let edited = false;
   let resized = false;
@@ -171,11 +195,11 @@
     const selected = style.selectedOptions[0];
     const label = name + " " + selected.textContent;
     const isItalic = selected.dataset.slant === "italic";
-    const px = ["astra", "fable", "sonnet"].includes(key) ? 40 : 16;
+    const px = ["astra", "fable", "sonnet", "blood"].includes(key) ? 40 : 16;
 
     async function show(element, option) {
       const { weight, slant } = option.dataset;
-      const face = faces.find(f => f.family === name && f.weight === weight && f.style === slant);
+      const face = faces.find(f => f.family.replace(/["']/g, "") === name && f.weight === weight && f.style === slant);
       if (faces.length && face?.status !== "loaded") {
         if (element === sample) detail.textContent = "Loading " + label + "…";
         else compareSize.textContent = "Loading…";
@@ -243,6 +267,10 @@
     updatePreviews();
     sample.focus();
   });
+  if (document.documentElement.dataset.collection === "blood") {
+    const key = location.hash.slice(1);
+    family.value = key.startsWith("blood-") && Object.hasOwn(proofs, key) ? key : "blood";
+  }
   size.value = proofs[family.value].size;
   setSize();
   setFace();

@@ -8,12 +8,13 @@
     const load = FontFace.prototype.load;
     const gates = new Map();
     window.release = {};
-    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif", "Fable Mono", "Sonnet Sans"]) {
+    for (const family of ["Codex Mono", "Astra Mono", "Codex Serif", "Opus", "Opus Mono", "Opus Sans", "Opus Serif", "Fable Mono", "Sonnet Sans", "Blood Mono"]) {
       gates.set(family, new Promise(resolve => release[family] = resolve));
     }
     FontFace.prototype.load = async function () {
-      if (this.style === "italic" && gates.has(this.family)) {
-        await gates.get(this.family);
+      const family = this.family.replace(/["']/g, "");
+      if (this.style === "italic" && gates.has(family) && (family !== "Blood Mono" || this.weight === "700")) {
+        await gates.get(family);
       }
       return load.call(this);
     };
@@ -81,7 +82,7 @@
     choose("astra-mono");
     view.release["Codex Mono"]();
     view.release["Codex Serif"]();
-    await until(() => [...doc.fonts].filter(face => !/^(Opus|Fable|Sonnet)/.test(face.family)).every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => !/^(Opus|Fable|Sonnet|Blood)/.test(face.family.replace(/["']/g, ""))).every(face => face.status === "loaded"),
       "Did not warm the original styles");
     check(showing("Astra Mono", "italic"), "Stale completion overrode a reselected face");
     choose("opus");
@@ -103,14 +104,14 @@
     choose("sonnet");
     await until(() => showing("Sonnet", "italic"), "Could not bypass a pending Sonnet selection");
     view.release["Sonnet Sans"]();
-    await until(() => [...doc.fonts].filter(face => face.family === "Sonnet Sans" && face.style === "italic").every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => face.family.replace(/["']/g, "") === "Sonnet Sans" && face.style === "italic").every(face => face.status === "loaded"),
       "Sonnet Sans did not load");
     check(showing("Sonnet", "italic"), "Stale Sonnet Sans overrode Sonnet");
     choose("opus-sans");
     await until(() => showing("Opus Sans", "italic"), "Could not return to Opus Sans");
     view.release["Opus Mono"]();
     view.release["Opus Serif"]();
-    await until(() => [...doc.fonts].filter(face => face.family !== "Fable Mono").every(face => face.status === "loaded"),
+    await until(() => [...doc.fonts].filter(face => !["Fable Mono", "Blood Mono"].includes(face.family.replace(/["']/g, ""))).every(face => face.status === "loaded"),
       "Pending Fable Mono prevented other styles from warming");
     check(showing("Opus Sans", "italic"), "A late family replaced Opus Sans");
     choose("fable-mono");
@@ -118,8 +119,16 @@
     choose("fable-serif");
     await until(() => showing("Fable Serif", "italic"), "Could not bypass a pending Fable selection");
     view.release["Fable Mono"]();
-    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm the complete roster");
+    await until(() => [...doc.fonts].filter(face => face.family.replace(/["']/g, "") !== "Blood Mono").every(face => face.status === "loaded"),
+      "A delayed Blood Mono blocked other families");
     check(showing("Fable Serif", "italic"), "Stale Fable Mono overrode Fable Serif");
+    choose("blood-mono");
+    check(view.getComputedStyle(sample).fontFamily.includes("Fable Serif"), "Pending Blood Mono replaced a ready face");
+    choose("blood-sans");
+    await until(() => showing("Blood Sans", "italic"), "Could not bypass a pending Blood Mono");
+    view.release["Blood Mono"]();
+    await until(() => [...doc.fonts].every(face => face.status === "loaded"), "Did not warm the complete roster");
+    check(showing("Blood Sans", "italic"), "Stale Blood Mono overrode Blood Sans");
     check(sample.value === "Still editing" && doc.activeElement === sample && sample.style.fontSize === "55px",
       "Pending edits, focus or size lost");
     check(sample.selectionStart === 2 && sample.selectionEnd === 5, "Pending selection lost");

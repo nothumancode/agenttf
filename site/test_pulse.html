@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Blood pulse check</title>
+<pre id="result">Running Blood checks…</pre>
+<iframe title="Specimen under test" width="1160" height="760"></iframe>
+<script type="module">
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function until(test, message) {
+    const deadline = performance.now() + 10000;
+    while (!test()) {
+      check(performance.now() < deadline, message);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }
+
+  async function run() {
+    const frame = document.querySelector("iframe");
+    const loaded = new Promise(resolve => frame.onload = resolve);
+    frame.src = "../build/showcase/#blood";
+    await loaded;
+    const view = frame.contentWindow, doc = frame.contentDocument;
+    const find = selector => doc.querySelector(selector);
+    const stage = find("#blood"), flow = find(".flow"), title = find("#blood-title");
+    const pulse = find("#pulse"), bpm = find("#bpm");
+    const reduced = view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const [back, front] = flow.querySelectorAll("canvas");
+    const cuts = [...stage.querySelectorAll(".cuts button")];
+    const current = () => [...stage.querySelectorAll('.cuts [aria-pressed="true"]')];
+    const paint = () => back.toDataURL() + front.toDataURL();
+    const key = (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new view.Event("input"));
+    };
+    await until(() => flow.dataset.clock === "blood", "The clock did not start from the Blood module");
+    await until(() => [...doc.fonts].every(font => font.status === "loaded"), "Missing font");
+    check(find('.collections a[aria-current]').hash === "#blood", "Direct visit did not open Blood");
+    check(!pulse.hidden && cuts.length === 4 && current()[0] === cuts[0], "Missing cut or pulse control");
+    check(find("#family").value === "blood", "The tester opened on a different family");
+    check(back.width * back.height < 1810000, "The canvas is unbounded");
+    for (const canvas of [back, front]) {
+      const ctx = canvas.getContext("2d");
+      const ink = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      check(ink.some((v, i) => i % 4 === 3 && v), "Missing strand layer");
+    }
+    const response = await fetch(new URL(flow.dataset.module, doc.baseURI));
+    const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
+    instance.exports.__wasm_call_ctors?.();
+    const { interval, pressure } = instance.exports;
+    for (let n = 0; n <= 256; n++) {
+      const ms = n >= 40 && n <= 180 ? Math.floor(60000/n) : 0;
+      check(interval(n) === ms, "Wrong Blood interval for " + n);
+    }
+    check(pressure(0) === 0 && pressure(.22) === 1 && pressure(.56) === .38 && pressure(1) === 0,
+      "Wrong pressure envelope");
+    const adjust = (n, ms) => {
+      check(bpm.value == n && find("#interval").value == ms && find("#bpm-value").value == n &&
+        pulse.querySelector(".tempo").textContent === n + " bpm", "Clock and proof disagree");
+    };
+    adjust(72, 833);
+    key(bpm, 40);
+    adjust(40, 1500);
+    check(find('[data-step="-1"]').disabled, "Below minimum is enabled");
+    find('[data-step="1"]').click();
+    adjust(41, 1463);
+    key(bpm, 180);
+    check(find('[data-step="1"]').disabled, "Above maximum is enabled");
+    adjust(180, 333);
+    key(bpm, 120);
+    adjust(120, 500);
+
+    // Stop the live clock before substituting the controlled one.
+    if (!reduced) pulse.click();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const frames = new Map();
+    let id = 0, now = 0;
+    view.requestAnimationFrame = callback => {
+      frames.set(++id, callback);
+      return id;
+    };
+    view.cancelAnimationFrame = n => frames.delete(n);
+    const tick = ms => {
+      now += ms;
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(now);
+    };
+    const still = paint();
+    tick(16);
+    check(still === paint() && frames.size === 0, "The paused or reduced-motion clock moved");
+    pulse.click();
+    if (reduced) {
+      check(!frames.size && paint() !== still, "Reduced motion did not step to a new still");
+    } else {
+      check(frames.size === 1, "The clock does not have a single frame owner");
+      tick(0);
+      tick(61);
+      check(still !== paint() && frames.size === 1, "The pulse stalled");
+      pulse.click();
+      const last = paint();
+      tick(600);
+      check(last === paint() && !frames.size, "Pause did not keep the last frame");
+    }
+    for (const cut of cuts) {
+      cut.click();
+      await until(() => current()[0] === cut, "The selected cut did not appear");
+      const key = cut.dataset.cut;
+      check(stage.dataset.cut === key && find("#blood .try").dataset.family === key, "Wrong tester link");
+      const name = find('#family option[value="' + key + '"]').textContent;
+      const css = view.getComputedStyle(title);
+      check(css.fontFamily.split(",")[0].replace(/['"]/g, "") === name && css.fontWeight === "700",
+        "Headline does not use the chosen Bold face");
+      check(current().length === 1 && title.getBoundingClientRect().width <= flow.clientWidth, "Clipped title");
+    }
+    cuts[1].click();
+    cuts[2].click();
+    await until(() => current()[0] === cuts[2], "Rapid cuts lost the latest choice");
+    find("#blood .try").click();
+    check(view.location.hash === "#tester" && find("#family").value === "blood-sans", "Try Sans was misdirected");
+    stage.dispatchEvent(new view.Event("retire"));
+    check(!frames.size, "The off-stage animation is still running");
+    return "Blood WebAssembly, rate controls, both layers, four headline cuts, pause, reduced motion and tester";
+  }
+  const result = document.querySelector("#result");
+  run().then(summary => result.textContent = "PASS — " + summary)
+    .catch(error => { result.textContent = "FAIL — " + error.message; throw error; });
+</script>

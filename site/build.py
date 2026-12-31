@@ -17,6 +17,7 @@ ROOT = SITE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from astra.styles import FAMILIES as ASTRA, STYLES as ASTRA_STYLES
+from blood.styles import FAMILIES as BLOOD, STYLES as BLOOD_STYLES
 from codex_fonts.release import EPOCH, FAMILY_NAMES, FONT_VERSION, STYLES, style_label, write_archive
 from fable.styles import FAMILIES as FABLE, STYLES as FABLE_STYLES
 from opus.styles import FAMILIES as OPUS, STYLES as OPUS_STYLES
@@ -24,7 +25,7 @@ from sonnet.styles import FAMILIES as SONNET, STYLES as SONNET_STYLES
 
 
 CODEX = tuple(f"Codex {family}" for family in FAMILY_NAMES)
-COLLECTIONS = ("Astra", "Codex", "Opus", "Fable", "Sonnet")
+COLLECTIONS = ("Astra", "Codex", "Opus", "Fable", "Sonnet", "Blood")
 
 
 def stem(family, style):
@@ -37,6 +38,7 @@ def family_key(family):
 
 def route_preloads() -> str:
     return json.dumps({
+        "#blood": ["fonts/Blood-Bold.woff2", "fonts/BloodMono-Regular.woff2", "fonts/BloodSans-Regular.woff2"],
         "#codex": ["fonts/CodexMono-Bold.woff2"],
         "#opus": [f"fonts/{stem('Opus', style)}.woff2" for style, _, italic in OPUS_STYLES if not italic],
         "#tester": [f"fonts/{stem('Astra', style)}.woff2" for style, _, italic in ASTRA_STYLES
@@ -52,7 +54,7 @@ def version_assets(stage: Path, text: str) -> str:
         digest = sha256((stage / path).read_bytes()).hexdigest()[:16]
         return f'"{path}?v={digest}'
 
-    return re.sub(r'"([\w./-]+\.(?:css|js|svg|woff2))(?=["#])', version, text)
+    return re.sub(r'"([\w./-]+\.(?:css|js|svg|woff2|wasm|blood))(?=["#])', version, text)
 
 
 def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *, manifest=False) -> None:
@@ -115,14 +117,14 @@ def stage_checksum(folder: Path, stage: Path, name: str) -> None:
     shutil.copyfile(folder / f"{name}.zip.sha256", stage / f"{name}.zip.sha256")
 
 
-def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, output: Path) -> None:
-    for name, families in (("Opus", OPUS), ("Fable", FABLE), ("Sonnet", SONNET)):
+def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, blood: Path, output: Path) -> None:
+    for name, families in (("Opus", OPUS), ("Fable", FABLE), ("Sonnet", SONNET), ("Blood", BLOOD)):
         if families != (name, f"{name} Mono", f"{name} Sans", f"{name} Serif"):
             raise ValueError(f"{name} requires its original face plus Mono, Sans and Serif")
-    for cuts in (ASTRA_STYLES, OPUS_STYLES, FABLE_STYLES, SONNET_STYLES):
+    for cuts in (ASTRA_STYLES, OPUS_STYLES, FABLE_STYLES, SONNET_STYLES, BLOOD_STYLES):
         roster = {style: (weight, "italic" if italic else "normal") for style, weight, italic in cuts}
         if len(cuts) != len(STYLES) or roster != STYLES:
-            raise ValueError("The type tester requires identical Astra, Codex, Opus, Fable and Sonnet styles")
+            raise ValueError("The type tester requires identical Astra, Codex, Opus, Fable, Sonnet and Blood styles")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "site"
@@ -136,12 +138,14 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, outp
         stage_kit(opus, stage, "Opus", OPUS, manifest=True)
         stage_kit(fable, stage, "Fable", FABLE, manifest=True)
         stage_kit(sonnet, stage, "Sonnet", SONNET, manifest=True)
+        stage_kit(blood, stage, "Blood", BLOOD, manifest=True)
+        stage_checksum(blood, stage, "Blood")
         stage_checksum(fable, stage, "Fable")
         stage_checksum(sonnet, stage, "Sonnet")
         rules = []
         families = (dict.fromkeys(ASTRA, astra) | dict.fromkeys(CODEX, public / "web")
                     | dict.fromkeys(OPUS, opus) | dict.fromkeys(FABLE, fable)
-                    | dict.fromkeys(SONNET, sonnet))
+                    | dict.fromkeys(SONNET, sonnet) | dict.fromkeys(BLOOD, blood))
         for family, folder in families.items():
             for style, (weight, slant) in STYLES.items():
                 filename = f"{stem(family, style)}.woff2"
@@ -175,6 +179,7 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, outp
         html = html.replace("<!-- opus version -->", kit_version(opus, "Opus", OPUS))
         html = html.replace("<!-- fable version -->", kit_version(fable, "Fable", FABLE))
         html = html.replace("<!-- sonnet version -->", kit_version(sonnet, "Sonnet", SONNET))
+        html = html.replace("<!-- blood version -->", kit_version(blood, "Blood", BLOOD))
         index.write_text(version_assets(stage, html), encoding="utf-8")
         if output.exists():
             shutil.rmtree(output)
@@ -193,9 +198,11 @@ if __name__ == "__main__":
                         help="dist/fable from the Fable build (default: this checkout)")
     parser.add_argument("--sonnet", type=Path, default=ROOT / "dist/sonnet",
                         help="dist/sonnet from the Sonnet build (default: this checkout)")
+    parser.add_argument("--blood", type=Path, default=ROOT / "dist/blood",
+                        help="dist/blood from the Blood build (default: this checkout)")
     args = parser.parse_args()
     try:
-        build(args.public, args.astra, args.opus, args.fable, args.sonnet, ROOT / "build/showcase")
+        build(args.public, args.astra, args.opus, args.fable, args.sonnet, args.blood, ROOT / "build/showcase")
     except FileNotFoundError as error:
-        parser.exit(1, f"Missing {error.filename}. Build all five public kits first (see site/README.md).\n")
+        parser.exit(1, f"Missing {error.filename}. Build all six public kits first (see site/README.md).\n")
     print("Staged build/showcase/ — serve this directory, not the repository or dist/.")
