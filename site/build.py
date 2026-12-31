@@ -166,6 +166,10 @@ def build(public: Path, astra: Path, opus: Path, fable: Path, sonnet: Path, bloo
         )
         css = version_assets(stage, "\n".join(rules) + "\n")
         (stage / "fonts.css").write_text(css, encoding="utf-8")
+        # Inline the compatible Bold contours before versioning the script.
+        pulse = stage / "pulse.js"
+        outlines = (SITE / "blood-outlines.json").read_text(encoding="utf-8").strip()
+        pulse.write_text(pulse.read_text(encoding="utf-8").replace("{/* Blood outlines */}", outlines), encoding="utf-8")
         index = stage / "index.html"
         html = index.read_text(encoding="utf-8")
         links = [f'<a href="#{name.lower()}">{name}</a>' for name in COLLECTIONS]

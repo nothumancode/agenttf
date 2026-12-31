@@ -15,6 +15,9 @@ text, style and any explicit size across all 22 families. Each family has four w
 your text at 16 px (40 px for the Astra, Fable, Sonnet and Blood display faces), with
 shorter default samples on narrow screens. Choose a row to change weight
 without changing slant, or choose any of the eight styles in the menu.
+When a new face is ready, the old text rises and the new setting settles in
+its place. The editable field keeps its focus and selection. Typing, focusing
+the field or changing the size finishes the transition immediately.
 
 ## Cloudflare Worker
 
@@ -252,6 +255,25 @@ lower bowl of B, in the open space above the foot of L and inside O, O and D.
 The positions in `pulse.js` are measured from the start of the word in ems.
 If the Bold glyphs or their spacing change, recheck these positions.
 
+On a change of face the letters move from B to D over 640 ms. Each stroke
+and counter follows the matching quadratic curves in the next face. The
+thread moves with the counters. Select another face mid-change to continue
+from the current curves. The final frame returns to live text. Reduced motion
+or forced colors make both the headline and tester switch immediately.
+
+[The outline exporter](blood_outlines.py) reads the four released Bold TTFs.
+It subdivides the curves at corresponding points and pairs the extra serifs
+with collapsed curves in the other three designs. The ordinary site build
+inlines the resulting [table](blood-outlines.json) into the versioned script.
+After editing and rebuilding the Bold drawings, regenerate the table and run
+the checks from the repository root.
+
+```sh
+uv run --frozen python site/blood_outlines.py > site/blood-outlines.json
+uv run --frozen pytest -q blood/test_blood.py
+python3 site/build.py
+```
+
 Click the word or the pause button to hold the current frame. Drag the word
 left or right to set the rate. The slider and buttons under Blood Sans accept
 40–180 beats a minute. With reduced motion the same controls move between stills.
@@ -314,7 +336,8 @@ Open `http://127.0.0.1:8001/site/test_metre.html` to check the ten Sonnet
 strokes and syllables, tapping in time, keyboard operation, the static still
 and the stair light.
 Open `http://127.0.0.1:8001/site/test_pulse.html` to exercise both canvases,
-the Blood clock, rate boundaries, pause, reduced motion and the four headlines.
+the Blood clock, rate boundaries, pause, reduced motion, all four headline shapes
+and reversals during a change.
 Open `http://127.0.0.1:8001/site/test_stage.html` for fragment routing,
 history, tester retention, tablet control spacing, redirection and cleanup.
 

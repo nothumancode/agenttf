@@ -143,6 +143,28 @@
           `Wrong proof for ${option.textContent} ${cut.textContent}`);
       }
     }
+    sample.scrollIntoView({ block: "center" });
+    sample.blur();
+    choose("blood-mono");
+    const paused = view.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches;
+    const previous = () => doc.querySelector(".sample-area .previous-proof");
+    if (paused) {
+      check(!previous() && !sample.getAnimations().length, "Unexpected reduced-motion transition");
+    } else {
+      check(previous()?.inert && previous().value === sample.value && sample.getAnimations().length === 1,
+        "The tester did not transition from the previous setting");
+      check(doc.querySelectorAll("#sample").length === 1, "Duplicate control ID");
+      choose("blood-sans");
+      check(doc.querySelectorAll(".sample-area .previous-proof").length === 1, "Stale setting on rapid switch");
+      sample.focus();
+      check(!previous() && !sample.getAnimations().length, "Focus did not stop the transition");
+      change(style, "Italic");
+      check(previous(), "A change of style did not animate");
+      input(sample, "0O I1l");
+      check(!previous() && sample.value === "0O I1l", "An edit was hidden by the transition");
+      change(style, "Medium");
+      await until(() => !previous(), "Outgoing proof remained in the tester");
+    }
     return `${doc.fonts.size} loaded faces and selections, pending edits and selection, weight shortcut, Try link, stale completion and reselection`;
   }
 
