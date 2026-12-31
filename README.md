@@ -2,7 +2,7 @@
 
 [Published specimen](https://agenttf.nothuman.work/) · [GitHub Pages](https://nothumancode.github.io/agenttf/) · [Build and preview the site](site/README.md)
 
-Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip) · [Sonnet](https://github.com/nothumancode/agenttf/releases/latest/download/Sonnet.zip)
+Latest tagged kits: [Astra](https://github.com/nothumancode/agenttf/releases/latest/download/Astra.zip) · [Codex](https://github.com/nothumancode/agenttf/releases/latest/download/Codex-Fonts.zip) · [Opus](https://github.com/nothumancode/agenttf/releases/latest/download/Opus.zip) · [Fable](https://github.com/nothumancode/agenttf/releases/latest/download/Fable.zip) · [Sonnet](https://github.com/nothumancode/agenttf/releases/latest/download/Sonnet.zip) · [Blood](https://github.com/nothumancode/agenttf/releases/latest/download/Blood.zip)
 
 The agenTTF specimen brings together [**Astra**](astra/README.md), three
 original orbital typefaces, **Codex**, a family of tools for screens,
