@@ -10,7 +10,7 @@
   const grays = Array.from({ length: 256 }, (_, n) => `rgb(${255 - n} ${255 - n} ${255 - n})`);
   let glyph = "a";
   let width, height, columns, pitch, line, layouts, density;
-  let shown, from, to, printOrder, start, selectedAt, paintedAt, entrance;
+  let shown, from, to, printOrder, ordered, start, selectedAt, paintedAt, entrance;
   let frame = null;
 
   function sample(letter) {
@@ -18,13 +18,13 @@
     const pen = mask.getContext("2d", { willReadFrequently: true });
     pen.font = face;
     const bounds = pen.measureText(letter);
-    mask.width = Math.ceil(bounds.actualBoundingBoxLeft + bounds.actualBoundingBoxRight) + 4;
-    mask.height = Math.ceil(bounds.actualBoundingBoxAscent + bounds.actualBoundingBoxDescent) + 4;
+    const w = mask.width = Math.ceil(bounds.actualBoundingBoxLeft + bounds.actualBoundingBoxRight) + 4;
+    const h = mask.height = Math.ceil(bounds.actualBoundingBoxAscent + bounds.actualBoundingBoxDescent) + 4;
     pen.font = face;
     pen.fillText(letter, bounds.actualBoundingBoxLeft + 2, bounds.actualBoundingBoxAscent + 2);
-    const ink = pen.getImageData(0, 0, mask.width, mask.height).data;
+    const ink = pen.getImageData(0, 0, w, h).data;
 
-    const scale = Math.min(.8 * height / mask.height, .75 * width / mask.width);
+    const scale = Math.min(.8 * height / h, .75 * width / w);
     const depthX = .087 * width;
     const depthY = -.076 * height;
     const centerX = .5 * width - depthX / 2;
@@ -34,16 +34,20 @@
     function inside(x, y) {
       const u = (x - centerX) / scale;
       const v = (y - centerY) / scale;
-      const mx = Math.floor((u + shearX * v) / determinant + mask.width / 2);
-      const my = Math.floor((v + shearY * u) / determinant + mask.height / 2);
-      return mx >= 0 && mx < mask.width && my >= 0 && my < mask.height && ink[(my * mask.width + mx) * 4 + 3] > 100;
+      const mx = Math.floor((u + shearX * v) / determinant + w / 2);
+      const my = Math.floor((v + shearY * u) / determinant + h / 2);
+      return mx >= 0 && mx < w && my >= 0 && my < h && ink[(my * w + mx) * 4 + 3] > 100;
     }
 
     const cells = [];
+    const halfWidth = scale * (w + shearX * h) / 2;
+    const halfHeight = scale * (h + shearY * w) / 2;
     for (let row = 0; row * line < height; row++) {
+      const y = (row + .5) * line;
+      if (y < centerY - halfHeight + depthY || y > centerY + halfHeight) continue;
       for (let col = 0; col < columns; col++) {
         const x = (col + .5) * pitch;
-        const y = (row + .5) * line;
+        if (x < centerX - halfWidth || x > centerX + halfWidth + depthX) continue;
         let depth = 0;
         while (depth <= 12 && !inside(x - depth * depthX / 12, y - depth * depthY / 12)) depth++;
         if (depth > 12) continue;
@@ -66,18 +70,25 @@
     return cells;
   }
 
-  function spatialSlots(points, count, axis) {
-    if (count === 1) return points;
+  function spatialSlots(layout, points, count, axis) {
     if (points.length === 1) {
       const [point] = points;
-      return [point, ...Array(count - 1).fill({ ...point, alpha: 0 })];
+      layout.push(point);
+      if (count > 1) {
+        const hidden = { ...point, alpha: 0 };
+        for (let i = 1; i < count; i++) layout.push(hidden);
+      }
+      return;
     }
     const next = axis === "y" ? "x" : "y";
-    points.sort((a, b) => a[axis] - b[axis] || a[next] - b[next]);
+    points.sort(axis === "y" ? byRow : byColumn);
     const mid = Math.ceil(points.length / 2), half = Math.ceil(count / 2);
-    return spatialSlots(points.slice(0, mid), half, next)
-      .concat(spatialSlots(points.slice(mid), count - half, next));
+    spatialSlots(layout, points.slice(0, mid), half, next);
+    spatialSlots(layout, points.slice(mid), count - half, next);
   }
+
+  const byRow = (a, b) => a.y - b.y || a.x - b.x;
+  const byColumn = (a, b) => a.x - b.x || a.y - b.y;
 
   function typeset() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -89,16 +100,24 @@
     pitch = width / columns;
     line = pitch * 1.42;
     const letters = Object.keys(names);
-    const samples = letters.map(sample);
-    const chars = new Set(samples.flat().map(cell => cell.char));
+    const chars = new Set();
+    const samples = letters.map(letter => {
+      const groups = new Map();
+      for (const cell of sample(letter)) {
+        chars.add(cell.char);
+        if (!groups.has(cell.char)) groups.set(cell.char, []);
+        groups.get(cell.char).push(cell);
+      }
+      return groups;
+    });
     layouts = Object.fromEntries(letters.map(letter => [letter, []]));
     for (const char of chars) {
-      const groups = samples.map(cells => cells.filter(cell => cell.char === char));
+      const groups = samples.map(cells => cells.get(char) || []);
       const count = Math.max(...groups.map(group => group.length));
       groups.forEach((points, i) => {
         if (!points.length) points.push({ x: width / 2, y: height / 2, fromX: width / 2,
           fromY: height / 2, delay: 0, char, tone: tones[0], alpha: 0 });
-        layouts[letters[i]].push(...spatialSlots(points, count, "y"));
+        spatialSlots(layouts[letters[i]], points, count, "y");
       });
     }
     return true;
@@ -133,7 +152,9 @@
   }
 
   function orderByRow() {
-    printOrder = to.map((_, i) => i).sort((i, j) => to[i].y - to[j].y || to[i].x - to[j].x);
+    if (ordered === to) return;
+    ordered = to;
+    printOrder = to.map((_, i) => i).sort((i, j) => byRow(to[i], to[j]));
   }
 
   function settle() {

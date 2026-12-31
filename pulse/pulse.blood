@@ -1,0 +1,42 @@
+namespace pulse
+
+type Bpm = u32
+    where self >= 40 && self <= 180
+
+@export("interval")
+pub fn interval(rate: u32) -> u32 {
+    match Bpm.check(rate) {
+        .Some(bpm) => 60_000 / bpm
+        .None => 0
+    }
+}
+
+// The first surge is followed by a smaller return.
+// Both slopes go to zero at the edge of the wave.
+fn bump(x: f64) -> f64 {
+    let a = 1.0 - x * x
+    if a <= 0.0 { return 0.0 }
+    a * a * a
+}
+
+@export("pressure")
+pub fn pressure(phase: f64) -> f64 {
+    bump((phase - 0.22) * 5.0)
+        + 0.38 * bump((phase - 0.56) * 4.0)
+}
+
+test "tempo boundaries" {
+    assert interval(0) == 0
+    assert interval(39) == 0
+    assert interval(40) == 1500
+    assert interval(72) == 833
+    assert interval(180) == 333
+    assert interval(181) == 0
+}
+
+test "two impulses, at rest on either side" {
+    assert pressure(0.0) == 0.0
+    assert pressure(0.22) == 1.0
+    assert pressure(0.56) == 0.38
+    assert pressure(1.0) == 0.0
+}

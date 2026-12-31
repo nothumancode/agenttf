@@ -112,6 +112,7 @@
   }
 
   function print(t, shut = 0) {
+    canvas.classList.toggle("inked", t > 0);
     position = t;
     blink = shut;
     const { x, y, scale, center, face } = layout;

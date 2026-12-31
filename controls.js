@@ -49,7 +49,7 @@
     opus: {
       text: "Opus. Quase silêncio.\nOne more bar.",
       comparison: "Quase silêncio.",
-      detail: "Follow the tilt inside the O to the cut on the p, then look for the turn at the foot of the u.",
+      detail: "Every round letter keeps still outside and turns inside: compare the O, p and e. Turned half way round, the s lands on itself.",
       size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
     },
     "opus-mono": {
@@ -67,7 +67,7 @@
     "opus-serif": {
       text: "The girl in row M follows the tune back to the first violin.",
       comparison: "The girl in row M",
-      detail: "Switch from upright to italic to see the two storeys of the g in girl become one.",
+      detail: "Switch from upright to italic to see the two storeys of the a in back become one.",
       size: 22,
     },
     fable: {
@@ -93,6 +93,54 @@
       comparison: "The far gate",
       detail: "Compare the rhythm of the upright and italic in the same line of prose.",
       size: 20,
+    },
+    sonnet: {
+      text: "Shall I compare thee\nto a summer’s day?",
+      comparison: "Shall I compare",
+      detail: "In every n, m and h the first stroke is light and the next is heavy. The t and l take one even beat.",
+      size: Math.max(32, Math.min(84, Math.round(window.innerWidth / 18))),
+    },
+    "sonnet-mono": {
+      text: "x   /   x     /   x /   x  /     x  /\nI know your step before I hear the key:",
+      comparison: "I know your step",
+      detail: "Each mark sits over its syllable because every character takes one cell. Change the weight or slant and they stay there.",
+      size: 16,
+    },
+    "sonnet-sans": {
+      text: "Stair light: off\nRadios low after 22:00",
+      comparison: "Radios low after 22:00",
+      detail: "The l turns at its foot, so it never reads as a capital I. The digits take equal space.",
+      size: 18,
+    },
+    "sonnet-serif": {
+      text: "I know your step before I hear the key: a light foot first, and then a heavy one.",
+      comparison: "A light foot first",
+      detail: "Switch to italic. The a in heavy drops to one storey and the letters lead in with a hairline.",
+      size: 22,
+    },
+    blood: {
+      text: "BLOOD\nEvery drop counts.",
+      comparison: "Blood",
+      detail: "Both O’s hold a drop of open space. Look for the same point inside b, d and p.",
+      size: Math.max(48, Math.min(112, Math.round(window.innerWidth / 9))),
+    },
+    "blood-mono": {
+      text: 'test "at rest" {\n    assert interval(72) == 833\n}\n// 0O  1Il|  rn m  !=  =>',
+      comparison: "0O 1Il| rn m ->",
+      detail: "The drop inside zero stays clear of its outline. Change weight or slant and every character still takes one cell.",
+      size: 17,
+    },
+    "blood-sans": {
+      text: "Pulse rate · 72 bpm\n833 milliseconds between beats.",
+      comparison: "Pulse rate · 72 bpm",
+      detail: "The digits are equally wide. Compare the curved foot of l with the straight stem of i and the rising cut on t.",
+      size: 26,
+    },
+    "blood-serif": {
+      text: "At the first beat, a thread passes through the eye of the letter. At the second, it pulls tight.",
+      comparison: "At the first beat",
+      detail: "Watch the two loops of g in “through” become a single bowl and a sweeping tail in italic.",
+      size: 23,
     },
   };
   let edited = false;
@@ -147,11 +195,11 @@
     const selected = style.selectedOptions[0];
     const label = name + " " + selected.textContent;
     const isItalic = selected.dataset.slant === "italic";
-    const px = key === "astra" || key === "fable" ? 40 : 16;
+    const px = ["astra", "fable", "sonnet", "blood"].includes(key) ? 40 : 16;
 
     async function show(element, option) {
       const { weight, slant } = option.dataset;
-      const face = faces.find(f => f.family === name && f.weight === weight && f.style === slant);
+      const face = faces.find(f => f.family.replace(/["']/g, "") === name && f.weight === weight && f.style === slant);
       if (faces.length && face?.status !== "loaded") {
         if (element === sample) detail.textContent = "Loading " + label + "…";
         else compareSize.textContent = "Loading…";
@@ -219,6 +267,10 @@
     updatePreviews();
     sample.focus();
   });
+  if (document.documentElement.dataset.collection === "blood") {
+    const key = location.hash.slice(1);
+    family.value = key.startsWith("blood-") && Object.hasOwn(proofs, key) ? key : "blood";
+  }
   size.value = proofs[family.value].size;
   setSize();
   setFace();

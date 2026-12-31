@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="Try all 112 styles of Astra, Codex, Opus and Fable from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
-  <title>agenTTF — Astra, Codex, Opus &amp; Fable</title>
+  <meta name="description" content="Try all 176 styles of Astra, Codex, Opus, Fable, Sonnet and Blood from agenTTF. Compare Light, Regular, Medium and Bold with matching italics and download each collection.">
+  <title>agenTTF — Astra, Codex, Opus, Fable, Sonnet &amp; Blood</title>
   <link rel="icon" href="mark.svg?v=7057c2d909cf7c2c" type="image/svg+xml">
   <link rel="preload" href="fonts/Astra-Regular.woff2?v=d25e682c8fafd230" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/CodexSans-Regular.woff2?v=65e2f63cf189155d" as="font" type="font/woff2" crossorigin>
   <script>
-    const priority = {"#codex": ["fonts/CodexMono-Bold.woff2?v=927db2ae703a3db4"], "#opus": ["fonts/Opus-Light.woff2?v=d4368adddbcffbaf", "fonts/Opus-Regular.woff2?v=56ec7138e2a12eec", "fonts/Opus-Medium.woff2?v=559bd5a7b95a52a9", "fonts/Opus-Bold.woff2?v=c913bd68ce47217c"], "#tester": ["fonts/Astra-Light.woff2?v=43adb8455c37efd9", "fonts/Astra-Medium.woff2?v=ecc07e04c250fbc2", "fonts/Astra-Bold.woff2?v=1f52d139ba5d202f"], "#fable": ["fonts/Fable-Bold.woff2?v=473a9ad76f53ca40"]};
+    const priority = {"#blood": ["fonts/Blood-Bold.woff2?v=f26dc6f2681ca1d3", "fonts/BloodMono-Regular.woff2?v=9a071b138af14063", "fonts/BloodSans-Regular.woff2?v=342393031ca13f5e"], "#codex": ["fonts/CodexMono-Bold.woff2?v=927db2ae703a3db4"], "#opus": ["fonts/Opus-Light.woff2?v=26948765d9b8f813", "fonts/Opus-Regular.woff2?v=d0518924e3ef13d4", "fonts/Opus-Medium.woff2?v=556b157856a1750b", "fonts/Opus-Bold.woff2?v=037e4de68a9a6344"], "#tester": ["fonts/Astra-Light.woff2?v=43adb8455c37efd9", "fonts/Astra-Medium.woff2?v=ecc07e04c250fbc2", "fonts/Astra-Bold.woff2?v=1f52d139ba5d202f"], "#fable": ["fonts/Fable-Bold.woff2?v=473a9ad76f53ca40"], "#sonnet": ["fonts/Sonnet-Medium.woff2?v=f0579b6d40ed302f", "fonts/SonnetSerif-Regular.woff2?v=d3d5aa28d7af2b24"]};
     for (const href of priority[location.hash] || []) {
       const link = document.createElement("link");
       Object.assign(link, { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
@@ -20,15 +20,19 @@
     document.documentElement.dataset.collection =
       /^#(codex|mono|serif|specimens)(-|$)/.test(opening) ? "codex" :
       /^#(opus|quartet|conduct|score)(-|$)/.test(opening) ? "opus" :
-      /^#(fable|find-fox|fox)(-|$)/.test(opening) ? "fable" : "astra";
+      /^#(fable|find-fox|fox)(-|$)/.test(opening) ? "fable" :
+      /^#(blood|pulse|bpm)(-|$)/.test(opening) ? "blood" :
+      /^#(sonnet|beat|lamp)(-|$)/.test(opening) ? "sonnet" : "astra";
   </script>
-  <link rel="stylesheet" href="fonts.css?v=d5ac25d501931219">
-  <link rel="stylesheet" href="screen.css?v=1feca532ce11b783">
-  <script src="stage.js?v=53a2eda39869eb3f" defer onerror="delete document.documentElement.dataset.collection"></script>
+  <link rel="stylesheet" href="fonts.css?v=b4307428bc21f7b1">
+  <link rel="stylesheet" href="screen.css?v=388b896adfc7a72e">
+  <script src="stage.js?v=ac051d790ed7bbab" defer onerror="delete document.documentElement.dataset.collection"></script>
   <script src="eclipse.js?v=e05d3cd6ee437ccd" defer></script>
-  <script src="matrix.js?v=d51c287ccb5fc3d0" defer></script>
-  <script src="crescendo.js?v=1491436a3862c2a8" defer></script>
-  <script src="fox.js?v=99e48d8546515e15" defer></script>
+  <script src="matrix.js?v=97380317e06fe844" defer></script>
+  <script src="crescendo.js?v=cc850a01ce350fff" defer></script>
+  <script src="fox.js?v=53f4b90aac9c5c9f" defer></script>
+  <script src="metre.js?v=6a75eebc705eac2d" defer></script>
+  <script src="pulse.js?v=0a0a3e2cced54ede" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#tester">Skip to type tester</a>
@@ -45,6 +49,8 @@
       <a href="#codex">Codex</a>
       <a href="#opus">Opus</a>
       <a href="#fable">Fable</a>
+      <a href="#sonnet">Sonnet</a>
+      <a href="#blood">Blood</a>
     </nav>
     <nav aria-label="Tools" class="tools">
       <a href="#tester">Type tester</a>
@@ -52,7 +58,7 @@
     </nav>
   </header>
   <main>
-    <h1 class="sr-only">agenTTF — four type collections</h1>
+    <h1 class="sr-only">agenTTF — six type collections</h1>
     <canvas id="ink" hidden aria-hidden="true"></canvas>
     <section id="astra" class="collection" aria-labelledby="astra-title">
       <div class="sky" aria-hidden="true">
@@ -285,14 +291,167 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         </article>
       </div>
     </section>
+    <section id="sonnet" class="collection" aria-labelledby="sonnet-title">
+      <div class="metre">
+        <div class="word">
+          <h2 id="sonnet-title">Sonnet</h2>
+          <div class="strokes" aria-hidden="true"></div>
+        </div>
+        <div class="line">
+          <p class="verse"><span class="light">Shall</span> <span class="heavy">I</span> <span class="light">com</span><span class="heavy">pare</span> <span class="light">thee</span> <span class="heavy">to</span> <span class="light">a</span> <span class="heavy">sum</span><span class="light">mer’s</span> <span class="heavy">day</span><span class="close">?</span></p>
+          <p class="source"><cite>Shakespeare, Sonnet 18</cite><button type="button" id="beat" hidden aria-describedby="beat-note"><span class="cue">Tap in time or drag</span></button></p>
+          <p class="sr-only" id="beat-note">Ten syllables, light then heavy. In the word Sonnet the first stroke of each letter is light and the second is heavy, and the two keep the same time. Use the left and right arrow keys to move one beat.</p>
+        </div>
+      </div>
+      <div class="wrap caption">
+        <div class="title">
+          <p class="name" aria-hidden="true">Sonnet</p>
+          <p>Display · Medium</p>
+        </div>
+        <div class="actions">
+          <a class="try" data-family="sonnet" href="#tester">Try Sonnet <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="direct" href="Sonnet.zip" download aria-label="Download Sonnet" title="Download Sonnet"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+      <div class="stairs">
+        <section id="sonnet-mono" aria-labelledby="sonnet-mono-title">
+          <div class="proof-head">
+            <h3 id="sonnet-mono-title">Sonnet Mono</h3>
+            <a href="#tester" data-family="sonnet-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <pre aria-label="The first two lines of the poem below with a mark over every syllable: a cross for light, a slash for heavy. Fourteen lines, seventy feet, one hundred and forty syllables."><b>$</b> scan -n 2 third-floor.txt
+
+<span>x   /   x     /   x /   x  /     x  /</span>
+I know your step before I hear the key:
+
+<span>x  /     x    /     x     /  x  /  x /</span>
+a light foot first, and then a heavy one.
+
+<span>lines</span>  14   <span>feet</span>  70   <span>syllables</span> 140
+<span>rhyme</span>  abab cdcd efef gg</pre>
+        </section>
+        <section id="sonnet-sans" aria-labelledby="sonnet-sans-title">
+          <div class="proof-head">
+            <h3 id="sonnet-sans-title">Sonnet Sans</h3>
+            <a href="#tester" data-family="sonnet-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>House rules <span>No. 14</span></h4>
+          <dl>
+            <div><dt>Radios</dt><dd>Low after 22:00</dd></div>
+            <div><dt>Bicycles</dt><dd>Not in the hall</dd></div>
+          </dl>
+          <label for="lamp">Stair light <input type="checkbox" role="switch" id="lamp"></label>
+        </section>
+        <article id="sonnet-serif" aria-labelledby="sonnet-serif-title">
+          <div class="proof-head">
+            <h3 id="sonnet-serif-title">Sonnet Serif</h3>
+            <a href="#tester" data-family="sonnet-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Third floor, <em>left.</em></h4>
+          <div class="poem">
+          <p><span>I know your step before I hear the key:</span>
+            <span>a light foot first, and then a heavy one.</span>
+            <span>It climbs the dark from ground to one, two, three,</span>
+            <span>and rests a moment when the flight is done.</span></p>
+          <p><span>The neighbour’s radio is turned down low.</span>
+            <span>A bicycle is leaning in the hall.</span>
+            <span>You pass them both. You take it very slow,</span>
+            <span>one hand, as always, trailing on the wall.</span></p>
+          <p><span>I could have lit the lamp. I let you climb</span>
+            <span>and count the treads the way I always do,</span>
+            <span>ten steps, a turn, ten more, and all in time,</span>
+            <span>until the last one, and the last is you.</span></p>
+          <p><span>The key goes in. You whisper, “Still awake?”</span>
+            <span>“I am. I know the sound your two feet make.”</span></p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="blood" class="collection" aria-labelledby="blood-title" data-cut="blood">
+      <div class="flow" data-module="pulse/pulse.wasm?v=1a48d94c5c2975f2">
+        <canvas class="far" aria-hidden="true"></canvas>
+        <h2 id="blood-title">BLOOD</h2>
+        <canvas class="near" aria-hidden="true"></canvas>
+      </div>
+      <div class="wrap caption">
+        <div class="cuts" role="group" aria-label="Show Blood in bold" hidden>
+          <button type="button" data-cut="blood" aria-pressed="true">Display</button>
+          <button type="button" data-cut="blood-mono" aria-pressed="false">Mono</button>
+          <button type="button" data-cut="blood-sans" aria-pressed="false">Sans</button>
+          <button type="button" data-cut="blood-serif" aria-pressed="false">Serif</button>
+        </div>
+        <p class="cut-label">Blood · Display Bold</p>
+        <button id="pulse" type="button" aria-describedby="pulse-note" hidden>
+          <span class="playback" aria-hidden="true">
+            <svg viewBox="0 0 20 20"><path class="pause" d="M6 4v12M14 4v12"/><path class="play" d="M5 2 17 10 5 18Z"/></svg>
+          </span>
+          <svg class="trace" viewBox="0 0 118 32" aria-hidden="true">
+            <path id="blood-trace" pathLength="100" d="M0 17H26L32 12 38 17H45L50 25 56 2 63 30 68 17H76L83 11 90 17H118"/>
+            <use href="#blood-trace"/>
+          </svg>
+          <span class="tempo">72 bpm</span>
+          <span class="pulse-cue" aria-hidden="true">Drag the word to set the pace</span>
+        </button>
+        <p class="sr-only" id="pulse-note">Click the word to pause or resume. Drag across it to adjust the pulse. Use the slider in Blood Sans to set a precise rate.</p>
+        <div class="actions">
+          <a class="try" data-family="blood" href="#tester"><span>Try Blood</span> <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="direct" href="Blood.zip" download aria-label="Download Blood" title="Download Blood"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </div>
+      </div>
+      <div class="program">
+        <section id="blood-mono" aria-labelledby="blood-mono-title">
+          <div class="proof-head">
+            <h3 id="blood-mono-title">Blood Mono</h3>
+            <a href="#tester" data-family="blood-mono">Try Mono <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <pre aria-label="Blood source code for the pulse interval"><code><b>type</b> Bpm = <i>u32</i>
+    <b>where</b> self &gt;= 40 &amp;&amp; self &lt;= 180
+
+<span>@export("interval")</span>
+<b>pub fn</b> interval(rate: <i>u32</i>) -&gt; <i>u32</i> {
+    <b>match</b> Bpm.check(rate) {
+        .Some(bpm) =&gt; 60_000 / bpm
+        .None =&gt; 0
+    }
+}</code></pre>
+          <a class="source-file" href="pulse/pulse.blood?v=7e04f3965237d50d" download>pulse.blood <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+        </section>
+        <section id="blood-sans" aria-labelledby="blood-sans-title">
+          <div class="proof-head">
+            <h3 id="blood-sans-title">Blood Sans</h3>
+            <a href="#tester" data-family="blood-sans">Try Sans <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <div class="rate">
+            <p><output for="bpm" id="bpm-value">72</output> <span>beats per minute</span></p>
+            <div class="tune" hidden>
+              <button type="button" aria-label="Decrease pulse rate" data-step="-1">−</button>
+              <input type="range" id="bpm" aria-label="Pulse rate" aria-valuetext="72 beats per minute" min="40" max="180" value="72">
+              <button type="button" aria-label="Increase pulse rate" data-step="1">+</button>
+            </div>
+            <p class="timing">Time between beats <span><output for="bpm" id="interval">833</output> ms</span></p>
+          </div>
+        </section>
+        <article id="blood-serif" aria-labelledby="blood-serif-title">
+          <div class="proof-head">
+            <h3 id="blood-serif-title">Blood Serif</h3>
+            <a href="#tester" data-family="blood-serif">Try Serif <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <h4>Between<br> <em>two beats.</em></h4>
+          <div>
+            <p>The dot over the <i>i</i> in <i>interval</i> is a drop. Turn the page black and the drop becomes a window in each O. A red thread passes through one and out the other.</p>
+            <p>The clock comes from the <a href="https://blood-lang.org/">Blood</a> program above, compiled to WebAssembly. At sixty beats a minute, a full second separates the pulses. <em>At a hundred and twenty, half a second.</em></p>
+          </div>
+        </article>
+      </div>
+    </section>
     <section id="tester" class="paper" aria-labelledby="tester-title">
       <div class="wrap">
         <div class="desk-title">
           <h2 id="tester-title">Type tester</h2>
-          <p>14 families · 112 styles</p>
+          <p>22 families · 176 styles</p>
         </div>
         <div class="settings" hidden>
-          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="astra-sans">Astra Sans</option><option value="astra-mono">Astra Mono</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option><option value="opus">Opus</option><option value="opus-mono">Opus Mono</option><option value="opus-sans">Opus Sans</option><option value="opus-serif">Opus Serif</option><option value="fable">Fable</option><option value="fable-mono">Fable Mono</option><option value="fable-sans">Fable Sans</option><option value="fable-serif">Fable Serif</option></select></div>
+          <div><label for="family">Typeface</label><select id="family"><option value="astra">Astra</option><option value="astra-sans">Astra Sans</option><option value="astra-mono">Astra Mono</option><option value="mono">Codex Mono</option><option value="sans">Codex Sans</option><option value="serif">Codex Serif</option><option value="opus">Opus</option><option value="opus-mono">Opus Mono</option><option value="opus-sans">Opus Sans</option><option value="opus-serif">Opus Serif</option><option value="fable">Fable</option><option value="fable-mono">Fable Mono</option><option value="fable-sans">Fable Sans</option><option value="fable-serif">Fable Serif</option><option value="sonnet">Sonnet</option><option value="sonnet-mono">Sonnet Mono</option><option value="sonnet-sans">Sonnet Sans</option><option value="sonnet-serif">Sonnet Serif</option><option value="blood">Blood</option><option value="blood-mono">Blood Mono</option><option value="blood-sans">Blood Sans</option><option value="blood-serif">Blood Serif</option></select></div>
           <div><label for="style">Style</label><select id="style"><option value="Light" data-weight="300" data-slant="normal">Light</option><option value="LightItalic" data-weight="300" data-slant="italic">Light Italic</option><option value="Regular" data-weight="400" data-slant="normal" selected>Regular</option><option value="Italic" data-weight="400" data-slant="italic">Italic</option><option value="Medium" data-weight="500" data-slant="normal">Medium</option><option value="MediumItalic" data-weight="500" data-slant="italic">Medium Italic</option><option value="Bold" data-weight="700" data-slant="normal">Bold</option><option value="BoldItalic" data-weight="700" data-slant="italic">Bold Italic</option></select></div>
           <div class="size-control"><label for="size">Size</label> <output for="size" id="size-value">64 px</output><input id="size" type="range" min="12" max="140" value="64" aria-valuetext="64 pixels"></div>
         </div>
@@ -325,7 +484,7 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
       </div>
       <div class="release">
         <h3 class="opus">Opus</h3>
-        <p>Opus, Mono, Sans and Serif<br>1.100 · 32 TTFs + 32 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
+        <p>Opus, Mono, Sans and Serif<br>2.000 · 32 TTFs + 32 WOFF2s<br><a href="Opus-OFL.txt">SIL Open Font License</a></p>
         <a class="try" href="Opus.zip" download>Download Opus <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
       <div class="release">
@@ -333,13 +492,23 @@ Cello  ·  ·  ·  <b>E4 E4</b> ·  ·  ·</pre>
         <p>Fable, Mono, Sans and Serif<br>1.000 · 32 TTFs + 32 WOFF2s<br><a href="Fable-OFL.txt">SIL Open Font License</a> · <a href="Fable.zip.sha256" download>SHA-256</a></p>
         <a class="try" href="Fable.zip" download>Download Fable <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
       </div>
-      <p>All four kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose a Mono family. These kits don’t include Nerd icons. For websites use the WOFF2s and include the license.</p>
+      <div class="release">
+        <h3 class="sonnet">Sonnet</h3>
+        <p>Sonnet, Mono, Sans and Serif<br>1.000 · 32 TTFs + 32 WOFF2s<br><a href="Sonnet-OFL.txt">SIL Open Font License</a> · <a href="Sonnet.zip.sha256" download>SHA-256</a></p>
+        <a class="try" href="Sonnet.zip" download>Download Sonnet <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <div class="release">
+        <h3 class="blood">Blood</h3>
+        <p>Blood, Mono, Sans and Serif<br>1.000 · 32 TTFs + 32 WOFF2s<br><a href="Blood-OFL.txt">SIL Open Font License</a> · <a href="Blood.zip.sha256" download>SHA-256</a></p>
+        <a class="try" href="Blood.zip" download>Download Blood <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <p>All six kits include Light, Regular, Medium and Bold, with matching italics. Open the TTFs in your font manager. For terminals choose a Mono family. These kits don’t include Nerd icons. For websites use the WOFF2s and include the license.</p>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="mark.svg?v=7057c2d909cf7c2c#on-dark" width="40" height="40" alt="">agenTTF</a>
     <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
-  <script src="controls.js?v=62b3cf1098f24f6b" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
+  <script src="controls.js?v=162276aa7d2d915e" onerror="document.getElementById('sample').removeAttribute('aria-busy')"></script>
 </body>
 </html>
