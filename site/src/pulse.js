@@ -2,6 +2,8 @@
   const stage = document.querySelector("#blood");
   const flow = stage.querySelector(".flow");
   const title = stage.querySelector("h2");
+  const outline = stage.querySelector(".lettering path");
+  const masters = {/* Blood outlines */};
   const sheets = [...flow.querySelectorAll("canvas")];
   const [back, front] = sheets.map(canvas => canvas.getContext("2d"));
   const cuts = stage.querySelector(".cuts");
@@ -61,39 +63,99 @@
     steps[1].disabled = value === 180;
   }
 
-  // A bundle of fine filaments twists around a curved centre line. Sample it
-  // in five spans, moving between the two sides of the type inside each eye.
-  // Each knot gives position, height, radius and rotation around the tangent.
-  function geometry() {
+  // The live heading supplies its own baseline, kerning and size. During
+  // a change, draw only the five compatible Bold outlines in its place.
+  let change;
+  function measure(withLetters = false) {
     const rect = flow.getBoundingClientRect();
     const word = title.getBoundingClientRect();
-    const w = rect.width, h = rect.height;
     const em = parseFloat(getComputedStyle(title).fontSize);
-    const [, cap, b, left, right, end] = cutsByName[stage.dataset.cut];
+    const [name, cap, b, left, right, end] = cutsByName[stage.dataset.cut];
     const x = ems => word.left - rect.left + ems * em;
-    const scale = cap * em;
-    const open = x((left + b) * .557);
+    const guide = [cap * em, x(b), x((left + b) * .557), x(left), x(right), x(end)];
+    const result = { w: rect.width, h: rect.height, guide };
+    if (withLetters) {
+      const baseline = title.firstElementChild.getBoundingClientRect().top - rect.top;
+      const range = document.createRange();
+      result.letters = [...title.firstChild.data].map((letter, i) => {
+        range.setStart(title.firstChild, i);
+        range.setEnd(title.firstChild, i+1);
+        const start = range.getBoundingClientRect().left - rect.left;
+        return masters[name][letter].map(path => path.map((v, j) =>
+          j % 2 ? baseline - v * em / 1000 : start + v * em / 1000));
+      });
+    }
+    return result;
+  }
+
+  function finish() {
+    change = null;
+    flow.classList.remove("changing");
+    outline.removeAttribute("d");
+  }
+
+  function drawLetters(word) {
+    let d = "";
+    for (const letter of word.letters) {
+      for (const path of letter) {
+        const [x, y, ...points] = path.map(v => Math.round(v * 100) / 100);
+        d += "M" + x + " " + y + "Q" + points.join(" ") + "Z";
+      }
+    }
+    outline.setAttribute("d", d);
+  }
+
+  function morph(now) {
+    const { from, to } = change;
+    change.start ??= now;
+    const t = (now - change.start) / 640;
+    if (t >= 1) {
+      Object.assign(mesh, thread(to));
+      finish();
+      return;
+    }
+    // The leading edge reaches each letter, and the corresponding bend
+    // of the thread, in reading order. Keep the current curves for reversals.
+    const progress = from.letters.map((_, i) => {
+      const u = clamp(t * 1.32 - .08 * i, 0, 1);
+      return u * u * (3 - 2 * u);
+    });
+    const mix = (a, b, u) => a + u * (b-a);
+    const guide = from.guide.map((v, i) => mix(v, to.guide[i], progress[i ? i-1 : 2]));
+    const letters = from.letters.map((letter, i) => letter.map((path, j) =>
+      path.map((v, k) => mix(v, to.letters[i][j][k], progress[i]))));
+    change.current = { ...to, guide, letters };
+    drawLetters(change.current);
+    Object.assign(mesh, thread(change.current));
+  }
+
+  // A bundle of fine filaments twists around a curved centre line. Each
+  // knot gives position, height, radius and rotation around the tangent.
+  function thread({ w, h, guide }) {
+    const [scale, b, open, left, right, end] = guide;
     const height = Math.min(h * .30, Math.max(h * .212, scale * .477));
     const points = [
       [-w*.17, -height*.67, height*.33, -.55],
       [0, -height*.162, height*.762, .33],
-      [x(b), scale*.181, scale*.062, 1.77],
-      [(open+x(b))*.5, -height*.183, height*.304, 2.18],
+      [b, scale*.181, scale*.062, 1.77],
+      [(open+b)*.5, -height*.183, height*.304, 2.18],
       [open, -height*.891, height*.454, 3.73],
-      [x(left), -scale*.009, scale*.143, 4.763],
-      [(x(left)*.453+x(right)*.547), height*.898, height*.391, 5.88],
-      [x(right), scale*.084, scale*.101, 7.38],
-      [(x(right)+x(end))*.5, -height*.536, height*.44, 8.67],
-      [x(end), -scale*.091, scale*.122, 10.924],
+      [left, -scale*.009, scale*.143, 4.763],
+      [(left*.453+right*.547), height*.898, height*.391, 5.88],
+      [right, scale*.084, scale*.101, 7.38],
+      [(right+end)*.5, -height*.536, height*.44, 8.67],
+      [end, -scale*.091, scale*.122, 10.924],
       [w, height*.463, height*.74, 12.398],
       [w*1.18, -height*.827, height*.28, 13.32],
     ];
+    // Fixed subdivisions keep each mote on the same span as it stretches.
+    const spans = [.17, .14, .10, .10, .10, .10, .10, .10, .10, .16, .18];
     const samples = [];
     for (let i = 0; i < points.length-1; i++) {
       const a = points[Math.max(0, i-1)], b = points[i];
       const c = points[i+1], d = points[Math.min(points.length-1, i+2)];
       const dx = c[0]-b[0];
-      const n = Math.max(10, Math.ceil(dx / 7));
+      const n = Math.max(10, Math.ceil(w * spans[i] / 7));
       for (let j = 0; j < n; j++) {
         const t = j/n, u = 1-t;
         function sample(k) {
@@ -109,6 +171,19 @@
         });
       }
     }
+    const bands = [];
+    for (const p of samples) {
+      if (!bands.length || bands.at(-1).front !== p.plane) {
+        if (bands.length) bands.at(-1).points.push(p);
+        bands.push({ front: p.plane, points: [] });
+      }
+      bands.at(-1).points.push(p);
+    }
+    return { samples, bands };
+  }
+
+  function geometry(word) {
+    const {w,h} = word;
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(1800000 / (w*h)));
     for (const canvas of sheets) {
       canvas.width = Math.round(w*ratio);
@@ -141,15 +216,7 @@
         radius: (.403+size*1.177)*factor, light: random() > .886,
       });
     }
-    const bands = [];
-    for (const p of samples) {
-      if (!bands.length || bands.at(-1).front !== p.plane) {
-        if (bands.length) bands.at(-1).points.push(p);
-        bands.push({ front: p.plane, points: [] });
-      }
-      bands.at(-1).points.push(p);
-    }
-    return { w, h, samples, strands, bands, cells };
+    return { w, h, ...thread(word), strands, cells };
   }
 
   function ribbon(pen, points, color, width, offset) {
@@ -246,22 +313,24 @@
     }
   }
 
-  function animating() {
-    return visible && !paused && !motion.matches && !contrast.matches && !document.hidden && !stage.inert;
+  function canMove() {
+    return visible && !motion.matches && !contrast.matches && !document.hidden && !stage.inert;
   }
 
   function play(now) {
     frame = null;
-    if (!animating()) return;
-    if (last != null) beat += Math.min(100, Math.max(0, now-last))/duration;
+    if (!canMove()) return;
+    if (!paused && last != null) beat += Math.min(100, Math.max(0, now-last))/duration;
     last = now;
+    if (change) morph(now);
     paint();
-    frame = requestAnimationFrame(play);
+    if (!paused || change) frame = requestAnimationFrame(play);
   }
 
   function sync() {
     cancelAnimationFrame(frame);
     last = frame = null;
+    if (change && !canMove()) finish();
     if (!back || !front || contrast.matches) {
       button.hidden = true;
       flow.classList.remove("live");
@@ -277,15 +346,23 @@
       " Drag across it to adjust the pulse. Use the slider in Blood Sans to set a precise rate.";
     if (!visible || document.hidden || stage.inert) return;
     if (!flow.clientWidth || !flow.clientHeight) return;
-    mesh = geometry();
+    const word = measure();
+    if (change && (word.w !== change.to.w || word.h !== change.to.h)) finish();
+    mesh = geometry(change?.current || word);
     paint();
-    if (animating()) frame = requestAnimationFrame(play);
+    if (canMove() && (!paused || change)) frame = requestAnimationFrame(play);
   }
 
   function toggle() {
     if (motion.matches) beat += .25;
     else paused = !paused;
     sync();
+  }
+
+  function underline() {
+    const selected = cuts.querySelector('[aria-pressed="true"]');
+    cuts.style.setProperty("--offset", selected.offsetLeft + "px");
+    cuts.style.setProperty("--length", selected.offsetWidth + "px");
   }
 
   async function select(cut) {
@@ -300,9 +377,19 @@
         return;
       }
     }
-    if (chosen !== ticket) return;
+    if (chosen !== ticket || stage.dataset.cut === key) return;
+    const [current] = cutsByName[stage.dataset.cut];
+    const ready = document.fonts?.check(`700 64px "${current}"`) && masters[family] && masters[current];
+    const from = ready && canMove() && back && front && (change?.current || measure(true));
     stage.dataset.cut = key;
+    if (from) {
+      change = { from, current: from, to: measure(true) };
+      drawLetters(from);
+      flow.classList.add("changing");
+    }
     for (const option of cuts.children) option.setAttribute("aria-pressed", option === cut);
+    cuts.classList.add("moving");
+    underline();
     tryLink.dataset.family = key;
     tryLink.querySelector("span").textContent = "Try " + (key === "blood" ? "Blood" : cut.textContent);
     sync();
@@ -310,6 +397,8 @@
 
   for (const cut of cuts.children) cut.addEventListener("click", () => select(cut));
   cuts.hidden = false;
+  new ResizeObserver(underline).observe(cuts);
+  underline();
   button.addEventListener("click", toggle);
   bpm.addEventListener("input", tempo);
   for (const step of steps) step.addEventListener("click", () => {
@@ -355,6 +444,10 @@
   const size = new ResizeObserver(() => { if (visible) sync(); });
   size.observe(flow);
   size.observe(title);
+  // Reversing a collection switch can reactivate a still-visible stage.
+  new MutationObserver(() => {
+    if (!stage.inert && visible) sync();
+  }).observe(stage, { attributeFilter: ["inert"] });
   stage.addEventListener("retire", () => {
     visible = false;
     drag = mesh = null;

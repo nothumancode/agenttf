@@ -103,7 +103,12 @@
       tick(600);
       check(last === paint() && !frames.size, "Pause did not keep the last frame");
     }
+    const curve = find(".lettering path");
+    const path = () => curve.getAttribute("d");
+    const stopped = () => !frames.size && !path() && !flow.classList.contains("changing") &&
+      view.getComputedStyle(title).opacity === "1";
     for (const cut of cuts) {
+      const same = current()[0] === cut;
       cut.click();
       await until(() => current()[0] === cut, "The selected cut did not appear");
       const key = cut.dataset.cut;
@@ -113,6 +118,43 @@
       check(css.fontFamily.split(",")[0].replace(/['"]/g, "") === name && css.fontWeight === "700",
         "Headline does not use the chosen Bold face");
       check(current().length === 1 && title.getBoundingClientRect().width <= flow.clientWidth, "Clipped title");
+      if (reduced || same) {
+        check(stopped(), "An unnecessary transition ran");
+        continue;
+      }
+      check(frames.size === 1 && css.opacity === "0" && path(), "No vector transition");
+      tick(0);
+      const start = path(), original = paint();
+      tick(310);
+      const middle = path();
+      const ink = curve.getBBox();
+      check(start !== middle && middle.split("M").length === 11 && !middle.includes("NaN"),
+        "The contours did not interpolate");
+      check(ink.x > 0 && ink.x + ink.width < flow.clientWidth && ink.width > flow.clientWidth * .5,
+        "The intermediate lettering is clipped");
+      check(original !== paint() && frames.size === 1, "The thread did not follow the counters");
+      tick(290);
+      check(middle !== path(), "The shape stopped halfway");
+      tick(50);
+      check(stopped(), "Native type or paused state did not return");
+    }
+    if (!reduced) {
+      cuts[0].click();
+      await until(() => current()[0] === cuts[0], "Missing Display");
+      tick(0);
+      tick(220);
+      const midway = path();
+      cuts[1].click();
+      await until(() => current()[0] === cuts[1], "Missing reversal");
+      check(midway && path() === midway && frames.size === 1, "Reversal jumped to an endpoint");
+      tick(0);
+      tick(290);
+      check(path() !== midway, "Reversal did not advance");
+      pulse.click();
+      tick(400);
+      check(!path() && frames.size === 1, "Running animation stalled after a change");
+      pulse.click();
+      check(stopped(), "Finishing the new cut left a second clock");
     }
     cuts[1].click();
     cuts[2].click();
@@ -120,8 +162,8 @@
     find("#blood .try").click();
     check(view.location.hash === "#tester" && find("#family").value === "blood-sans", "Try Sans was misdirected");
     stage.dispatchEvent(new view.Event("retire"));
-    check(!frames.size, "The off-stage animation is still running");
-    return "Blood WebAssembly, rate controls, both layers, four headline cuts, pause, reduced motion and tester";
+    check(stopped(), "The off-stage animation is still running");
+    return "Blood WebAssembly, rate controls, both layers, four outlines, reversal, pause, reduced motion and tester";
   }
   const result = document.querySelector("#result");
   run().then(summary => result.textContent = "PASS — " + summary)

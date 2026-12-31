@@ -60,6 +60,12 @@ def shape(font, text, kern=True):
     return [(g.codepoint, p.x_advance) for g, p in zip(buf.glyph_infos, buf.glyph_positions, strict=True)]
 
 
+def test_specimen_uses_the_released_bold_contours():
+    site = HERE.parent / "site"
+    actual = subprocess.check_output([sys.executable, site / "blood_outlines.py"])
+    assert json.loads(actual) == json.loads((site / "blood-outlines.json").read_bytes())
+
+
 def test_kit_and_isolated_rebuild(tmp_path):
     kit = OUTPUT / "Blood.zip"
     assert kit.with_suffix(".zip.sha256").read_text() == f"{sha256(kit.read_bytes()).hexdigest()}  Blood.zip\n"

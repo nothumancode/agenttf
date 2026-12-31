@@ -220,6 +220,16 @@ class PublicShowcaseTest(unittest.TestCase):
             self.assertEqual(html.count(f'data-family="{key}"'), 1)
             self.assertIn(f'id="{key}"', html)
         self.assertIn('href="https://blood-lang.org/"', html)
+        pulse = (self.output / "pulse.js").read_text()
+        self.assertIn(f'src="{self.asset_url("pulse.js")}"', html)
+        self.assertNotIn("{/* Blood outlines */}", pulse)
+        masters = json.loads(re.search(r"const masters = (.*);", pulse)[1])
+        self.assertEqual(list(masters), ["Blood", "Blood Mono", "Blood Sans", "Blood Serif"])
+        for glyph, count in zip("BLOD", (3, 1, 2, 2)):
+            groups = [[len(path) for path in face[glyph]] for face in masters.values()]
+            self.assertEqual(len(groups[0]), count)
+            self.assertTrue(all(group == groups[0] for group in groups))
+            self.assertTrue(all(n > 2 and n % 4 == 2 for n in groups[0]))
         self.assertIn(f'data-module="{self.asset_url("pulse/pulse.wasm")}"', html)
         self.assertIn(f'href="{self.asset_url("pulse/pulse.blood")}" download', html)
         self.assertTrue((self.output / "pulse/pulse.wasm").read_bytes().startswith(b"\x00asm"))

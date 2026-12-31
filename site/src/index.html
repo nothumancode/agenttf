@@ -365,7 +365,8 @@ a light foot first, and then a heavy one.
     <section id="blood" class="collection" aria-labelledby="blood-title" data-cut="blood">
       <div class="flow" data-module="pulse/pulse.wasm">
         <canvas class="far" aria-hidden="true"></canvas>
-        <h2 id="blood-title">BLOOD</h2>
+        <h2 id="blood-title" translate="no">BLOOD<span aria-hidden="true"></span></h2>
+        <svg class="lettering" aria-hidden="true"><path/></svg>
         <canvas class="near" aria-hidden="true"></canvas>
       </div>
       <div class="wrap caption">
@@ -454,7 +455,9 @@ a light foot first, and then a heavy one.
           <label for="sample">Type your own text</label>
           <button type="button" id="reset" hidden>Reset text <svg class="icon" aria-hidden="true"><use href="#replay"/></svg></button>
         </div>
-        <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        <div class="sample-area">
+          <textarea id="sample" rows="3" aria-busy="true" aria-describedby="detail" spellcheck="false" autocomplete="off">The eye completes the orbit.</textarea>
+        </div>
         <p id="detail" role="status">Astra’s O breaks into two arcs. The dot on the i echoes its four-pointed asterisk.</p>
         <div class="comparison" hidden>
           <div class="desk-title">
