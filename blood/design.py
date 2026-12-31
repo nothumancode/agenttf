@@ -78,7 +78,7 @@ class Design:
 
     @property
     def pressure(self):
-        return self.choose(0.26, 0.96, 0.19, 0.34)
+        return self.choose(0.46, 0.96, 0.19, 0.34)
 
     def choose(self, sans, display, mono, serif):
         return display if self.display else mono if self.mono else serif if self.serif else sans
@@ -89,7 +89,12 @@ class Design:
             return mono
         base = self.choose(sans, display, mono, serif or sans)
         expansion = self.choose((-12, 0, 12, 39), (-31, 0, 26, 69), (), (-14, 0, 13, 41))
-        return round((base + expansion[self.index]) * (0.963 if self.italic else 1))
+        width = base + expansion[self.index]
+        # Widen the space between the Display strokes before drawing them.
+        # Keeping s and h fixed opens the counters without thickening the ink.
+        if self.display:
+            width *= 1.025
+        return round(width * (0.963 if self.italic else 1))
 
     def dot(self, x, y, size=None):
         w = size or self.s * 0.82 + 43

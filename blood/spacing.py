@@ -12,12 +12,13 @@ from .terminal import CELL
 
 def sides(d, ch):
     # Stems, round sides, short tips, and diagonals require different amounts of paper.
-    delta = (4, 0, -3, -6)[d.index]
-    stem = d.choose(76, 33, 0, 32) + delta
-    curved = d.choose(48, 23, 0, 43) + delta
-    end = d.choose(29, 19, 0, 29) + delta
-    angled = d.choose(16, 17, 0, 19) + delta * 0.5
-    normal = d.choose(58, 27, 0, 43) + delta
+    # Keep a visible seam between adjacent Display bowls, even in Bold.
+    delta = (2, 0, -1, -2)[d.index] if d.display else (4, 0, -3, -6)[d.index]
+    stem = d.choose(76, 47, 0, 32) + delta
+    curved = d.choose(48, 41, 0, 43) + delta
+    end = 29 + delta
+    angled = d.choose(16, 25, 0, 19) + delta * 0.5
+    normal = d.choose(58, 40, 0, 43) + delta
     if not ch.isalpha() or ch in "λπΩΔ":
         if ch in ".,;:":
             return (normal + 9, normal + 9)
@@ -62,7 +63,7 @@ def sides(d, ch):
 def fit_outline(d, ch, outline, base):
     """Space the plain letter before adding accents. Preserve letter widths under accents."""
     if ch.isspace():
-        return outline, CELL if d.mono else d.choose(260, 203, 600, 243)
+        return outline, CELL if d.mono else d.choose(260, 225, 600, 243)
     lean = d.lean
     plain = normalize("NFD", ch)[0]
     if ch in "—_":
@@ -84,10 +85,10 @@ def fit_outline(d, ch, outline, base):
     left, right = sides(d, plain)
     width = round(x1 - x0 + left + right)
     if plain in "0123456789":
-        width = round(d.width(589, 523, 600, 563))
+        width = round(d.width(589, 545, 600, 563))
         left = (width - (x1 - x0)) / 2
     if ch in "+<=>¬±×÷∈∉−≈≔≠≡≤≥":
-        width = d.choose(616, 565, CELL, 599)
+        width = d.choose(616, 590, CELL, 599)
         left = (width - (x1 - x0)) / 2
     if ch != plain:
         # An accent on a narrow i can be wider than the base letter. Make
@@ -101,7 +102,7 @@ def fit_outline(d, ch, outline, base):
 
 
 def end_margin(d):
-    return 18 if d.display else 28
+    return 24 if d.display else 28
 
 
 KERN = (

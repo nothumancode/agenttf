@@ -411,7 +411,7 @@ def lower(d, ch):
     if ch == "e":
         return e_shape(d, d.width(458, 425, 454, 438), s, t)
     if ch in "nmhu":
-        w = d.width(701, 636, 510, 709) if ch == "m" else d.width(433, 419, 440, 437)
+        w = d.width(701, 647, 510, 709) if ch == "m" else d.width(433, 419, 440, 437)
         return shoulder(d, ch, w, s, t)
     if ch in "iljıȷ":
         return dotted(d, ch, s, t)

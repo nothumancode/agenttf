@@ -1,6 +1,14 @@
-"""The site reads this roster without loading the drawing tools."""
+"""The family and style roster shared by all builds."""
 
-FAMILIES = ("Blood", "Blood Mono", "Blood Sans", "Blood Serif")
+VERSION = "1.100"
+# Individual face revisions change only when their designs do.
+FAMILY_VERSIONS = {
+    "Blood": VERSION,
+    "Blood Mono": "1.000",
+    "Blood Sans": VERSION,
+    "Blood Serif": "1.000",
+}
+FAMILIES = tuple(FAMILY_VERSIONS)
 STYLES = (
     ("Light", 300, False),
     ("LightItalic", 300, True),
