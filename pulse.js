@@ -35,6 +35,7 @@
   let pressure = p => bump((p - .22) * 5) + .38 * bump((p - .56) * 4);
   let duration, frame, last, drag, mesh, loading;
   let visible = false, paused = false, chosen = 0, beat = 0;
+  let slowFrames = 0, lighter = false;
 
   async function startClock() {
     try {
@@ -184,7 +185,7 @@
 
   function geometry(word) {
     const {w,h} = word;
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(1800000 / (w*h)));
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(1800000 / (w*h))) * (lighter ? .72 : 1);
     for (const canvas of sheets) {
       canvas.width = Math.round(w*ratio);
       canvas.height = Math.round(h*ratio);
@@ -196,19 +197,23 @@
     }
     const count = clamp(Math.round(w*.055), 44, 90);
     const strands = [];
+    const stride = lighter ? (count >= 60 ? 3 : 2) : 1;
     const factor = clamp(w/1240, .662, 1.31);
     for (let i = 0; i < count; i++) {
+      if (i % stride && i !== count-1) continue;
       const s = 2*i/(count-1) - 1;
       const hot = (.5+.5*Math.cos(s*8.2+1.322))**3;
       const texture = .5 + .5*Math.sin(i*249.137);
       const ink = `rgb(${133+129*hot+62*texture} ${3+42*hot} ${17+41*hot})`;
-      strands.push({s, ink, width: (.59+texture*.99)*factor, offset: Math.sin(i*212)*.018});
+      const width = (.59+texture*.99) * factor * (1 + .26 * (stride-1));
+      strands.push({s, ink, width, offset: Math.sin(i*212)*.018});
     }
     // A repeatable scatter. More distant motes are smaller and slower.
     let seed = 4843;
     const random = () => ((seed = (Math.imul(seed, 1664525)+1013904223) >>> 0) / 4294967296);
     const cells = [];
-    for (let i = 0; i < Math.round(w*1.28); i++) {
+    const motes = Math.round(w * (lighter ? .68 : 1.28));
+    for (let i = 0; i < motes; i++) {
       const size = random()**3;
       cells.push({
         phase: random(), speed: .08 + random()*.099 + size*.039,
@@ -320,7 +325,19 @@
   function play(now) {
     frame = null;
     if (!canMove()) return;
-    if (!paused && last != null) beat += Math.min(100, Math.max(0, now-last))/duration;
+    if (!paused && last != null) {
+      const elapsed = Math.max(0, now-last);
+      beat += Math.min(100, elapsed)/duration;
+      // Ease sustained rasterization pressure without touching the type,
+      // changing the clock or making a single dropped frame change the art.
+      if (!lighter && !change) {
+        slowFrames = elapsed > 48 ? slowFrames + 1 : 0;
+        if (slowFrames === 12) {
+          lighter = true;
+          mesh = geometry(measure());
+        }
+      }
+    }
     last = now;
     if (change) morph(now);
     paint();
@@ -347,6 +364,8 @@
     if (!visible || document.hidden || stage.inert) return;
     if (!flow.clientWidth || !flow.clientHeight) return;
     const word = measure();
+    slowFrames = 0;
+    if (motion.matches || !mesh || word.w !== mesh.w || word.h !== mesh.h) lighter = false;
     if (change && (word.w !== change.to.w || word.h !== change.to.h)) finish();
     mesh = geometry(change?.current || word);
     paint();
