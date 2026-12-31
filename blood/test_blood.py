@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unicodedata
 from hashlib import sha256
+from io import BytesIO
 from math import radians, tan
 from pathlib import Path
 from zipfile import ZipFile
@@ -16,7 +17,7 @@ import pathops
 import pytest
 import uharfbuzz as hb
 from fontTools.pens.areaPen import AreaPen
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTCollection, TTFont
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "dist" / "blood"
@@ -26,6 +27,7 @@ PROFILES = {
     "Blood Sans": (530, 716, 9),
     "Blood Serif": (486, 694, 11),
 }
+VERSIONS = {"Blood": "1.100", "Blood Mono": "1.000", "Blood Sans": "1.100", "Blood Serif": "1.000"}
 STYLES = {
     "Light": (300, False),
     "LightItalic": (300, True),
@@ -66,11 +68,37 @@ def test_specimen_uses_the_released_bold_contours():
     assert json.loads(actual) == json.loads((site / "blood-outlines.json").read_bytes())
 
 
+def test_install_collection(tmp_path):
+    """Resolve each index and check that the collection preserves the original TTF."""
+    manifest = json.loads((OUTPUT / "manifest.json").read_bytes())["collection"]
+    assert manifest["file"] == "Blood.ttc"
+    faces = manifest["faces"]
+    assert faces[0] == "Blood-Regular.ttf"
+    assert sorted(faces) == sorted(file(*cut).name for cut in CUTS)
+    path = OUTPUT / manifest["file"]
+    data = path.read_bytes()
+    ots.sanitize(str(path), str(tmp_path / "verified.ttc"), check=True)
+    with TTCollection(path, lazy=True, recalcTimestamp=False, checkChecksums=2) as ttc:
+        assert len(ttc) == len(CUTS)
+        for i, (member, name) in enumerate(zip(ttc.fonts, faces, strict=True)):
+            # Save before reading tables so only offsets and checksums are rebuilt.
+            standalone = BytesIO()
+            member.save(standalone)
+            assert standalone.getvalue() == (OUTPUT / name).read_bytes()
+            source = hb.Face(standalone.getvalue())
+            face = hb.Face(data, i)
+            assert face.get_name(6) == source.get_name(6)
+            assert shape(hb.Font(face), SAMPLE) == shape(hb.Font(source), SAMPLE)
+            installed = ft.Face(str(path), index=i)
+            assert installed.num_faces == len(CUTS)
+            assert installed.postscript_name.decode() == face.get_name(6)
+
+
 def test_kit_and_isolated_rebuild(tmp_path):
     kit = OUTPUT / "Blood.zip"
     assert kit.with_suffix(".zip.sha256").read_text() == f"{sha256(kit.read_bytes()).hexdigest()}  Blood.zip\n"
     fonts = [file(*cut).with_suffix(ext).name for cut in CUTS for ext in (".ttf", ".woff2")]
-    entries = [*fonts, "OFL.txt", "README.md", "manifest.json"]
+    entries = ["Blood.ttc", "OFL.txt", "README.md", "manifest.json", *fonts]
     with ZipFile(kit) as z:
         assert sorted(z.namelist()) == sorted([*entries, "SHA256SUMS"])
         assert len({z.read(f) for f in fonts}) == 64
@@ -78,7 +106,8 @@ def test_kit_and_isolated_rebuild(tmp_path):
             assert z.read(name) == (OUTPUT / name).read_bytes()
         assert z.read("SHA256SUMS").decode() == "".join(f"{sha256(z.read(f)).hexdigest()}  {f}\n" for f in entries)
         m = json.loads(z.read("manifest.json"))
-    assert (m["family"], m["version"], m["license"], m["characters"]) == ("Blood", "1.000", "OFL-1.1", 424)
+    assert (m["family"], m["version"], m["license"], m["characters"]) == ("Blood", "1.100", "OFL-1.1", 424)
+    assert {row["family"]: row["version"] for row in m["families"]} == VERSIONS
     assert [(f["family"], f["characters"]) for f in m["families"]] == [
         ("Blood", 424),
         ("Blood Mono", 584),
@@ -119,7 +148,9 @@ def test_exports_and_style_linking(family, style, tmp_path):
         assert name(2) == (label if weight == 700 else "Italic" if italic else "Regular")
         assert (name(4), name(16), name(17)) == (family + " " + label, family, label)
         assert name(6) == f"{family.replace(' ', '')}AgenTTF-{style}"
-        assert name(3) == "1.000;NTHC;" + name(6) and name(5) == "Version 1.000"
+        version = VERSIONS[family]
+        assert name(3) == f"{version};NTHC;" + name(6) and name(5) == "Version " + version
+        assert f"{f['head'].fontRevision:.3f}" == version
         assert "SIL Open Font License" in name(13) and name(14) == "https://openfontlicense.org/"
         assert f["head"].macStyle == (weight == 700) + 2 * italic
         assert f["post"].italicAngle == -angle * italic
@@ -175,6 +206,38 @@ def outline(f, ch):
     p = pathops.Path()
     glyphs[f.getBestCmap()[ord(ch)]].draw(p.getPen(glyphSet=glyphs))
     return p
+
+
+@pytest.mark.parametrize("style", ["Light", "Regular", "Medium", "Bold"])
+def test_display_spacing_and_sans_counters(style):
+    def taper(font, ch):
+        hole = min(outline(font, ch).contours, key=lambda p: abs(p.area))
+        l, b, r, t = hole.bounds
+        y = t - (t - b) * 0.1
+        return sum(hole.contains((x, y)) for x in range(round(l), round(r))) / (r - l)
+
+    with TTFont(file("Blood", style)) as display, TTFont(file("Blood Sans", style)) as sans:
+        for ch in "onm":
+            glyph = display["glyf"][ch]
+            gap = display["hmtx"][ch][0] - (glyph.xMax - glyph.xMin)
+            # At least one pixel of nominal clearance at a 14 px setting.
+            assert gap * 14 >= display["head"].unitsPerEm
+        for ch in "Oobdpqg":
+            # The opening is more pointed than 1.000 Sans (~50% here)
+            # and still substantially rounder than the display cut.
+            assert taper(display, ch) < 0.30
+            assert 0.37 < taper(sans, ch) < 0.45
+
+
+def test_sans_ui_text_keeps_its_original_widths():
+    # Shaped advances in font units from the 1.000 release, including kerning.
+    expected = {
+        "Light": 9029, "LightItalic": 9004, "Regular": 9137, "Italic": 9100,
+        "Medium": 9261, "MediumItalic": 9224, "Bold": 9604, "BoldItalic": 9554,
+    }
+    for style, width in expected.items():
+        font = hb.Font(hb.Face(file("Blood Sans", style).read_bytes()))
+        assert sum(dx for _, dx in shape(font, "Book a room · 08:00")) == width
 
 
 @pytest.mark.parametrize("family", PROFILES)

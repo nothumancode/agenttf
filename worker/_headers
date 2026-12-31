@@ -19,3 +19,8 @@
 
 /pulse/*
   Cache-Control: public, max-age=86400
+
+/Blood.ttc
+  Content-Type: font/collection
+  Content-Disposition: attachment; filename="Blood.ttc"
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

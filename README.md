@@ -133,7 +133,7 @@ WOFF2s, the OFL, a README, a manifest and checksums. See the
 
 ## Blood
 
-**Blood 1.000** takes its cue from the [Blood programming language](https://blood-lang.org/).
+**Blood 1.100** takes its cue from the [Blood programming language](https://blood-lang.org/).
 The mark inside the zero of **Blood Mono** and the dot over the i of **Blood Sans**
 become the open spaces in the two O’s of **Blood**. **Blood Serif** carries the
 same shape into a reading face with flared feet.
@@ -149,9 +149,11 @@ uv run --frozen pytest -q blood/test_blood.py
 (cd dist/blood && sha256sum --check Blood.zip.sha256)
 ```
 
-The standalone `dist/blood/Blood.zip` includes 32 TTFs, the 32 matching
-WOFF2s, OFL, guide, manifest and checksums. The [Blood guide](blood/README.md)
-covers installation, character support and web use.
+Open [Blood.ttc](https://agenttf.nothuman.work/Blood.ttc) in your font
+manager to install all 32 styles together. Disable previous Blood fonts
+before switching. The full `dist/blood/Blood.zip` also includes the collection,
+32 individual TTFs, 32 matching WOFF2s, the OFL, a guide and checksums.
+The [Blood guide](blood/README.md) covers character support and web use.
 
 ## Install or embed the public Codex text edition
 
@@ -169,9 +171,9 @@ the OFL/copyright notice, the public source URLs and archive SHA-256 pins in
 `sources.json`, and a file manifest. After unzipping, run
 `sha256sum --check SHA256SUMS`. The workflow rebuilds all six kits, compares
 their bytes, and attaches `Astra.zip`, `Codex-Fonts.zip`, `Opus.zip`, `Fable.zip`,
-`Sonnet.zip`, `Blood.zip` and the matching `.zip.sha256` files to its runs. Download all twelve and run
-`sha256sum --check Astra.zip.sha256 Codex-Fonts.zip.sha256 Opus.zip.sha256 Fable.zip.sha256 Sonnet.zip.sha256 Blood.zip.sha256` to verify the archives before
-unzipping. Run artifacts expire and require GitHub sign-in. The workflow
+`Sonnet.zip`, `Blood.zip`, `Blood.ttc` and their matching `.sha256` files.
+Download the archives or collection you want with their checksums and run
+`sha256sum --check *.sha256` in that folder before installing. Run artifacts expire and require GitHub sign-in. The workflow
 does not publish a Release or Pages.
 
 Install the files in **dist/public/ttf/** using your operating system's font

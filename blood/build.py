@@ -9,16 +9,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTCollection, TTFont
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "dist" / "blood"
 if __package__ in (None, ""):
     sys.path.insert(0, str(HERE.parent))
 
-from blood.font import MAKER, VERSION, compile_face
+from blood.font import MAKER, compile_face
 from blood.repertoire import CELLS, TEXT
-from blood.styles import FAMILIES, STYLES
+from blood.styles import FAMILIES, FAMILY_VERSIONS, STYLES, VERSION
 from blood.terminal import CELL
 
 
@@ -48,12 +48,27 @@ def make_cut(job):
     }
 
 
+def collection(folder, styles):
+    """Keep Regular first for applications that only display the default face."""
+
+    def order(row):
+        return FAMILIES.index(row["family"]), row["weight"] not in (400, 700), row["weight"], row["italic"]
+
+    faces = [row["ttf"] for row in sorted(styles, key=order)]
+    with TTCollection() as ttc:
+        for name in faces:
+            ttc.fonts.append(TTFont(folder / name, lazy=True, recalcTimestamp=False))
+        ttc.save(folder / "Blood.ttc", shareTables=True)
+    return {"file": "Blood.ttc", "faces": faces}
+
+
 def package(folder, styles):
     families = []
     for name, role in zip(FAMILIES, ("display", "mono", "sans", "serif"), strict=True):
         prefix = name.replace(" ", "")
         row = {
             "family": name,
+            "version": FAMILY_VERSIONS[name],
             "key": key(name),
             "role": role,
             "prefix": prefix,
@@ -70,13 +85,15 @@ def package(folder, styles):
         "designer": MAKER,
         "license": "OFL-1.1",
         "characters": len(TEXT),
+        "collection": collection(folder, styles),
         "families": families,
         "styles": styles,
     }
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    for file in ("OFL.txt", "README.md"):
-        shutil.copyfile(HERE / file, folder / file)
-    files = [style[fmt] for style in styles for fmt in ("ttf", "woff2")] + ["OFL.txt", "README.md", "manifest.json"]
+    shutil.copyfile(HERE / "OFL.txt", folder / "OFL.txt")
+    shutil.copyfile(HERE / "README.md", folder / "README.md")
+    files = ["Blood.ttc", "OFL.txt", "README.md", "manifest.json"]
+    files.extend(style[fmt] for style in styles for fmt in ("ttf", "woff2"))
 
     def checksum(name):
         return f"{sha256((folder / name).read_bytes()).hexdigest()}  {name}\n"

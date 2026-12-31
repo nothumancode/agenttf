@@ -73,10 +73,15 @@ class PublicShowcaseTest(unittest.TestCase):
                                        "postscript": f"{prefix}AgenTTF-{style}",
                                        "css": {"font-weight": weight, "font-style": slant},
                                        "ttf": f"{stem}.ttf", "woff2": f"{stem}.woff2"})
-                files["manifest.json"] = json.dumps({
+                metadata = {
                     "family": collection, "version": "2.000" if collection == "Opus" else "1.000",
                     "license": "OFL-1.1", "families": families, "styles": styles,
-                }).encode()
+                }
+                if collection == "Blood":
+                    files["Blood.ttc"] = b"ttcf\x00\x01\x00\x00" + len(styles).to_bytes(4, "big")
+                    metadata["version"] = "1.100"
+                    metadata["collection"] = {"file": "Blood.ttc", "faces": [s["ttf"] for s in styles]}
+                files["manifest.json"] = json.dumps(metadata).encode()
                 if collection == "Opus":
                     self.opus_files = files
                 elif collection == "Fable":
@@ -202,7 +207,7 @@ class PublicShowcaseTest(unittest.TestCase):
         self.assertIn('href="Sonnet-OFL.txt"', html)
         self.assertEqual(html.count('href="Sonnet.zip" download'), 2)
         self.assertIn('href="Sonnet.zip.sha256" download', html)
-        self.assertEqual(html.count("1.000 · 32 TTFs + 32 WOFF2s"), 3)
+        self.assertEqual(html.count("1.000 · 32 TTFs + 32 WOFF2s"), 2)
         for key in ("sonnet", "sonnet-mono", "sonnet-sans", "sonnet-serif"):
             self.assertEqual(html.count(f'data-family="{key}"'), 1)
             self.assertIn(f'id="{key}"', html)
@@ -210,11 +215,13 @@ class PublicShowcaseTest(unittest.TestCase):
     def test_blood_proofs_and_clock_are_self_contained(self):
         self.build()
         html = (self.output / "index.html").read_text()
-        for file in ("Blood.zip", "Blood.zip.sha256"):
+        for file in ("Blood.ttc", "Blood.zip", "Blood.zip.sha256"):
             self.assertEqual((self.output / file).read_bytes(), (self.blood / file).read_bytes())
         self.assertEqual((self.output / "Blood-OFL.txt").read_bytes(), b"blood notice")
         self.assertIn('href="Blood-OFL.txt"', html)
-        self.assertEqual(html.count('href="Blood.zip" download'), 2)
+        self.assertIn("1.100 · Open Blood.ttc to install all 32 styles.", html)
+        self.assertEqual(html.count('href="Blood.ttc" download'), 2)
+        self.assertIn('href="Blood.zip" download', html)
         self.assertIn('href="Blood.zip.sha256" download', html)
         for key in ("blood", "blood-mono", "blood-sans", "blood-serif"):
             self.assertEqual(html.count(f'data-family="{key}"'), 1)
@@ -481,10 +488,22 @@ class PublicShowcaseTest(unittest.TestCase):
             self.build()
         self.assertFalse(self.output.exists())
 
+    def test_blood_collection_must_include_the_complete_roster(self):
+        wrong = b"ttcf\x00\x01\x00\x00" + (31).to_bytes(4, "big")
+        self.write_kit(self.blood, "Blood", {**self.blood_files, "Blood.ttc": wrong})
+        with self.assertRaisesRegex(ValueError, "Blood.ttc"):
+            self.build()
+        metadata = json.loads(self.blood_files["manifest.json"])
+        metadata["collection"]["faces"].pop()
+        self.write_kit(self.blood, "Blood", {**self.blood_files, "manifest.json": json.dumps(metadata).encode()})
+        with self.assertRaisesRegex(ValueError, "Unexpected collection"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
     def test_mixed_blood_files_do_not_replace_a_good_stage(self):
         self.build()
         original = (self.output / "Blood.zip").read_bytes()
-        for file in ("Blood-Medium.woff2", "BloodMono-Italic.ttf", "BloodSerif-Light.woff2",
+        for file in ("Blood.ttc", "Blood-Medium.woff2", "BloodMono-Italic.ttf", "BloodSerif-Light.woff2",
                      "manifest.json", "OFL.txt", "Blood.zip.sha256"):
             with self.subTest(file=file):
                 path = self.blood / file

@@ -19,9 +19,9 @@ from .pen import box, cut, diagonal, move
 from .repertoire import CELLS, TEXT
 from .signs import rule
 from .spacing import apply_kerning, fit_outline
+from .styles import FAMILY_VERSIONS
 from .terminal import BOTTOM, CELL, TOP
 
-VERSION = "1.000"
 HOME = "https://github.com/nothumancode/agenttf"
 MAKER = "The Blood Project Authors"
 COPYRIGHT = f"Copyright 2026 {MAKER} ({HOME})"
@@ -113,6 +113,7 @@ def names(builder, d, style):
     # Keep legacy Regular, Italic, Bold, Bold Italic linking, with Light and
     # Medium as their own pairs. Modern menus see the one eight-cut family.
     family, weight, italic = d.family, d.weight, d.italic
+    version = FAMILY_VERSIONS[family]
     label = style.replace("Italic", " Italic").strip()
     group = family + {300: " Light", 500: " Medium"}.get(weight, "")
     ps = f"{family.replace(' ', '')}AgenTTF-{style}"
@@ -121,9 +122,9 @@ def names(builder, d, style):
             "copyright": COPYRIGHT,
             "familyName": group,
             "styleName": label if weight == 700 else "Italic" if italic else "Regular",
-            "uniqueFontIdentifier": f"{VERSION};NTHC;{ps}",
+            "uniqueFontIdentifier": f"{version};NTHC;{ps}",
             "fullName": f"{family} {label}",
-            "version": "Version " + VERSION,
+            "version": "Version " + version,
             "psName": ps,
             "manufacturer": MAKER,
             "designer": "The Blood Project Authors for agenTTF",
@@ -156,7 +157,10 @@ def metadata(builder, d, style):
     italic, bold = d.italic, d.weight == 700
     names(builder, d, style)
     builder.updateHead(
-        fontRevision=float(VERSION), created=3881433600, modified=3881433600, macStyle=int(bold) + 2 * italic
+        fontRevision=float(FAMILY_VERSIONS[d.family]),
+        created=3881433600,
+        modified=3881433600,
+        macStyle=int(bold) + 2 * italic,
     )
     builder.font.recalcTimestamp = False
     builder.setupOS2(

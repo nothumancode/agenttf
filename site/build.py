@@ -62,6 +62,10 @@ def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *
     files = {"OFL.txt": b""}
     if manifest:
         files["manifest.json"] = b""
+    if name == "Blood":
+        # TrueType Collection v1 with one entry for each family and style.
+        count = len(families) * len(STYLES)
+        files["Blood.ttc"] = b"ttcf\x00\x01\x00\x00" + count.to_bytes(4, "big")
     for family in families:
         for style in STYLES:
             files[f"{stem(family, style)}.woff2"] = b"wOF2"
@@ -83,6 +87,8 @@ def stage_kit(folder: Path, stage: Path, name: str, families: tuple[str, ...], *
         expected = [f"{digest}  {file}" for file, digest in digests.items()]
         if sorted(archive.read("SHA256SUMS").decode().splitlines()) != sorted(expected):
             raise ValueError(f"Invalid {name} checksum manifest")
+    if name == "Blood":
+        shutil.copyfile(folder / "Blood.ttc", stage / "Blood.ttc")
     shutil.copyfile(kit, stage / kit.name)
     shutil.copyfile(folder / "OFL.txt", stage / f"{name}-OFL.txt")
 
@@ -107,6 +113,11 @@ def kit_version(folder: Path, name: str, roster: tuple[str, ...]) -> str:
     ]
     if sorted(cuts) != sorted(expected):
         raise ValueError(f"Unexpected styles in {name} manifest")
+    if name == "Blood":
+        collection = metadata.get("collection", {})
+        if (collection.get("file") != "Blood.ttc"
+                or sorted(collection.get("faces", [])) != sorted(row[5] for row in expected)):
+            raise ValueError("Unexpected collection in Blood manifest")
     return metadata["version"]
 
 
