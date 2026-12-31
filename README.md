@@ -133,7 +133,7 @@ WOFF2s, the OFL, a README, a manifest and checksums. See the
 
 ## Blood
 
-**Blood 1.100** takes its cue from the [Blood programming language](https://blood-lang.org/).
+**Blood 1.101** takes its cue from the [Blood programming language](https://blood-lang.org/).
 The mark inside the zero of **Blood Mono** and the dot over the i of **Blood Sans**
 become the open spaces in the two O’s of **Blood**. **Blood Serif** carries the
 same shape into a reading face with flared feet.

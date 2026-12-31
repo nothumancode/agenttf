@@ -32,7 +32,8 @@ def loop(d, ch, w, s, t):
     cx = w * 0.56 + (w * 0.04 if d.display else 0)
     y = h * 0.485
     shoulder = h * (0.74 if d.italic else 0.828)
-    heel = h * (0.215 if d.italic else 0.173)
+    # Keep the lower join broad enough for the pointed Sans italic counter.
+    heel = h * (0.215 if d.italic and d.family != "Blood Sans" else 0.173)
     rim = path(
         (s * 0.561, h * 0.473),
         (s * 0.653, shoulder - 37),

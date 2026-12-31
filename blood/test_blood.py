@@ -27,7 +27,7 @@ PROFILES = {
     "Blood Sans": (530, 716, 9),
     "Blood Serif": (486, 694, 11),
 }
-VERSIONS = {"Blood": "1.100", "Blood Mono": "1.000", "Blood Sans": "1.100", "Blood Serif": "1.000"}
+VERSIONS = {"Blood": "1.100", "Blood Mono": "1.000", "Blood Sans": "1.101", "Blood Serif": "1.000"}
 STYLES = {
     "Light": (300, False),
     "LightItalic": (300, True),
@@ -106,7 +106,7 @@ def test_kit_and_isolated_rebuild(tmp_path):
             assert z.read(name) == (OUTPUT / name).read_bytes()
         assert z.read("SHA256SUMS").decode() == "".join(f"{sha256(z.read(f)).hexdigest()}  {f}\n" for f in entries)
         m = json.loads(z.read("manifest.json"))
-    assert (m["family"], m["version"], m["license"], m["characters"]) == ("Blood", "1.100", "OFL-1.1", 424)
+    assert (m["family"], m["version"], m["license"], m["characters"]) == ("Blood", "1.101", "OFL-1.1", 424)
     assert {row["family"]: row["version"] for row in m["families"]} == VERSIONS
     assert [(f["family"], f["characters"]) for f in m["families"]] == [
         ("Blood", 424),
@@ -227,6 +227,20 @@ def test_display_spacing_and_sans_counters(style):
             # and still substantially rounder than the display cut.
             assert taper(display, ch) < 0.30
             assert 0.37 < taper(sans, ch) < 0.45
+
+
+@pytest.mark.parametrize("style,margin", [
+    ("LightItalic", 16), ("Italic", 22), ("MediumItalic", 28), ("BoldItalic", 36),
+])
+def test_sans_italic_bowl_joins(style, margin):
+    # The lower join should carry about 30% of the nominal horizontal
+    # stroke. Expand the counter by that amount and check it stays inside.
+    with TTFont(file("Blood Sans", style)) as font:
+        for ch in "abdgqp":
+            hole, shell = sorted(outline(font, ch).contours, key=lambda p: abs(p.area))
+            hole.stroke(2 * margin, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+            spill = pathops.op(hole, shell, pathops.PathOp.DIFFERENCE)
+            assert len(spill) == 0, ch
 
 
 def test_sans_ui_text_keeps_its_original_widths():

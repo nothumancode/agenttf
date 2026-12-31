@@ -79,7 +79,7 @@ class PublicShowcaseTest(unittest.TestCase):
                 }
                 if collection == "Blood":
                     files["Blood.ttc"] = b"ttcf\x00\x01\x00\x00" + len(styles).to_bytes(4, "big")
-                    metadata["version"] = "1.100"
+                    metadata["version"] = "1.101"
                     metadata["collection"] = {"file": "Blood.ttc", "faces": [s["ttf"] for s in styles]}
                 files["manifest.json"] = json.dumps(metadata).encode()
                 if collection == "Opus":
@@ -219,7 +219,7 @@ class PublicShowcaseTest(unittest.TestCase):
             self.assertEqual((self.output / file).read_bytes(), (self.blood / file).read_bytes())
         self.assertEqual((self.output / "Blood-OFL.txt").read_bytes(), b"blood notice")
         self.assertIn('href="Blood-OFL.txt"', html)
-        self.assertIn("1.100 · Open Blood.ttc to install all 32 styles.", html)
+        self.assertIn("1.101 · Open Blood.ttc to install all 32 styles.", html)
         self.assertEqual(html.count('href="Blood.ttc" download'), 2)
         self.assertIn('href="Blood.zip" download', html)
         self.assertIn('href="Blood.zip.sha256" download', html)
