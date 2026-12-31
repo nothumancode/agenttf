@@ -38,7 +38,8 @@ preview after source edits. The local preview uses the self-contained build, so
 a new collection can be tested before its release is tagged.
 
 The Worker serves only the public page, artwork, scripts, notices, `cells.txt`
-the Blood source and pulse module, and the 176 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
+the Blood source and pulse module, the verified Blood.ttc desktop
+collection, and the 176 real WOFF2s. HTML revalidates and uses `no-transform` to prevent
 automatic script injection. Content-keyed fonts cache for a week, scripts,
 styles and SVGs for a day. Missing paths are 404s, not a fallback to the page.
 
@@ -46,8 +47,10 @@ ZIP and checksum paths redirect to a **pinned** GitHub Release, including
 `Codex-typefaces.zip` → `Codex-Fonts.zip`. There is no second copy in R2.
 The [stager](../worker/stage.py) checks the local ZIP hashes and the webfonts
 against those kits. Update [release.json](../worker/release.json) only from
-a verified public release. `worker:check` compares all twelve remote assets
-with the expected hashes and checksum text.
+a verified public release. `worker:check` compares the six remote
+ZIPs and their checksum files with the pins. The Worker serves
+`Blood.ttc` directly from the verified contents of `Blood.zip` after
+checking that the self-contained copy is identical.
 
 **Production only:** verify the account and the `agenttf` Worker’s exact
 [Custom Domain](../worker/wrangler.jsonc) before publishing. Provide
@@ -252,8 +255,9 @@ Open [#blood](https://agenttf.nothuman.work/#blood) and choose Display, Mono,
 Sans or Serif. Each headline uses the actual Bold webfont. Two canvases carry
 the red strands behind the word and in front of it. They change sides in the
 lower bowl of B, in the open space above the foot of L and inside O, O and D.
-The positions in `pulse.js` are measured from the start of the word in ems.
-If the Bold glyphs or their spacing change, recheck these positions.
+The browser measures the start of each letter and finds the centre of
+the second contour in B, O and D. These openings guide the thread as the
+lettering changes width. Keep the lower bowl second when editing B.
 
 On a change of face the letters move from B to D over 640 ms. Each stroke
 and counter follows the matching quadratic curves in the next face. The
@@ -350,5 +354,7 @@ Astra link, then re-grab the artwork or slider mid-return. Hold an arrow
 key, then release it. Follow each collection’s tester link and switch
 through all 176 faces with custom text. Check the actual font in the
 textarea's rendered text run and all four weight previews, not just the CSS family.
-Download all six ZIPs, compare them to their build outputs and verify
+Check that the Blood download and the collection inside its ZIP both
+match `dist/blood/Blood.ttc`. Download all six ZIPs, compare them to
+their build outputs and verify
 `sha256sum --check SHA256SUMS` in each extracted directory.

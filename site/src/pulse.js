@@ -19,13 +19,11 @@
   const contrast = matchMedia("(forced-colors: active)");
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  // These are the horizontal centres of the open spaces in BLOOD, in ems
-  // from the beginning of the shaped word. The B uses its lower bowl.
   const cutsByName = {
-    blood: ["Blood", .746, .289, 1.314, 1.911, 2.511],
-    "blood-mono": ["Blood Mono", .704, .294, 1.500, 2.100, 2.700],
-    "blood-sans": ["Blood Sans", .716, .342, 1.604, 2.363, 3.090],
-    "blood-serif": ["Blood Serif", .694, .378, 1.652, 2.413, 3.203],
+    blood: "Blood",
+    "blood-mono": "Blood Mono",
+    "blood-sans": "Blood Sans",
+    "blood-serif": "Blood Serif",
   };
 
   // Run the displayed Blood program. Keep an equivalent clock on browsers
@@ -69,22 +67,30 @@
   let change;
   function measure(withLetters = false) {
     const rect = flow.getBoundingClientRect();
-    const word = title.getBoundingClientRect();
-    const em = parseFloat(getComputedStyle(title).fontSize);
-    const [name, cap, b, left, right, end] = cutsByName[stage.dataset.cut];
-    const x = ems => word.left - rect.left + ems * em;
-    const guide = [cap * em, x(b), x((left + b) * .557), x(left), x(right), x(end)];
+    const master = masters[cutsByName[stage.dataset.cut]];
+    const unit = parseFloat(getComputedStyle(title).fontSize) / 1000;
+    const letters = [...title.firstChild.data];
+    const range = document.createRange();
+    const starts = letters.map((_, i) => {
+      range.setStart(title.firstChild, i);
+      range.setEnd(title.firstChild, i+1);
+      return range.getBoundingClientRect().left - rect.left;
+    });
+
+    // The second contour is the open space in O and D and the lower
+    // bowl of B. Follow the actual shapes and their kerned positions.
+    function center(i) {
+      const xs = master[letters[i]][1].filter((_, j) => j % 2 === 0);
+      return starts[i] + (Math.min(...xs) + Math.max(...xs)) * unit / 2;
+    }
+    const cap = Math.max(...master.B[0].filter((_, j) => j % 2 === 1)) * unit;
+    const b = center(0), left = center(2);
+    const guide = [cap, b, b + (left - b) * .59, left, center(3), center(4)];
     const result = { w: rect.width, h: rect.height, guide };
     if (withLetters) {
       const baseline = title.firstElementChild.getBoundingClientRect().top - rect.top;
-      const range = document.createRange();
-      result.letters = [...title.firstChild.data].map((letter, i) => {
-        range.setStart(title.firstChild, i);
-        range.setEnd(title.firstChild, i+1);
-        const start = range.getBoundingClientRect().left - rect.left;
-        return masters[name][letter].map(path => path.map((v, j) =>
-          j % 2 ? baseline - v * em / 1000 : start + v * em / 1000));
-      });
+      result.letters = letters.map((letter, i) => master[letter].map(path => path.map((v, j) =>
+        j % 2 ? baseline - v * unit : starts[i] + v * unit)));
     }
     return result;
   }
@@ -387,7 +393,7 @@
   async function select(cut) {
     const ticket = ++chosen;
     const key = cut.dataset.cut;
-    const [family] = cutsByName[key];
+    const family = cutsByName[key];
     if (document.fonts?.size) {
       try {
         await document.fonts.load(`700 64px "${family}"`);
@@ -397,7 +403,7 @@
       }
     }
     if (chosen !== ticket || stage.dataset.cut === key) return;
-    const [current] = cutsByName[stage.dataset.cut];
+    const current = cutsByName[stage.dataset.cut];
     const ready = document.fonts?.check(`700 64px "${current}"`) && masters[family] && masters[current];
     const from = ready && canMove() && back && front && (change?.current || measure(true));
     stage.dataset.cut = key;

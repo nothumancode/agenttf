@@ -511,7 +511,7 @@ input[type="range"] { margin: 0; height: 44px; appearance: none; accent-color: v
 .flow.live { cursor: pointer; touch-action: pan-y pinch-zoom; }
 .flow.live:active { cursor: ew-resize; }
 #blood-title {
-  font: 700 min(30.9cqw, 97cqh)/1 var(--blood);
+  font: 700 min(28.25cqw, 97cqh)/1 var(--blood);
   letter-spacing: normal;
   white-space: nowrap;
   translate: 0 .018em;
@@ -900,7 +900,7 @@ footer .icon { transform: rotate(-90deg); }
   #blood .caption { gap: 16px 0; padding-bottom: 30px; }
   .cuts, .cut-label { grid-column: 1/-1; justify-self: center; }
   .pulse-cue { display: none; }
-  #blood-title { font-size: min(33.3cqw, 97cqh); }
+  #blood-title { font-size: min(30.4cqw, 97cqh); }
   [data-cut="blood-mono"] #blood-title { font-size: min(31.8cqw, 101cqh); }
   [data-cut="blood-sans"] #blood-title { font-size: min(27cqw, 101cqh); }
   [data-cut="blood-serif"] #blood-title { font-size: min(26.7cqw, 101cqh); }

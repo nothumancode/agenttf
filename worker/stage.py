@@ -58,6 +58,11 @@ def stage():
             if sha256(archive.read_bytes()).hexdigest() != digest:
                 raise ValueError(f"{alias} differs from {RELEASE['tag']}. Check the release before deploying.")
             with ZipFile(archive) as kit:
+                if name == "Blood.zip":
+                    data = kit.read("Blood.ttc")
+                    if (SITE / "Blood.ttc").read_bytes() != data:
+                        raise ValueError("Blood.ttc differs from the verified Blood.zip")
+                    (assets / "Blood.ttc").write_bytes(data)
                 for member in kit.namelist():
                     if member.endswith(".woff2"):
                         path = Path("fonts") / Path(member).name
