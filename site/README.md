@@ -278,7 +278,10 @@ Click the word or the pause button to hold the current frame. Drag the word
 left or right to set the rate. The slider and buttons under Blood Sans accept
 40–180 beats a minute. With reduced motion the same controls move between stills.
 The animation stops offscreen, in background tabs and when another collection
-takes the stage. The heading and proofs also work as text with scripting off.
+takes the stage. After twelve consecutive slow frames, the two canvases
+draw a lighter set of strands at a lower resolution. The live text and the
+vector outlines keep their full resolution. Resizing the stage restores the
+original drawing budget. The heading and proofs also work with scripting off.
 
 Blood Mono sets the interval function from [pulse.blood](src/pulse/pulse.blood).
 Its companion function sets the shape of each wave. The browser runs both

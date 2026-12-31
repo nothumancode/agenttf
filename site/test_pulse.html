@@ -153,6 +153,17 @@
       pulse.click();
       tick(400);
       check(!path() && frames.size === 1, "Running animation stalled after a change");
+      const width = back.width, bounds = title.getBoundingClientRect();
+      for (let i=0; i<5; i++) tick(74);
+      tick(16);
+      check(width === back.width, "Transient slow frames changed the drawing budget");
+      for (let i=0; i<12; i++) tick(74);
+      const full = Math.round(flow.getBoundingClientRect().width * Math.min(view.devicePixelRatio, 2,
+        Math.sqrt(1800000 / (flow.getBoundingClientRect().width * flow.getBoundingClientRect().height))));
+      check(back.width < full && front.width === back.width &&
+        title.getBoundingClientRect().width === bounds.width && frames.size === 1,
+        "The slower canvas path affected the heading or clock");
+      adjust(120, 500);
       pulse.click();
       check(stopped(), "Finishing the new cut left a second clock");
     }
